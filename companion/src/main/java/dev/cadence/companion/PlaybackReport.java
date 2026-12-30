@@ -13,9 +13,11 @@ final class PlaybackReport {
 
     private Kind kind = Kind.EMPTY;
     private Supplier<String> message = () -> "";
+    private boolean exact;
 
     void reset() {
         kind = Kind.EMPTY;
+        exact = false;
         message = () -> "";
     }
 
@@ -34,8 +36,13 @@ final class PlaybackReport {
     void playback(String player, double fps, boolean precise, Supplier<String> decision) {
         if (kind == Kind.ERROR) return;
         kind = Kind.PLAYBACK;
+        exact = precise;
         message = () -> tr("Last reading") + "  ·  " + player + "  ·  " + RateText.hz(fps) + tr(" fps  ·  ")
-                + (precise ? tr("Requested timestamps") : tr("Estimate")) + "\n" + decision.get();
+                + (exact ? tr("Requested timestamps") : tr("Estimate")) + "\n" + decision.get();
+    }
+
+    void confirmTimestamps() {
+        if (kind == Kind.PLAYBACK) exact = true;
     }
 
     void error(Supplier<String> reason) {

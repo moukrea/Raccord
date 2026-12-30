@@ -29,6 +29,10 @@ public final class PlaybackReportTests {
         report.unresolved("Disney+", false);
         expect(report, "Last reading  ·  Prime Video  ·  25 fps  ·  Estimate\nNo matching mode at this resolution");
 
+        report.playback("Disney+", 25, false, () -> "Mode confirmed at 50 Hz");
+        report.confirmTimestamps();
+        expect(report, "Last reading  ·  Disney+  ·  25 fps  ·  Requested timestamps\nMode confirmed at 50 Hz");
+
         report.playback("Disney+", 24, true, () -> "Requested 24 Hz");
         expect(report, "Last reading  ·  Disney+  ·  24 fps  ·  Requested timestamps\nRequested 24 Hz");
         report.playback("Disney+", 24, true, () -> "Mode confirmed at 24 Hz");

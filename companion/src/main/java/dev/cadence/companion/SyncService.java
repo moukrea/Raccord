@@ -209,6 +209,11 @@ public final class SyncService extends Service {
                 Log.i(TAG, app + " " + (float) fps + " fps " + (r.precise ? "desired" : "estimated") + " — " + decision.get());
                 verify = overlay.owns() ? now + 5500 : 0;
             }
+        } else if (!precise && selected != 0 && r.precise && r.fps == selected) {
+            // A stable estimate can precede the same rate from presentation timestamps.
+            precise = true;
+            report.confirmTimestamps();
+            Log.i(TAG, app + " " + (float) selected + " fps desired — timestamps confirmed");
         } else if (!measured && selected == 0 && r.fps == 0) {
             report.unresolved(app, r.count != 0);
         }
@@ -231,7 +236,7 @@ public final class SyncService extends Service {
         selected = 0;
         active = -1;
         verify = lastKnown = 0;
-        measured = inPreview = false;
+        measured = inPreview = precise = false;
     }
 
     @Override public void onDestroy() {

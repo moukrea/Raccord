@@ -46,6 +46,24 @@ cat "$log"
 device shell am start -W -n dev.cadence.companion/.Dashboard
 sleep 1
 device exec-out screencap -p > "$out/dashboard-result.png"
+python3 - "$port" "$serial" <<'PY'
+import re
+import subprocess
+import sys
+import time
+
+pattern = r"Last reading\s+·\s+Disney\+\s+·\s+25 fps\s+·\s+Requested timestamps"
+for _ in range(5):
+    screen = subprocess.run(["adb", "-P", sys.argv[1], "-s", sys.argv[2], "shell",
+                             "uiautomator dump /sdcard/raccord-reading.xml >/dev/null && cat /sdcard/raccord-reading.xml"],
+                            stdout=subprocess.PIPE, timeout=30)
+    if not screen.returncode and re.search(pattern, screen.stdout.decode(errors="replace")):
+        break
+    time.sleep(1)
+else:
+    raise SystemExit("Missing final Disney+ reading on the dashboard")
+print("PASS — dashboard retains the final playback reading")
+PY
 "$setup" "$serial" --revoke
 trap - EXIT
 echo 'PASS — measured all three synthetic players in sequence and revoked access'
