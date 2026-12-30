@@ -78,6 +78,8 @@ A protected surface, tunneled video, a menu preview or missing timestamps can pr
 ## Check the signal
 
 1. Observe a video for a minute, then reopen Raccord. Distinguishing 23.976 from 24 can take time.
+   **Last reading** shows the last stable playback measurement in this session. A small preview or
+   a missing timestamp can change the live status while the previous reading stays visible.
 2. Switch to **Match frame rate** and replay it. Check the TV or receiver's signal information
    during playback. At 25 fps, 50 Hz is a match. At 23.976 fps, 23.976 or 119.88 Hz can work.
    A 24.000 Hz mode is different. An already compatible display needs no switch.
@@ -96,10 +98,10 @@ A protected surface, tunneled video, a menu preview or missing timestamps can pr
    the launcher shows a neutral tile with the player's name.
 3. The copy requests display modes in its own window. Its **Frame rate matching** switch works
    independently of the observer for the official apps. You can turn it off and keep the Prime filter.
-4. Select **Turn on alerts**. Raccord compares the installed versions after Google Play updates
-   the original. It does not query your store account. Notifications can be delayed by Android.
-   Choose **Update copy → Prepare → Install copy** to apply the new version. **Rebuild copy**
-   refreshes the same version, including the launcher tile.
+4. Select **Turn on alerts**. Raccord compares the player and patch versions on the TV.
+   Android may delay notifications. After Google Play updates the original, select
+   **Update copy → Prepare → Install copy**. For a new patch on the same player version,
+   select **Rebuild copy → Prepare → Install copy**. This also refreshes the launcher tile.
 5. Keep Raccord installed and preserve its storage so the local signing keys remain available.
    A copy prepared on a different TV or computer uses a different key. Remove a copy only if
    you are happy to lose its data. Uninstalling a copy leaves the original intact.

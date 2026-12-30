@@ -131,8 +131,8 @@ def guide(language):
          "Tu n’as pas à choisir une fréquence fixe par application. La vidéo suivante peut utiliser un autre mode."),
         steps(("Open <b>Observe without switching</b>. Start a title in the official app and let it run for a minute, past the opening animation.",
                "Choisis <b>Observer sans changer l’écran</b>. Lance une vidéo dans l’application officielle et laisse-la tourner une minute, au-delà de l’animation d’ouverture."),
-              ("Reopen Raccord and read the last measurement. A short menu preview may be ignored. Distinguishing 23.976 from 24 can take time.",
-               "Rouvre Raccord et lis la dernière mesure. Un court aperçu de menu peut être ignoré. Distinguer 23,976 de 24 peut prendre du temps."),
+              ("Reopen Raccord and look for <b>Last reading</b>. Raccord keeps the last stable measurement for this session when a small preview starts. Distinguishing 23.976 from 24 can take time.",
+               "Rouvre Raccord et consulte <b>Dernière mesure</b>. Raccord garde la dernière valeur stable de cette session même si un petit aperçu démarre. Distinguer 23,976 de 24 peut prendre du temps."),
               ("Choose <b>Match frame rate</b>. Play the title again. Check the TV or receiver's signal information during playback. A short black screen can accompany an HDMI change.",
                "Choisis <b>Adapter automatiquement</b>. Relance le programme. Vérifie le signal sur la TV ou l’ampli pendant la lecture. Un bref écran noir peut accompagner le changement HDMI."),
               ("Stop playback. Raccord releases its request. Android decides the resulting mode. Enable <b>Start at boot</b> to resume tracking after a restart.",
@@ -186,8 +186,8 @@ def guide(language):
         h("Player copies", "Copies des lecteurs"),
         paragraph("Enable <b>Turn on alerts</b> under <b>Patched copies</b>. When Google Play updates the original, select <b>Update copy → Prepare → Install copy</b>. Raccord compares the installed versions locally. Android may delay or hide notifications.",
                   "Choisis <b>Activer les alertes</b> dans <b>Copies patchées</b>. Quand Google Play a mis à jour l’original, sélectionne <b>Mettre à jour la copie → Préparer → Installer la copie</b>. Raccord compare les versions installées sur la TV. Android peut retarder ou masquer une alerte."),
-        note("For new artwork with the same player version, select <b>Rebuild copy</b>. A launcher can cache the old banner until the next restart.",
-             "Pour obtenir les nouvelles tuiles avec la même version du lecteur, choisis <b>Recréer la copie</b>. Certains lanceurs gardent l’ancienne bannière jusqu’au prochain redémarrage."))
+        note("If the player is unchanged and Raccord shows <b>Rebuild available</b>, select <b>Rebuild copy</b> to apply the new patch and launcher tile. A launcher may keep the old banner until the next restart.",
+             "Quand Raccord indique <b>Patch disponible</b>, choisis <b>Recréer la copie</b> pour installer le nouveau patch et sa tuile sans changer de version du lecteur. Certains lanceurs gardent l’ancienne tuile jusqu’au prochain redémarrage."))
     add("troubleshooting", help_group, ("Troubleshooting", "Dépannage"),
         ("What did the TV actually do?", "Qu’a fait la TV ?"),
         ("Check the signal information while the video is playing. Reopening Raccord can pause the player and release the request.",

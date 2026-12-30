@@ -8,14 +8,20 @@ choose a compatible mode and have Android decline the request. The test TVs expo
 
 | Player | Original app | Locally signed copy |
 | --- | --- | --- |
-| Prime Video | Three 25 fps measurements on guest catalogue previews in an earlier Android 11 test | Guest catalogue opened online. Previews produced 23.976 and 25 fps decoder timestamps. Marked offers were hidden in one menu layout. |
+| Prime Video | Raccord 0.6.0 estimated 25 fps on a full-size guest preview. Smaller previews at 25 and 30 fps were ignored. | Guest previews produced 23.976 and 25 fps decoder timestamps. Marked offers were hidden in a supported menu layout. |
 | Netflix | The app ID and synthetic playback are covered. No Netflix stream was tested. | No copy option. Netflix TV 11.0.1 build 19770 stopped after local signing even with unchanged program code. The cause was not established. |
-| Disney+ | Reached the privacy screen. No Disney+ stream was tested. | Reached the same screen in an earlier test. |
+| Disney+ | Reached the privacy screen. No Disney+ stream was tested. | The 0.6.0 copy reached the privacy screen. |
 
 The initial Prime offline message appeared on both the original and the copy. The emulator
 was in airplane mode with no default network. Both reached the guest catalogue when online.
-Those historical checks used no subscriber account. They cannot establish current login,
+These checks used no subscriber account. They cannot establish current login,
 protected playback, picture quality, HDR, Dolby Vision, multichannel audio or hardware support.
+
+In a follow-up check on the Prime Video build below, the app kept a full-size, idle
+preview surface behind a catalogue row. The revised filter covered marked cards and
+left the unmarked title between them visible. The guest catalogue also showed shopping bags
+on some Prime titles while signed out. The filter cannot determine what a specific
+account includes or prevent a purchase.
 
 ## Local build and launcher checks
 
@@ -28,10 +34,17 @@ base APK matched the local preview. The release includes the Raccord mask, with 
 | Prime Video 6.24.15+v16.0.1.422-allAbis | 20 | 4 | 63 | 6 |
 | Disney+ 26.23.1+rc1-2026.12.17 | 20 | 14 | 31 | 5 |
 
-A local Android TV 11 test also ran the Android banner decoder and compositor against the
-same two source images. All 320 × 180 pixels for Prime Video and 512 × 288 pixels for Disney+
-matched the desktop output. The comparison used an isolated preview activity. It does not
-test a particular manufacturer's launcher cache.
+An isolated Android 11 emulator used a 720p TV device profile and a Google APIs x86
+image with ARM translation. Raccord 0.5.1 built and installed both copies. After a signed
+upgrade to 0.6.0, the TV kept the Prime filter, update alerts and the choice to disable
+frame rate matching for Disney+. Rebuilding preserved each copy’s signing certificate,
+Android user ID and first installation time. Both originals stayed installed and unchanged.
+
+A local launcher check resolved the four Leanback activities and read their banners
+through Android’s package manager. Both copies kept the original app names and showed
+the white Raccord mark. Every pixel matched the desktop output at 320 × 180 for Prime
+Video and 512 × 288 for Disney+. This checks the resources returned by Android.
+A manufacturer’s launcher can cache older images.
 
 The public tile tests use synthetic light and dark banners, including a tall mark, an
 unrecognized layout and a square icon. They check centering, aspect ratio, clearance and
@@ -49,7 +62,7 @@ commit. See [the build guide](CONTRIBUTING.md) to repeat the checks.
 | Android TV 11 and 14 playback | One observer follows three synthetic players in sequence at 23.976, 24 and 25 fps, then releases its request. |
 | Window lifecycle | A real window with simulated available modes exercises selection at the same resolution, pause and withdrawal. |
 | Patched playback | Seven generated H.264 clips cover synchronous and asynchronous MediaCodec, boolean release and an explicit surface hint, from 23.976 to 59.94 fps. |
-| Prime menu | A synthetic grid checks the hidden marker, the adjacent included title, focus and key behavior. Account entitlements remain unknown. |
+| Prime menu | A synthetic grid checks masks, adjacent included titles, navigation and secure windows. With an idle full-size preview still attached, two aligned markers are required. Playing, buffering and paused sessions suspend the filter. |
 | Android TV 11 copies | A separate test manager accepts the synthetic signer only. It creates version 700, notices the updated original and installs 701 over the copy after confirmation. |
 | Raccord updater | An offline fixture starts at 0.0.1, displays release notes and exercises the Android confirmation, installation time and restart. |
 | Signed upgrade | Before publication, Android TV 11 and 14 install the previous public APK, upgrade to the signed candidate and open the ADB guide. |
@@ -62,6 +75,8 @@ Both reported 23.976025, 24 and 25 fps on the synthetic players. The
 [copy test](https://github.com/moukrea/Raccord/actions/runs/52761605748/job/163305770923)
 updated a locally signed player in place and completed all seven clips.
 
+The [0.6.0 release checks](https://github.com/moukrea/Raccord/actions/runs/52763792758)
+also upgraded the signed 0.5.1 APK to 0.6.0 on Android TV 11 and 14.
 Earlier runs include [Android TV 14 playback](https://github.com/moukrea/Raccord/actions/runs/52739395856/job/163230186394)
 and [the 0.5.1 signed upgrade](https://github.com/moukrea/Raccord/actions/runs/52751193605).
 Some Android 14 devices expose both a container and a BLAST rendering layer for one video.

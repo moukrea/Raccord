@@ -35,7 +35,7 @@ refresh rate that gives each frame equal time. When playback stops, it releases 
   The filter is experimental. Use [Amazon purchase restrictions](https://www.primevideo.com/settings/parental-controls)
   to protect purchases and subscriptions.
 - **Update from the TV.** A button in the top bar shows new Raccord releases. Separate alerts
-  tell you when Google Play has updated an original and its copy can be rebuilt.
+  let you know when Google Play updates a player or Raccord has a new patch for your copy.
 - **Make yourself at home.** English and French, light and dark, or follow the TV's settings.
 
 <p align="center">
@@ -105,8 +105,8 @@ contacts GitHub for release information and the APK you choose to download. Play
 app selections and signing keys stay on your TV.
 
 For copies, enable **Turn on alerts** in **Patched copies**. After Google Play updates an
-original, choose **Update copy**. To refresh older launcher artwork with the same player
-version, choose **Rebuild copy**. Confirm the installation with the remote.
+original, choose **Update copy**. When Raccord offers a new patch for the same player version,
+choose **Rebuild copy**. This also refreshes the launcher tile. Confirm with the remote.
 
 ## Uninstall
 

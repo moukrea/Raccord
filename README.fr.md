@@ -36,7 +36,7 @@ même temps à chaque image. À l’arrêt, il retire sa demande.
   reconnaît les tuiles marquées d’un sac jaune. Active les [restrictions d’achat Amazon](https://www.primevideo.com/settings/parental-controls)
   pour protéger les achats et abonnements.
 - **Mets à jour depuis la TV.** Un bouton apparaît en haut de l’écran pour les nouvelles versions
-  de Raccord. Des alertes distinctes te préviennent quand Google Play a mis à jour un original.
+  de Raccord. Tes copies ont leurs propres alertes pour les mises à jour du lecteur ou du patch.
 - **Choisis l’apparence.** Français ou anglais, thème clair ou sombre, ou les réglages de la TV.
 
 <p align="center">
@@ -109,8 +109,8 @@ automatique. Raccord contacte GitHub pour consulter les versions et télécharge
 tu choisis. Les mesures de lecture, la sélection des applications et les clés restent sur la TV.
 
 Dans **Copies patchées**, choisis **Activer les alertes**. Après une mise à jour de l’original
-par Google Play, choisis **Mettre à jour la copie**. Pour profiter des nouvelles tuiles en
-gardant la version actuelle du lecteur, choisis **Recréer la copie** puis confirme dans Android.
+par Google Play, choisis **Mettre à jour la copie**. Si Raccord indique **Patch disponible**,
+choisis **Recréer la copie**. La nouvelle tuile sera installée en même temps. Confirme dans Android.
 
 ## Désinstallation
 
