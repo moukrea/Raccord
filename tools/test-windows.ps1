@@ -72,6 +72,8 @@ try {
         Test-RaccordStep $Runtime 'auto' $false '' '.'
         & $Runtime -NoLogo -NoProfile -NonInteractive -File .\tools\test-bootstrap.ps1 -Work $Work -Bootstrap $Bootstrap
         if ($LASTEXITCODE -ne 0) { throw "Bootstrap test failed in $Runtime" }
+        & $Runtime -NoLogo -NoProfile -NonInteractive -File .\tools\test-google.ps1 -Work $Work -Bootstrap $Bootstrap
+        if ($LASTEXITCODE -ne 0) { throw "Tools download test failed in $Runtime" }
         Write-Host "PASS $Runtime install, observe, auto, revoke, failure, checksum"
     }
 } finally {

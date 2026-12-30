@@ -48,7 +48,7 @@ def check(directory):
         assert z.getinfo("install.sh").external_attr >> 16 & 0o111
         assert z.getinfo("setup-tv.sh").external_attr >> 16 & 0o111
         assert z.read("setup-tv.ps1").startswith(b"\xef\xbb\xbf")
-        installer = z.read("install.ps1").decode("utf-8-sig")
+        installer = z.read("install.ps1").decode("ascii")
         assert "function Get-RaccordTools" in installer and "setup-tv.ps1" not in installer
         with zipfile.ZipFile(io.BytesIO(z.read("raccord-sources.zip"))) as src:
             paths = members(src)

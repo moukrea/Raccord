@@ -22,6 +22,19 @@ $Hashes = foreach ($Name in @('raccord.apk')) {
 }
 [IO.File]::WriteAllLines((Join-Path $Work 'SHA256SUMS'), [string[]]$Hashes)
 [IO.File]::WriteAllText($Record, '')
+# The same content is also used as a single online command. Request French and
+# cancel at the first menu to verify it never tries to execute a second script.
+$Answers = [Collections.Queue]::new()
+$Answers.Enqueue('F')
+$Answers.Enqueue('')
+function Read-Host {
+    param([string] $Prompt)
+    if ($Answers.Count -eq 1 -and $Prompt -notmatch 'Tape 1, 2, 3 ou 4') { throw 'Language choice failed' }
+    return $Answers.Dequeue()
+}
+$Text = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($Bootstrap))
+& ([ScriptBlock]::Create($Text))
+if ($Answers.Count -ne 0 -or (Get-Item -LiteralPath $Record).Length) { throw 'Interactive cancellation failed' }
 & $Bootstrap -Serial emulator-5566 -Mode install
 if ([IO.File]::ReadAllText($Record) -notmatch 'install --user 10') { throw 'Bootstrap failed to install' }
 [IO.File]::WriteAllText($Record, '')

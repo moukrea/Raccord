@@ -123,6 +123,7 @@ if [[ ${TEST_PS:-0} == 1 ]]; then
     cp "$out/adb" "$out/platform-tools/adb"
     python3 scripts/windows.py "$out/install.ps1"
     pwsh -NoLogo -NoProfile -NonInteractive -File tools/test-bootstrap.ps1 -Work "$out" -Bootstrap "$out/install.ps1"
+    pwsh -NoLogo -NoProfile -NonInteractive -File tools/test-google.ps1 -Work "$out" -Bootstrap "$out/install.ps1"
 fi
 # Verify the same bootstrap used by curl | sh, with no network or connected TV.
 if [[ ${TEST_PS:-0} == 0 ]]; then
