@@ -186,6 +186,12 @@ final class ManifestEditor {
                 ResXmlElement flag = application.newElement("meta-data");
                 flag.getOrCreateAndroidAttribute("name", 0x01010003).setDataAsString("dev.cadence.tv.managed");
                 flag.getOrCreateAndroidAttribute("value", 0x01010024).setValueAsBoolean(true);
+                ensure(!named(application, "meta-data", CopyBuilder.PATCH_MARKER), tr("Copy marker already present."));
+                ResXmlElement revision = application.newElement("meta-data");
+                revision.getOrCreateAndroidAttribute("name", 0x01010003).setDataAsString(CopyBuilder.PATCH_MARKER);
+                ResXmlAttribute number = revision.getOrCreateAndroidAttribute("value", 0x01010024);
+                number.setDataType(DataType.DEC);
+                number.setData(CopyBuilder.PATCH_REVISION);
                 ResXmlElement provider = application.newElement("provider");
                 provider.getOrCreateAndroidAttribute("name", 0x01010003).setDataAsString(PROVIDER);
                 provider.getOrCreateAndroidAttribute("authorities", 0x01010018)

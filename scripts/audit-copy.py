@@ -53,7 +53,14 @@ def compare(originals, rebuilt, tiles, classes):
     addition = 0 if orig + ".cadence.init" in auths else 1
     managed = '"dev.cadence.tv.managed"' in cxml
     require(managed == bool(addition), "Unexpected managed copy flag")
+    revision = '"dev.cadence.tv.patchRevision"'
+    require((revision in cxml) == managed, "Unexpected patch revision marker")
     if managed:
+        builder = ROOT / "companion/src/engine/java/dev/cadence/copy/CopyBuilder.java"
+        expected = re.search(r"public static final int PATCH_REVISION = ([1-9][0-9]*);", builder.read_text())
+        actual = re.findall(r'android:name\([^)]+\)="dev\.cadence\.tv\.patchRevision"[^\n]*\n'
+                            r'\s*A: .*?android:value\([^)]+\)=([0-9]+)\s*$', cxml, re.MULTILINE)
+        require(expected and actual == [expected[1]], "Missing or incorrect integer patch revision")
         require(re.search(r'E: package [^\n]*\n\s+A: .*?android:name\([^)]+\)="dev\.cadence\.companion"', manifest)
                 and re.search(
             r'android:name\([^)]+\)="dev\.cadence\.tv\.managed"[^\n]*\n\s*A: .*?android:value\([^)]+\)=true',

@@ -40,7 +40,7 @@ public final class CopiesActivity extends TvPage {
     private PlayerApp preferred(Intent i) {
         if ((CopyWork.busy() || CopyWork.stage == CopyWork.Stage.READY) && CopyWork.app != null) return CopyWork.app;
         for (PlayerApp p : APPS) if (p.original.equals(i.getStringExtra(SELECT))) return p;
-        for (PlayerState state : states) if (state != null && state.newer()) return state.app;
+        for (PlayerState state : states) if (state != null && state.updateAvailable()) return state.app;
         return CopyWork.app != null ? CopyWork.app : APPS[0];
     }
 
@@ -142,7 +142,7 @@ public final class CopiesActivity extends TvPage {
             }
         } else {
             Updates.enable(this, true);
-            toast(tr("Raccord will let you know when an original app you copied changes."));
+            toast(tr("Raccord will tell you when a player or patch update is available."));
         }
         refresh(false);
     }
@@ -221,7 +221,7 @@ public final class CopiesActivity extends TvPage {
         }
         int changes = 0;
         for (PlayerState state : states) {
-            if (state.newer()) changes++;
+            if (state.updateAvailable()) changes++;
             update(tabs[state.app.ordinal()], (state.app == selected ? "●  " : "    ") + state.app.title +
                     "   ·   " + state.status());
         }
@@ -234,9 +234,10 @@ public final class CopiesActivity extends TvPage {
                 tr("\nLocal copy           ") + PlayerState.version(s.installed));
         boolean mine = selected == CopyWork.app;
         boolean message = mine && !CopyWork.description().isEmpty() &&
-                (stage != CopyWork.Stage.DONE || (s.own && !s.newer()));
+                (stage != CopyWork.Stage.DONE || (s.own && !s.updateAvailable()));
         String help = s.available() ? s.newer() ? tr("The original changed. Rebuild the copy from the new version.") :
                 s.oldPatch() ? tr("Rebuild the copy once to control it from Raccord.") :
+                s.patchAvailable() ? tr("Rebuild to apply the latest Raccord patch and TV banner. Your settings stay in place.") :
                         selected == PlayerApp.PRIME ? tr("Manage the paid offer filter under Prime offers and purchases.") :
                         tr("Frame rate matching during playback. Each TV has its own signing key.") : s.reason();
         update(note, message ? CopyWork.description() : help);

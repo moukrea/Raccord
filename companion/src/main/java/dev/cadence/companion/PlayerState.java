@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.os.Build;
 
+import dev.cadence.copy.CopyBuilder;
 import dev.cadence.copy.PlayerApp;
 
 import java.io.File;
@@ -75,6 +76,16 @@ final class PlayerState {
         return available() && own && !configurable();
     }
 
+    boolean patchAvailable() {
+        // Copies signed on another device cannot be upgraded by this installation.
+        return available() && own && officialVersion == copyVersion && (!configurable()
+                || installed.applicationInfo.metaData.getInt(CopyBuilder.PATCH_MARKER, 0) < CopyBuilder.PATCH_REVISION);
+    }
+
+    boolean updateAvailable() {
+        return newer() || patchAvailable();
+    }
+
     String status() {
         if (source == null) return tr("Original missing");
         if (!trusted) return tr("Unknown signature");
@@ -83,6 +94,7 @@ final class PlayerState {
         if (newer()) return tr("Update available");
         if (copyVersion > officialVersion) return tr("Newer copy");
         if (oldPatch()) return tr("Rebuild needed");
+        if (patchAvailable()) return tr("Rebuild available");
         return tr("Up to date");
     }
 

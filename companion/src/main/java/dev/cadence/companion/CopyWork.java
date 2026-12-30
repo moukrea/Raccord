@@ -69,7 +69,7 @@ final class CopyWork {
 
     private static void remember(PlayerState state, CopyBuilder.Result ready) throws IOException {
         boolean saved = cache().edit().clear()
-                .putInt("patchRevision", 3)
+                .putInt("patchRevision", CopyBuilder.PATCH_REVISION)
                 .putString(OWNER, state.app.original)
                 .putString("signer", ready.signer)
                 .putLong("expires", System.currentTimeMillis() + TTL)
@@ -91,7 +91,7 @@ final class CopyWork {
     private static boolean recover() {
         SharedPreferences p = cache();
         long remaining = p.getLong("expires", 0) - System.currentTimeMillis();
-        if (remaining <= 0 || remaining > TTL || p.getInt("patchRevision", 0) != 3) return false;
+        if (remaining <= 0 || remaining > TTL || p.getInt("patchRevision", 0) != CopyBuilder.PATCH_REVISION) return false;
         try {
             PlayerApp player = PlayerApp.original(p.getString(OWNER, ""));
             PlayerState state = new PlayerState(context, player);

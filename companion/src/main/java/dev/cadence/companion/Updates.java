@@ -18,6 +18,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.os.Build;
 
+import dev.cadence.copy.CopyBuilder;
 import dev.cadence.copy.PlayerApp;
 
 import java.util.concurrent.ExecutorService;
@@ -109,23 +110,26 @@ public final class Updates extends JobService {
             int id = NOTICE + (app == PlayerApp.PRIME ? 0 : 2);
             String key = "noticed." + app.copy;
             PlayerState state = new PlayerState(c, app);
-            if (!state.newer() || !enabled(c)) {
+            if (!state.updateAvailable() || !enabled(c)) {
                 manager.cancel(id);
                 if (p.contains(key)) p.edit().remove(key).apply();
                 continue;
             }
-            if (!allowed(c) || p.getLong(key, -1) == state.officialVersion) continue;
+            // Positive versions come from Google Play. Negative values identify local patch revisions.
+            long token = state.newer() ? state.officialVersion : -1L - CopyBuilder.PATCH_REVISION;
+            if (!allowed(c) || p.getLong(key, -1) == token) continue;
             Intent open = CopiesActivity.intent(c, app);
             PendingIntent action = PendingIntent.getActivity(c, id, open,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification n = new Notification.Builder(c, CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(app.title + tr(" · Update copy"))
-                    .setContentText(tr("The original changed. Open Raccord to rebuild the copy."))
+                    .setContentText(state.newer() ? tr("The original changed. Open Raccord to rebuild the copy.")
+                            : tr("Raccord has a new patch. Rebuild the copy to apply it."))
                     .setContentIntent(action).setAutoCancel(true).setOnlyAlertOnce(true).build();
             try {
                 manager.notify(id, n);
-                p.edit().putLong(key, state.officialVersion).apply();
+                p.edit().putLong(key, token).apply();
             } catch (SecurityException ignored) {
                 // Android may have just revoked notifications. The TV screen still shows the update.
             }
