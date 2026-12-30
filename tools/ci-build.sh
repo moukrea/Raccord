@@ -13,6 +13,8 @@ scripts/morphe.sh --prepare
 cp "$bundle" out/unsigned/raccord.mpp
 cp patches-list.json out/unsigned
 UNSIGNED_APK="$PWD/out/unsigned/raccord.apk" scripts/companion.sh
+scripts/companion.sh update-lab
+cp .work/update-test/before.apk out/lab/update-test.apk
 javac -cp .work/morphe.jar -d .work/check tools/SignBundle.java
 java -cp .work/check:.work/morphe.jar SignBundle trial "$bundle" .work/check/trial.pub
 # Use the trial public key only in this throwaway checkout and its trial package.

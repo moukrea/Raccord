@@ -20,12 +20,13 @@ release.version(bundle)
 assert json.loads((source / "patches-list.json").read_text())["version"] == bundle
 repo = os.environ.get("GITHUB_REPOSITORY", "moukrea/Raccord")
 for name in ("raccord.apk", "raccord.zip", "raccord-sources.zip", "raccord.mpp",
-             "morphe-signing.pub", "patches-list.json", "setup-tv.sh", "setup-tv.ps1"):
+             "morphe-signing.pub", "patches-list.json", "setup-tv.sh", "setup-tv.ps1",
+             "install.sh", "install.ps1"):
     shutil.copyfile(source / name, output / name)
 created = int(subprocess.check_output(["git", "log", "-1", "--format=%ct"]))
 metadata = {
     "created_at": datetime.fromtimestamp(created, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
-    "description": "Raccord · Android TV · Prime Video et Disney+. Filtre Prime sur demande.",
+    "description": "Match frame rates on Prime Video and Disney+ for Android TV. Optionally hide marked offers on Prime Video.",
     "download_url": f"https://github.com/{repo}/releases/download/v{app}/raccord.mpp",
     "signature_download_url": "",
     "version": bundle,

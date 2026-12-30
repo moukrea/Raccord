@@ -13,6 +13,9 @@ unzip -q out/lab/raccord.zip -d "$pack"
 (cd "$pack" && sha256sum --quiet -c SHA256SUMS)
 chmod +x "$pack/setup-tv.sh"
 cp out/lab/com.amazon.amazonvideo.livingroom.apk out/lab/com.disney.disneyplus.apk .work/patched/
+python3 -u tools/check-app-update.py
+# Leave touch mode after the installer so the next tests start with a TV remote.
+device shell input keyevent KEYCODE_DPAD_LEFT
 scripts/test-window.sh
 scripts/test-catalogue.sh
 for id in com.amazon.amazonvideo.livingroom com.disney.disneyplus com.netflix.ninja; do

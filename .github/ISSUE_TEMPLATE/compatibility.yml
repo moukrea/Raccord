@@ -1,0 +1,40 @@
+name: Android TV compatibility
+description: Report a timing measurement, a refresh rate change or a problem with a copy.
+title: "[TV] "
+body:
+  - type: markdown
+    attributes:
+      value: Omit credentials, IP addresses, complete logs and third-party APKs. Use private reporting for security issues.
+  - type: input
+    id: device
+    attributes:
+      label: What TV, streaming device and Android version do you use?
+      placeholder: Include the receiver if one sits between the player and the TV.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which Raccord and player versions are installed?
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Which feature are you using?
+      options:
+        - Observe without switching
+        - Match frame rate in an official app
+        - Copy made on the TV
+        - Prime Video offer filter
+        - Morphe bundle
+        - Installation or update
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the steps to reproduce it. If relevant, give the measured frame rate and TV refresh rate before, during and after a minute of playback.
+    validations:
+      required: true

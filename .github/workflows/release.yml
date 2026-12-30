@@ -5,12 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      force:
-        description: Publier même si seuls la documentation, les tests ou les workflows ont changé
-        type: boolean
-        default: false
       try_only:
-        description: Compiler et essayer avec des clés jetables, sans publier
+        description: Test with temporary keys without publishing
         type: boolean
         default: false
 
@@ -26,7 +22,7 @@ env:
 
 jobs:
   plan:
-    name: Version et notes de publication
+    name: Version and release notes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -42,11 +38,9 @@ jobs:
           persist-credentials: false
       - id: version
         env:
-          FORCE: ${{ inputs.force }}
           TRIAL: ${{ inputs.try_only || github.ref != 'refs/heads/main' }}
         run: |
           flags=()
-          if [[ $FORCE == true ]]; then flags+=(--force); fi
           if [[ $TRIAL == true ]]; then flags+=(--trial); fi
           python3 tools/release.py plan "${flags[@]}" --output "$GITHUB_OUTPUT" --notes notes.md
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
@@ -66,7 +60,7 @@ jobs:
       bundle: ${{ needs.plan.outputs.bundle }}
 
   sign:
-    name: Signature et contrôle du pack
+    name: Sign and verify the release
     needs: [plan, verify]
     if: github.repository == 'moukrea/Raccord' && github.ref == 'refs/heads/main' && !inputs.try_only && needs.plan.outputs.publish == 'true'
     environment: release
@@ -88,20 +82,20 @@ jobs:
         with:
           name: unsigned
           path: out/unsigned
-      - name: Préparer les outils de signature
+      - name: Set up signing tools
         run: |
           tools/android-sdk.sh sign
           python3 tools/release.py stamp "$VERSION" "$CODE" "$BUNDLE"
           scripts/morphe.sh --prepare
           mkdir -p .work/check
           javac -cp .work/morphe.jar -d .work/check tools/SignBundle.java
-      - name: Signer les fichiers issus de la CI
+      - name: Sign the tested build
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
         run: tools/sign-release.sh
-      - name: Vérifier les signatures, les sources et les téléchargements
+      - name: Verify signatures, sources and downloads
         run: |
           python3 scripts/package.py
           python3 tools/check-package.py dist
@@ -115,7 +109,7 @@ jobs:
           if-no-files-found: error
 
   upgrade:
-    name: Mettre à jour la version signée sur Android TV ${{ matrix.android }}
+    name: Upgrade the signed app on Android TV ${{ matrix.android }}
     needs: [plan, sign]
     strategy:
       fail-fast: false
@@ -139,13 +133,13 @@ jobs:
         with:
           name: signed
           path: release
-      - name: Récupérer la dernière version pour tester la mise à jour
+      - name: Download the previous release for the upgrade test
         if: needs.plan.outputs.previous != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS: ${{ needs.plan.outputs.previous }}
         run: gh release download "$PREVIOUS" --repo "$GITHUB_REPOSITORY" --pattern raccord.apk --dir previous
-      - name: Comparer les signatures et démarrer les deux APK
+      - name: Compare certificates and launch both APKs
         run: |
           (cd release && sha256sum --check SHA256SUMS)
           tools/android-sdk.sh tv
@@ -154,7 +148,7 @@ jobs:
           tools/with-tv.sh tools/upgrade-tv.sh "${files[@]}"
 
   publish:
-    name: Provenance et GitHub Release
+    name: Provenance and GitHub release
     needs: [plan, upgrade]
     outputs:
       tag: ${{ steps.published.outputs.tag }}
@@ -178,7 +172,7 @@ jobs:
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: release/*
-      - name: Publier uniquement la révision testée de main
+      - name: Publish only the tested revision of main
         id: published
         env:
           GH_TOKEN: ${{ github.token }}
@@ -186,7 +180,7 @@ jobs:
         run: |
           head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           if [[ $head != "$GITHUB_SHA" ]]; then
-            echo "main a avancé. Son prochain passage publiera les changements ensemble."
+            echo "main has advanced. The next run will include these changes."
             exit 0
           fi
           gh release create "v$VERSION" release/* --repo "$GITHUB_REPOSITORY" \
@@ -195,7 +189,7 @@ jobs:
           echo "[Raccord $VERSION](https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION)" >> "$GITHUB_STEP_SUMMARY"
 
   distribution:
-    name: Vérifier les téléchargements publics
+    name: Verify public downloads
     needs: publish
     if: needs.publish.outputs.tag != ''
     runs-on: ubuntu-24.04
@@ -208,7 +202,7 @@ jobs:
         with:
           name: signed
           path: release
-      - name: Comparer chaque fichier au livrable signé et vérifier sa provenance
+      - name: Compare downloads with signed artifacts and verify provenance
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.publish.outputs.tag }}
@@ -224,8 +218,8 @@ jobs:
             cmp "$file" "downloads/$name"
           done
           (cd downloads && sha256sum --check SHA256SUMS)
-          # The manifest covers every other asset. Also verify the two direct install formats.
-          for name in SHA256SUMS raccord.apk raccord.mpp raccord.zip; do
+          # The manifest covers every asset. Also verify the installers and primary downloads.
+          for name in SHA256SUMS raccord.apk raccord.mpp raccord.zip install.sh install.ps1; do
             for attempt in 1 2 3; do
               if gh attestation verify "downloads/$name" --repo "$GITHUB_REPOSITORY" \
                 --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \

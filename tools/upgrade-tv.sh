@@ -44,4 +44,4 @@ device shell input keyevent KEYCODE_DPAD_CENTER
 sleep 3
 device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' | grep -F "$pkg/.GuideActivity" >/dev/null
 device shell am force-stop "$pkg"
-echo "PASS $old_version ($old_code) → $version ($code), certificat et première installation conservés"
+echo "PASS $old_version ($old_code) → $version ($code), same signing certificate and first install time"

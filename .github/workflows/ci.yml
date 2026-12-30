@@ -36,7 +36,7 @@ jobs:
         run: python3 tools/release.py title -- "$TITLE"
 
   checks:
-    name: Tests, scripts et versionnement
+    name: Tests, installers and versioning
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -50,6 +50,9 @@ jobs:
       - run: |
           python3 -m compileall -q scripts tools
           python3 tools/test_release.py -v
+          python3 tools/check-translations.py
+          python3 tools/guide.py
+          git diff --exit-code -- Start.html docs
           shellcheck -S warning scripts/*.sh tools/*.sh
           scripts/test.sh
           scripts/test-setup.sh
@@ -60,7 +63,7 @@ jobs:
           "$(go env GOPATH)/bin/actionlint" -shellcheck='' .github/workflows/*.yml
 
   mac:
-    name: Assistant macOS
+    name: macOS setup
     runs-on: macos-26-intel
     timeout-minutes: 8
     steps:
@@ -70,7 +73,7 @@ jobs:
       - run: /bin/bash scripts/test-setup.sh
 
   windows:
-    name: Assistants Windows PowerShell et PowerShell 7
+    name: Windows PowerShell and PowerShell 7 setup
     runs-on: windows-latest
     timeout-minutes: 8
     steps:
@@ -81,7 +84,7 @@ jobs:
         run: .\tools\test-windows.ps1
 
   candidate:
-    name: APK, patchs et guide hors ligne
+    name: APK, patches and offline guide
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -94,7 +97,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Préparer Android, FFmpeg et Chromium
+      - name: Set up Android, FFmpeg and Chromium
         run: |
           tools/android-sdk.sh build
           if ! command -v ffmpeg >/dev/null; then
@@ -106,14 +109,14 @@ jobs:
           pip install --disable-pip-version-check playwright==1.56.0
           python -m playwright install chromium --only-shell
           echo "$RUNNER_TEMP/guide/bin" >> "$GITHUB_PATH"
-      - name: Préparer les numéros de version
+      - name: Stamp release versions
         if: inputs.version != ''
         env:
           VERSION: ${{ inputs.version }}
           CODE: ${{ inputs.code }}
           BUNDLE: ${{ inputs.bundle }}
         run: python3 tools/release.py stamp "$VERSION" "$CODE" "$BUNDLE"
-      - name: Compiler et tester avec des signatures jetables
+      - name: Build and test with disposable signing keys
         run: tools/ci-build.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -129,7 +132,7 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: essai-signature-temporaire
+          name: test-signed-preview
           path: dist/raccord.zip
           retention-days: 7
 
@@ -140,9 +143,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {android: 11, api: 30, suite: lecture}
+          - {android: 11, api: 30, suite: playback}
           - {android: 11, api: 30, suite: copies}
-          - {android: 14, api: 34, suite: lecture}
+          - {android: 14, api: 34, suite: playback}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -157,7 +160,7 @@ jobs:
         with:
           name: lab
           path: out/lab
-      - name: Installer et essayer les lecteurs de laboratoire sur une TV jetable
+      - name: Exercise the TV app on a disposable emulator
         env:
           SUITE: ${{ matrix.suite }}
           TV_API: ${{ matrix.api }}
@@ -184,6 +187,7 @@ jobs:
             .work/catalogue/*.png
             .work/window/*.log
             .work/copies/*.png
+            .work/update-test/*.png
             .work/copy-test/runs/*.log
             .work/copy-test/automatic/*.log
             .work/copy-test/automatic/*.png

@@ -25,8 +25,18 @@ if not all(re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", v) for v in (VERSION, BUNDL
 BUNDLE = ROOT / f"patches/build/libs/patches-{BUNDLE_VERSION}.mpp"
 APK = ROOT / "companion/build/raccord.apk"
 PUBLIC = ROOT / "morphe-signing.pub"
-SCREENSHOTS = ("docs/raccord.png", "docs/guide-adb.png", "docs/copies.png", "docs/mise-a-jour.png",
-               "docs/catalogue.png", "docs/achats.png", "docs/observation.png", "docs/filtre.png")
+SCREENSHOTS = tuple(f"docs/screenshots/{screen}-{theme}-{language}.png"
+                    for screen in ("home", "settings", "prime", "copies", "setup")
+                    for theme in ("light", "dark") for language in ("en", "fr"))
+GUIDES = ("Start.html", "GUIDE.md", "README.md", "README.fr.md", "VERIFICATION.md",
+          "CONTRIBUTING.md", "SECURITY.md", "LICENSE", "NOTICE", "patches/LICENSE", "patches/NOTICE",
+          "docs/index.html", "docs/en/index.html", "docs/fr/index.html", "docs/guide.css", "docs/guide.js",
+          "docs/icon.svg", "docs/.nojekyll", "docs/fonts/OFL-IBM-Plex.txt",
+          "docs/fonts/ibm-plex-mono-latin-400-normal.woff2",
+          *(f"docs/fonts/ibm-plex-sans-latin-{weight}-normal.woff2" for weight in (400, 500, 600, 700)),
+          *(f"assets/{name}-{theme}.png" for name in ("header", "screenshot")
+            for theme in ("light", "dark")),
+          "assets/screenshot-dark-fr.png", "assets/screenshot-light-fr.png", *SCREENSHOTS)
 
 
 def run(*args):
@@ -40,13 +50,15 @@ def digest(path):
 
 def sources():
     files = set()
-    for name in (".gitignore", ".gitattributes", "CONTRIBUTING.md", "SECURITY.md", "docs/mark.svg",
-                 "patches/LICENSE", "patches/NOTICE", "LICENSE", "NOTICE", "README.md", "Demarrer.html", "GUIDE.md", "VERIFICATION.md",
+    for name in (".gitignore", ".gitattributes", *GUIDES, "assets/icon.svg", "assets/icon-256.png",
+                 "assets/logo.svg", "assets/squircle.svg", "assets/tile-mask.svg", "assets/tile-mask.png",
+                 "companion/src/main/assets/fr.json", "companion/src/main/res/drawable-xhdpi/banner.png",
+                 "companion/src/main/assets/fonts/plex-400.ttf", "companion/src/main/assets/fonts/plex-600.ttf",
                  "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat",
                  "gradle/libs.versions.toml", "gradle/wrapper/gradle-wrapper.jar",
                  "gradle/wrapper/gradle-wrapper.properties", "extensions/extension/build.gradle.kts",
                  "extensions/proguard-rules.pro", "patches/build.gradle.kts", "patches-list.json",
-                 "morphe-signing.pub", *SCREENSHOTS):
+                 "morphe-signing.pub"):
         files.add(ROOT / name)
     for folder in ("companion/src", "extensions/extension/src", "patches/src", "shared/src", "tests", "scripts", "tools", ".github"):
         for p in (ROOT / folder).rglob("*"):
@@ -63,7 +75,7 @@ def guide_for(fingerprint):
     guide = (ROOT / "GUIDE.md").read_text(encoding="utf-8")
     if not re.fullmatch(r"[a-fA-F0-9]{4}(?: [a-fA-F0-9]{4}){3}", fingerprint):
         raise ValueError("Unexpected Morphe fingerprint")
-    updated, count = re.subn(r"(?<=L’empreinte publique de cette édition est `)[^`]+(?=`)",
+    updated, count = re.subn(r"(?<=The Morphe signing fingerprint for this build is `)[^`]+(?=`)",
                              fingerprint, guide)
     if count != 1:
         raise ValueError("Missing or duplicate bundle fingerprint in guide")
@@ -97,14 +109,14 @@ def verify_apk(apk):
     manifest = dump("xmltree", apk, "--file", "AndroidManifest.xml")
     if 'application-label:\'Raccord\'' not in badging or "dev.cadence.alt.netflix" in manifest:
         raise ValueError("Unexpected brand or legacy Netflix identity")
-    expected = {"DUMP", "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE",
+    expected = {"INTERNET", "DUMP", "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE",
                 "RECEIVE_BOOT_COMPLETED", "POST_NOTIFICATIONS", "REQUEST_INSTALL_PACKAGES"}
     permissions = set(re.findall(r"uses-permission: name='([^']+)'", dump("permissions", apk)))
     if permissions != {"android.permission." + p for p in expected} or "ACCESSIBILITY_SERVICE" in manifest:
         raise ValueError("Unexpected permissions")
     for marker in ("Dashboard", "GuideActivity", "CopiesActivity", "PrimeActivity", "PinActivity", "CopySettings",
                    "dev.cadence.companion.control", "SyncService", "Updates",
-                   "InstallResult", "android.permission.BIND_JOB_SERVICE", "LEANBACK_LAUNCHER"):
+                   "AppUpdate", "SettingsActivity", "RaccordApp", "InstallResult", "android.permission.BIND_JOB_SERVICE", "LEANBACK_LAUNCHER"):
         if marker not in manifest:
             raise ValueError("Missing TV component " + marker)
     queries = re.findall(r'E: package [^\n]*\n\s+A: .*?:name\(.*?\)="([^"]+)"', manifest)
@@ -122,8 +134,20 @@ def verify_apk(apk):
         libraries = z.read("classes2.dex")
         payload = z.read("assets/cadence.mpe")
         tiles = {name for name in z.namelist() if name.startswith("assets/tiles/")}
-        if tiles != {"assets/tiles/PRIME.png", "assets/tiles/DISNEY.png"} or b"dev.cadence.alt.netflix" in main:
+        if tiles != {"assets/tiles/PRIME.png", "assets/tiles/DISNEY.png",
+                     "assets/tiles/tile-mask.png"} or b"dev.cadence.alt.netflix" in main:
             raise ValueError(f"Unexpected copy support: {tiles}")
+        if any(name.startswith("assets/fixture/") for name in z.namelist()):
+            raise ValueError("Update fixture leaked into the public APK")
+        for marker in (b"Ljavax/net/ssl/HttpsURLConnection;", b"https://api.github.com/repos/moukrea/Raccord/releases/latest",
+                       b"Ldev/cadence/copy/TileComposer;", b"Ldev/cadence/companion/AppUpdate;"):
+            if marker not in main:
+                raise ValueError("Missing TV code " + repr(marker))
+        for name in ("assets/fr.json", "assets/fonts/plex-400.ttf", "assets/fonts/plex-600.ttf"):
+            if z.read(name) != (ROOT / "companion/src/main" / name).read_bytes():
+                raise ValueError(f"Stale APK asset {name}")
+        if z.read("assets/tiles/tile-mask.png") != (ROOT / "assets/tile-mask.png").read_bytes():
+            raise ValueError("Stale launcher mark")
         if b"com.netflix.ninja" not in main:
             raise ValueError("Official Netflix observer missing")
         for marker in (b"PrimeCatalogue;", b"PrimeGrid;", b"LocalOptions;", b"ignite_surface",
@@ -177,18 +201,16 @@ def main():
     fingerprint = subprocess.check_output(
         ["java", "-cp", os.pathsep.join(map(str, (check, jar))), "CheckBundle", BUNDLE,
          PUBLIC, "--fingerprint"], cwd=ROOT, text=True).strip()
-    print("Signature du bundle vérifiée ·", fingerprint)
+    print("Verified bundle signature ·", fingerprint)
     actual = verify_apk(APK)
-    print("Certificat de Raccord ·", actual)
+    print("Raccord certificate ·", actual)
     expected = os.environ.get("RELEASE_CERT_SHA256")
     if expected is not None and actual != expected:
-        raise ValueError("Publication bloquée, signature APK différente de celle attendue")
+        raise ValueError("Release blocked by an unexpected APK signature")
     files = {"raccord.apk": APK,
              "raccord.mpp": BUNDLE, "morphe-signing.pub": PUBLIC,
-             "setup-tv.sh": ROOT / "scripts/setup-tv.sh",
-             "setup-tv.ps1": ROOT / "scripts/setup-tv.ps1"}
-    for name in ("README.md", "Demarrer.html", "GUIDE.md", "VERIFICATION.md", "LICENSE", "NOTICE", "patches/LICENSE", "patches/NOTICE", "docs/mark.svg",
-                 "CONTRIBUTING.md", "SECURITY.md", "patches-list.json", *SCREENSHOTS):
+             **{name: ROOT / "scripts" / name for name in ("setup-tv.sh", "setup-tv.ps1", "install.sh", "install.ps1")}}
+    for name in (*GUIDES, "patches-list.json"):
         files[name] = ROOT / name
     for name, origin in files.items():
         (OUT / name).parent.mkdir(exist_ok=True, parents=True)

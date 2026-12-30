@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Signaler un problème de sécurité
+  - name: Report a security issue
     url: https://github.com/moukrea/Raccord/security/advisories/new
-    about: Utiliser le formulaire privé de GitHub.
+    about: Use GitHub’s private reporting form.

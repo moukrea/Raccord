@@ -29,7 +29,9 @@ def check(directory):
     with zipfile.ZipFile(pack) as z:
         names = members(z)
         assert {n for n in names if n.endswith(".apk")} == {"raccord.apk"}
-        assert {"raccord.mpp", "morphe-signing.pub", "raccord-sources.zip", "Demarrer.html",
+        assert {"raccord.mpp", "morphe-signing.pub", "raccord-sources.zip", "Start.html",
+                "README.fr.md", "docs/index.html", "docs/en/index.html", "docs/fr/index.html",
+                "docs/guide.css", "docs/guide.js", "install.sh", "install.ps1",
                 "README.md", "GUIDE.md", "VERIFICATION.md", "LICENSE", "NOTICE", "patches/LICENSE",
                 "patches/NOTICE", "setup-tv.sh", "setup-tv.ps1", "patches-list.json"} <= names
         expected = "".join(hashlib.sha256(z.read(n)).hexdigest() + "  " + n + "\n"
@@ -37,25 +39,27 @@ def check(directory):
         assert z.read("SHA256SUMS").decode() == expected
         for n in names:
             assert z.read(n) == (directory / n).read_bytes(), n
-        for doc in ("README.md", "GUIDE.md", "VERIFICATION.md", "CONTRIBUTING.md", "SECURITY.md"):
+        for doc in ("README.md", "README.fr.md", "GUIDE.md", "VERIFICATION.md", "CONTRIBUTING.md", "SECURITY.md"):
             for ref in re.findall(r'\]\(([^)]+)\)', z.read(doc).decode()):
                 if not ref.startswith(("https://", "http://", "#")):
                     assert ref.split("#")[0] in names, (doc, ref)
+        assert z.getinfo("install.sh").external_attr >> 16 & 0o111
         assert z.getinfo("setup-tv.sh").external_attr >> 16 & 0o111
         assert z.read("setup-tv.ps1").startswith(b"\xef\xbb\xbf")
         with zipfile.ZipFile(io.BytesIO(z.read("raccord-sources.zip"))) as src:
             paths = members(src)
             assert all(p.startswith("raccord/") and not p.endswith((".apk", ".mpp")) for p in paths)
             for name in (".github/workflows/release.yml", ".github/workflows/ci.yml", "companion/src/main/AndroidManifest.xml",
-                         "gradle/wrapper/gradle-wrapper.jar", "scripts/copy-deps.py", "tools/release.py",
+                         "gradle/wrapper/gradle-wrapper.jar", "assets/tile-mask.png",
+                         "companion/src/main/assets/fr.json", "companion/src/main/assets/fonts/plex-600.ttf", "scripts/copy-deps.py", "tools/release.py",
                          "patches/src/main/kotlin/dev/cadence/patches/CadencePatch.kt", "patches/LICENSE", "LICENSE"):
                 assert "raccord/" + name in paths, name
             for name in ("gradlew", "scripts/companion.sh", "scripts/setup-tv.sh", "tools/with-tv.sh"):
                 assert src.getinfo("raccord/" + name).external_attr >> 16 & 0o111
             for name in names - {"raccord.apk", "raccord.mpp", "raccord-sources.zip", "SHA256SUMS"}:
-                path = "scripts/" + name if name.startswith("setup-tv.") else name
+                path = "scripts/" + name if name.startswith(("setup-tv.", "install.")) else name
                 assert z.read(name) == src.read("raccord/" + path), name
-            print(f"PASS · {len(paths)} sources · {len(names)} fichiers · {hashlib.sha256(pack.read_bytes()).hexdigest()}")
+            print(f"PASS · {len(paths)} sources · {len(names)} files · {hashlib.sha256(pack.read_bytes()).hexdigest()}")
 
 
 if __name__ == "__main__":
