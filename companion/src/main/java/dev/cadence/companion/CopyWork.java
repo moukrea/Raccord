@@ -70,6 +70,7 @@ final class CopyWork {
     private static void remember(PlayerState state, CopyBuilder.Result ready) throws IOException {
         boolean saved = cache().edit().clear()
                 .putInt("patchRevision", CopyBuilder.PATCH_REVISION)
+                .putString("patchSet", state.patchSet)
                 .putString(OWNER, state.app.original)
                 .putString("signer", ready.signer)
                 .putLong("expires", System.currentTimeMillis() + TTL)
@@ -96,6 +97,7 @@ final class CopyWork {
             PlayerApp player = PlayerApp.original(p.getString(OWNER, ""));
             PlayerState state = new PlayerState(context, player);
             if (!state.available() || !state.key.equals(p.getString("signer", "")) ||
+                    !state.patchSet.equals(p.getString("patchSet", "")) ||
                     state.officialVersion != p.getLong("original", -1) ||
                     state.copyVersion != p.getLong("installed", -2) ||
                     state.source.lastUpdateTime != p.getLong("updated", -1)) return false;
@@ -202,10 +204,14 @@ final class CopyWork {
                 clean();
                 if (cancel) throw new InterruptedIOException();
                 SigningKeys keys = new SigningKeys(state.app);
+                CopyBuilder.ExtraPatches extras = new PatchStore(context, state.app).selected(state);
+                if (!state.patchSet.equals(extras == null ? "" : extras.identity())) {
+                    throw new IOException(tr("Source changed. Try again."));
+                }
                 CopyBuilder.Result built = CopyBuilder.build(state.app, state.inputs(), folder,
                         new TvBanner(asset("tiles/tile-mask.png"),
                                 asset("tiles/" + state.app.name() + ".png")), asset("cadence.mpe"),
-                        keys.key, keys.cert, text -> progress = text);
+                        keys.key, keys.cert, text -> progress = text, extras);
                 if (built.version != state.officialVersion) throw new IOException(tr("Unexpected source version."));
                 state.checkAgain(context, built.signer);
                 if (cancel) throw new InterruptedIOException();

@@ -42,7 +42,7 @@ public final class SettingsActivity extends TvPage {
             refresh();
         });
         about = line(right, "", 14, 88, MUTED, false);
-        update(foot, tr("Only the updater contacts GitHub. Video timing, the apps you use and your settings stay on this TV.\nAndroid asks before installing an update. Your settings and local signing keys stay in place."));
+        update(foot, tr("Updates and optional patch downloads use GitHub. Video timing stays on this TV.\nAndroid asks before installation. Your preferences and local copy keys stay in place."));
         refresh();
         String focus = getIntent().getStringExtra("focus");
         getIntent().removeExtra("focus");

@@ -19,7 +19,7 @@ release.version(app)
 release.version(bundle)
 assert json.loads((source / "patches-list.json").read_text())["version"] == bundle
 repo = os.environ.get("GITHUB_REPOSITORY", "moukrea/Raccord")
-for name in ("raccord.apk", "raccord.zip", "raccord-sources.zip", "raccord.mpp",
+for name in ("raccord.apk", "raccord-morphe.apk", "raccord.zip", "raccord-sources.zip", "raccord.mpp",
              "morphe-signing.pub", "patches-list.json", "setup-tv.sh", "setup-tv.ps1",
              "install.sh", "install.ps1"):
     shutil.copyfile(source / name, output / name)

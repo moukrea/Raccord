@@ -44,4 +44,10 @@ device shell input keyevent KEYCODE_DPAD_CENTER
 sleep 3
 device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' | grep -F "$pkg/.GuideActivity" >/dev/null
 device shell am force-stop "$pkg"
+module="$(dirname "$apk")/raccord-morphe.apk"
+[[ "$(certificate "$module")" == "$signer" ]]
+[[ -z $(device shell pm path dev.cadence.addon || true) ]]
+device install "$module"
+device shell dumpsys package dev.cadence.addon | tr -d '\r' | grep -F "versionName=$version" >/dev/null
+echo "PASS · installed optional module with matching version and certificate"
 echo "PASS $old_version ($old_code) → $version ($code), same signing certificate and first install time"

@@ -26,7 +26,7 @@ import java.util.zip.ZipOutputStream;
 
 /** Produce an unsigned part in the manager's private work directory. All inputs are read-only. */
 final class CopyArchive {
-    private static final Pattern CODE = Pattern.compile("classes(?:[2-9]|[1-9][0-9]+)?[.]dex");
+    static final Pattern CODE = Pattern.compile("classes(?:[2-9]|[1-9][0-9]+)?[.]dex");
     private static final Pattern SIGNATURE = Pattern.compile("META-INF/(?:MANIFEST[.]MF|[^/]+[.](?:SF|RSA|DSA|EC)|SIG-[^/]+)");
     private final ManifestEditor manifests;
     private final CopyBuilder.Banner tile;
@@ -37,9 +37,13 @@ final class CopyArchive {
     private int tiles;
 
     CopyArchive(PlayerApp player, CopyBuilder.Banner tile, byte[] payload, CopyBuilder.Progress progress) throws IOException {
+        this(player, tile, payload, progress, "");
+    }
+
+    CopyArchive(PlayerApp player, CopyBuilder.Banner tile, byte[] payload, CopyBuilder.Progress progress, String extras) throws IOException {
         this.tile = tile;
         this.payload = payload;
-        this.manifests = new ManifestEditor(player, payload == null);
+        this.manifests = new ManifestEditor(player, payload == null, extras);
         this.video = payload == null ? null : new VideoDex(payload);
         this.progress = progress;
     }
@@ -117,10 +121,16 @@ final class CopyArchive {
     }
 
     void part(File input, boolean base, File output) throws IOException {
+        part(input, base, output, null);
+    }
+
+    void part(File input, boolean base, File output, File codeInput) throws IOException {
         try (ZipFile apk = new ZipFile(input);
+             ZipFile changes = codeInput == null ? null : new ZipFile(codeInput);
              ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(output), 65536))) {
             zip.setLevel(3);
             int dexCount = checkEntries(apk);
+            if (changes != null) dexCount = checkEntries(changes);
             byte[] manifest = manifests.rewrite(apk, base);
             Set<String> banners = manifests.bannerPaths(apk);
             List<File> extra = new ArrayList<>();
@@ -148,21 +158,33 @@ final class CopyArchive {
                     }
                     bytes(zip, name, artwork, store);
                     tiles++;
-                } else if (video != null && CODE.matcher(name).matches()) {
-                    progress.step(tr("Checking video calls · ") + name);
-                    byte[] data = readDex(apk, entry);
-                    List<File> edited = video.rewrite(data, output.getParentFile());
+                } else if (CODE.matcher(name).matches()) {
                     storeCode |= store;
-                    if (edited.isEmpty()) bytes(zip, name, data, store);
-                    else {
-                        code(zip, name, edited.remove(0), store);
-                        extra.addAll(edited);
-                    }
-                } else {
+                } else if (changes == null || !PatchOutput.profile(name)) {
                     write(zip, name, apk.getInputStream(entry), store, entry.getSize(), entry.getCrc());
                 }
             }
-            for (File dex : extra) code(zip, dexName(++dexCount), dex, storeCode);
+            // Only code can come from the module. All other entries use publisher-verified bytes.
+            ZipFile dex = changes == null ? apk : changes;
+            for (int i = 1; i <= dexCount; i++) {
+                VideoDex.active();
+                String name = dexName(i);
+                ZipEntry entry = dex.getEntry(name);
+                boolean store = changes != null ? storeCode : entry.getMethod() == ZipEntry.STORED;
+                if (video == null) {
+                    write(zip, name, dex.getInputStream(entry), store, entry.getSize(), entry.getCrc());
+                    continue;
+                }
+                progress.step(tr("Checking video calls · ") + name);
+                byte[] data = readDex(dex, entry);
+                List<File> edited = video.rewrite(data, output.getParentFile());
+                if (edited.isEmpty()) bytes(zip, name, data, store);
+                else {
+                    code(zip, name, edited.remove(0), store);
+                    extra.addAll(edited);
+                }
+            }
+            for (File spill : extra) code(zip, dexName(++dexCount), spill, storeCode);
             if (base && video != null) bytes(zip, dexName(++dexCount), payload, storeCode);
         }
     }

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Exercise the TV copy builder, update alert and package installer using test fixtures only."""
 import os
+import io
+import zipfile
 from pathlib import Path
 import re
 import subprocess
@@ -8,6 +10,7 @@ import time
 import xml.etree.ElementTree as ET
 
 MANAGER = "dev.cadence.companion"
+MODULE = "dev.cadence.addon"
 ORIGINAL = "com.amazon.amazonvideo.livingroom"
 COPY = "dev.cadence.alt.prime"
 SECOND = "com.disney.disneyplus"
@@ -48,7 +51,7 @@ def control(pattern, *, click=True, installer=False):
             return None
         raw = raw[raw.index("<hierarchy"):raw.rindex("</hierarchy>") + len("</hierarchy>")]
         nodes = [node.attrib for node in ET.fromstring(raw).iter("node")]
-        if installer and not any(node["text"] == "Cadence · Test local" for node in nodes):
+        if installer and not any(node["text"] == installer for node in nodes):
             return None
         for node in nodes:
             if node["enabled"] != "true" or not re.fullmatch(pattern, node["text"], re.I):
@@ -75,7 +78,7 @@ def install_copy(code):
     control("Create copy" if code == 700 else "Update copy")
     control("Prepare")
     control("Install copy")
-    control("Install|Installer|Update|Mettre à jour", installer=True)
+    control("Install|Installer|Update|Mettre à jour", installer="Cadence · Test local")
 
     def metadata():
         info = shell("dumpsys", "package", COPY)
@@ -84,6 +87,42 @@ def install_copy(code):
         return re.search(r"firstInstallTime=(.+)", info)[1]
 
     return wait_for(metadata, f"installation {code}")
+
+
+def extra_patch():
+    # No third-party code or network traffic. A signed lab bundle only changes a log message.
+    control("Morphe patches.*Prime Video.*")
+    control("Install patch module")
+    control("Download")
+    control("Install|Installer", installer="Raccord · Patch module")
+    control("TV Stream Patches.*")
+    control("Download")
+    control("The download did not match its checksum.", click=False)
+    control("Add from GitHub")
+    shell("input", "text", "lab/raccord")
+    control("Download")
+    control("Trust and list")
+    control("Save selection", click=False)
+    xml = shell("cat", "/sdcard/raccord-test.xml")
+    if "Phone only" in xml or "Other version" in xml:
+        raise RuntimeError("Incorrect form factor or version filtering")
+    control("○.*Lab caption")
+    control("Select patch")
+    control("Save selection")
+    control("Selection saved.*", click=False)
+    control("Back to copies")
+    print("PASS · module install, checksum refusal, explicit trust, TV and version filters")
+
+
+def verify_caption(app, expected):
+    line = shell("pm", "path", app).splitlines()[0]
+    if not line.startswith("package:/data/app/") or not line.endswith("/base.apk"):
+        raise RuntimeError("Unexpected fixture path")
+    data = adb("exec-out", "cat", line[len("package:"):])
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        found = any(b"Raccord fixture marker" in archive.read(n) for n in archive.namelist() if n.endswith(".dex"))
+        if expected != found:
+            raise RuntimeError("Unexpected test patch state")
 
 
 def alert():
@@ -97,19 +136,26 @@ def main():
             or adb("emu", "avd", "name").splitlines()[0] != b"cadencetv"
             or shell("getprop", "ro.build.version.sdk") != "30"):
         raise SystemExit("A disposable Android TV 11 AVD is required")
-    if any(shell("pm", "path", app, check=False) for app in (MANAGER, ORIGINAL, COPY, SECOND)):
+    if any(shell("pm", "path", app, check=False) for app in (MANAGER, MODULE, ORIGINAL, COPY, SECOND)):
         raise SystemExit("Refusing to replace an installed package")
+    with zipfile.ZipFile(FIXTURES / "manager-lab.apk") as manager:
+        if not {"assets/fixture/module.bin", "assets/fixture/bundle.bin"} <= set(manager.namelist()):
+            raise SystemExit("Test edition required")
     OUT.mkdir(parents=True, exist_ok=True)
     for name in ("manager-lab.apk", ORIGINAL + "-700.apk", SECOND + "-700.apk"):
         if b"Success" not in adb("install", FIXTURES / name):
             raise RuntimeError(f"Unable to install {name}")
-    if not re.search(r"versionName=[0-9.]+-lab\s", shell("dumpsys", "package", MANAGER)):
-        raise SystemExit("Test edition required")
+    for package in (ORIGINAL, SECOND):
+        if "versionName=0.7-lab" not in shell("dumpsys", "package", package):
+            raise SystemExit("Synthetic TV fixtures required")
     shell("appops", "set", MANAGER, "REQUEST_INSTALL_PACKAGES", "allow")
     try:
         open_copies()
+        extra_patch()
         control("Turn on alerts")
         first = install_copy(700)
+        verify_caption(ORIGINAL, False)
+        verify_caption(COPY, True)
         open_copies()
         control("Rebuild copy", click=False)
         screen("copies")
@@ -119,8 +165,14 @@ def main():
         wait_for(alert, "update notification")
         control("Update copy", click=False)
         screen("mise-a-jour")
+        control("Morphe patches.*Prime Video.*")
+        control("Clear selection")
+        control("(?-i:CLEAR SELECTION)")
+        control("Selection saved.", click=False)
+        control("Back to copies")
         if first != install_copy(701):
             raise RuntimeError("The Android install date changed")
+        verify_caption(COPY, False)
         wait_for(lambda: not alert(), "notification dismissal")
         print("PASS · TV-built copy, notification, 700 → 701 update and automatic dismissal")
     except Exception:

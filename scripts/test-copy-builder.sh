@@ -15,7 +15,8 @@ trap 'rm -r -- "$temp"' EXIT
 [[ -s $original ]] || scripts/copy-fixtures.sh
 python3 scripts/copy-deps.py
 cp="$temp/classes:.work/copy-libs/ARSCLib-07bc67108b.jar:.work/copy-libs/libs.jar"
-javac -cp "$cp" -d "$temp/classes" "$src"/*.java scripts/{CopyTool,MakeBanners,AuditDex}.java
+javac -cp "$cp" -d "$temp/classes" "$src"/*.java scripts/{CopyTool,MakeBanners,AuditDex}.java tests/java/dev/cadence/copy/PatchOutputTests.java
+java -cp "$cp" dev.cadence.copy.PatchOutputTests "$temp"
 java -Djava.awt.headless=true -cp "$cp" MakeBanners "$temp/tiles"
 scripts/extension-dex.sh "$temp/observer.dex"
 scripts/sign.sh "$original" "$temp/other.apk" copytest > /dev/null

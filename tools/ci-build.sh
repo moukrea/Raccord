@@ -13,6 +13,7 @@ scripts/morphe.sh --prepare
 cp "$bundle" out/unsigned/raccord.mpp
 cp patches-list.json out/unsigned
 UNSIGNED_APK="$PWD/out/unsigned/raccord.apk" scripts/companion.sh
+UNSIGNED_MODULE="$PWD/out/unsigned/raccord-morphe.apk" scripts/module.sh --lab
 scripts/companion.sh update-lab
 cp .work/update-test/before.apk out/lab/update-test.apk
 javac -cp .work/morphe.jar -d .work/check tools/SignBundle.java

@@ -8,14 +8,24 @@ import java.io.OutputStream;
 import java.net.URI;
 import javax.net.ssl.HttpsURLConnection;
 
-/** The only network requests made by the manager. No account, device or viewing data. */
+/** Keep explicitly requested patch downloads separate from the self-update policy. */
 final class ReleaseTransport {
     private ReleaseTransport() {}
 
     static void fetch(Context context, String address, int limit, OutputStream dest) throws IOException {
+        download(address, limit, dest, false);
+    }
+
+    static void patches(Context context, String address, int limit, OutputStream dest) throws IOException {
+        download(address, limit, dest, true);
+    }
+
+    private static void download(String address, int limit, OutputStream dest, boolean patches) throws IOException {
         URI target = URI.create(address);
         for (int hops = 0; hops < 4; hops++) {
-            if (!ReleaseInfo.allowed(target)) throw new IOException("Unrecognised update location");
+            if (!(patches ? PatchSource.accepts(address, target) : ReleaseInfo.allowed(target))) {
+                throw new IOException("Unrecognised download location");
+            }
             HttpsURLConnection http = (HttpsURLConnection) target.toURL().openConnection();
             try {
                 http.setInstanceFollowRedirects(false);
@@ -24,7 +34,7 @@ final class ReleaseTransport {
                 http.setUseCaches(false);
                 http.setRequestProperty("User-Agent", "Raccord-Android-TV");
                 http.setRequestProperty("Accept-Encoding", "identity");
-                if (ReleaseInfo.API.equals(address)) http.setRequestProperty("Accept", "application/vnd.github+json");
+                if ("api.github.com".equals(target.getHost())) http.setRequestProperty("Accept", "application/vnd.github+json");
                 int code = http.getResponseCode();
                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                     String redirect = http.getHeaderField("Location");

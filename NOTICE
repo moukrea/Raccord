@@ -11,6 +11,12 @@ application. Upstream template https://github.com/MorpheApp/morphe-patches-templ
 The build configuration, patch selection and release process have been
 adapted for this project in 2026.
 
+The optional Raccord patch service in morphe/ is a separate GPLv3
+application integrating Morphe Patcher 2.9.2. It is an independent
+Raccord distribution. See morphe/LICENSE, morphe/NOTICE and
+morphe/README.md. The upstream source is included in the release
+source archive. Third-party patch bundles are fetched on request.
+
 The Gradle wrapper is distributed under the Apache License, Version 2.0.
 https://github.com/gradle/gradle/blob/master/LICENSE
 

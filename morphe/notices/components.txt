@@ -1,0 +1,7 @@
+Raccord optional patch service
+This service is an independent integration of Morphe Patcher. It is not a Morphe release.
+Morphe Patcher https://github.com/MorpheApp/morphe-patcher (GPL-3.0)
+Kotlin and kotlinx.coroutines, JetBrains and contributors (Apache-2.0)
+Guava and Android build tools, Google and contributors (Apache-2.0)
+ARSCLib, smali, ANTLR and Bouncy Castle have separate notices.
+The sources and exact dependency list accompany this release.

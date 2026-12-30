@@ -63,7 +63,7 @@ else
     dest="$out/raccord.apk"
     classpath="$LIB:.work/copy-libs/libs.jar"
     dexopts=(--classpath .work/copy-libs/libs.jar)
-    sources=("$main"/java/dev/cadence/companion/*.java "$engine"/{CopyArchive,CopyBuilder,ManifestEditor,VideoDex,Words,TileComposer}.java)
+    sources=("$main"/java/dev/cadence/companion/*.java "$engine"/{CopyArchive,CopyBuilder,ManifestEditor,PatchOutput,VideoDex,Words,TileComposer}.java)
     player="$engine/PlayerApp.java"
     if [[ $kind == copy-lab ]]; then
         # A separate, non-distributable build trusts only the disposable local fixture certificate.
@@ -74,19 +74,31 @@ else
         [[ $stamp =~ ^[0-9a-f]{64}$ ]]
         sed -E "s/[0-9a-f]{64}/$stamp/g" "$player" > "$build/PlayerApp.java"
         player="$build/PlayerApp.java"
-        sed -E -e 's/versionName="([0-9.]+)"/versionName="\1-lab"/' \
-            -e 's/label="Raccord"/label="Raccord (test)"/g' "$manifest" > "$build/AndroidManifest.xml"
+        # Match the real module version exactly so the lab exercises signature and version checks.
+        sed -e 's/label="Raccord"/label="Raccord (test)"/g' "$manifest" > "$build/AndroidManifest.xml"
         manifest="$build/AndroidManifest.xml"
     fi
     sources+=("$player")
     mkdir -p "$build"/{tools,assets}
-    if [[ $kind == update-lab ]]; then
+    if [[ $kind == update-lab || $kind == copy-lab ]]; then
         # The production APK contains neither the fixture transport nor the embedded candidate.
         filtered=()
         for src in "${sources[@]}"; do
             if [[ $src != */ReleaseTransport.java ]]; then filtered+=("$src"); fi
         done
-        sources=("${filtered[@]}" tests/update/ReleaseTransport.java)
+        sources=("${filtered[@]}")
+    fi
+    if [[ $kind == copy-lab ]]; then
+        if [[ ! -s morphe/build/lab/fixture.mpp || ! -s morphe/build/raccord-morphe.apk ]]; then
+            scripts/morphe.sh --prepare
+            scripts/module.sh --lab
+        fi
+        mkdir -p "$build/assets/fixture"
+        cp morphe/build/lab/fixture.mpp "$build/assets/fixture/bundle.bin"
+        cp morphe/build/raccord-morphe.apk "$build/assets/fixture/module.bin"
+        sources+=(tests/morphe/ReleaseTransport.java)
+    elif [[ $kind == update-lab ]]; then
+        sources+=(tests/update/ReleaseTransport.java)
         python3 tools/update-fixture.py "$build/assets/fixture" "$manifest" "$out/raccord.apk"
         dest="$PWD/.work/update-test/before.apk"
         sed -E -e 's/versionCode="[0-9]+"/versionCode="1"/' -e 's/versionName="[0-9.]+"/versionName="0.0.1"/' \

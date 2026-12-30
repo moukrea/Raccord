@@ -26,6 +26,7 @@ final class PlayerState {
     final long officialVersion, copyVersion;
     final boolean trusted, own;
     final String key;
+    final String patchSet;
 
     static PackageInfo find(Context c, String id) {
         try {
@@ -57,6 +58,7 @@ final class PlayerState {
         trusted = app.publisher.equals(signer(source));
         key = SigningKeys.current(app);
         own = installed != null && !key.isEmpty() && key.equals(signer(installed));
+        patchSet = new PatchStore(context, app).current();
     }
 
     boolean available() {
@@ -79,7 +81,12 @@ final class PlayerState {
     boolean patchAvailable() {
         // Copies signed on another device cannot be upgraded by this installation.
         return available() && own && officialVersion == copyVersion && (!configurable()
-                || installed.applicationInfo.metaData.getInt(CopyBuilder.PATCH_MARKER, 0) < CopyBuilder.PATCH_REVISION);
+                || installed.applicationInfo.metaData.getInt(CopyBuilder.PATCH_MARKER, 0) < CopyBuilder.PATCH_REVISION
+                || changedSelection());
+    }
+
+    boolean changedSelection() {
+        return configurable() && !patchSet.equals(installed.applicationInfo.metaData.getString(CopyBuilder.EXTRAS_MARKER, ""));
     }
 
     boolean updateAvailable() {
@@ -128,7 +135,8 @@ final class PlayerState {
 
     void checkAgain(Context context, String identity) throws IOException {
         PlayerState now = new PlayerState(context, app);
-        if (!now.available() || !Objects.equals(now.key, identity) || now.officialVersion != officialVersion ||
+        if (!now.available() || !Objects.equals(now.key, identity) || !now.patchSet.equals(patchSet) ||
+                now.officialVersion != officialVersion ||
                 now.copyVersion != copyVersion || source.lastUpdateTime != now.source.lastUpdateTime ||
                 !Arrays.equals(source.splitRevisionCodes, now.source.splitRevisionCodes) ||
                 !inputs().equals(now.inputs())) {

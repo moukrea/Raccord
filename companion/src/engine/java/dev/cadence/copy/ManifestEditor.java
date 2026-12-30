@@ -37,9 +37,12 @@ final class ManifestEditor {
     long version = -1;
     private boolean launcher;
 
-    ManifestEditor(PlayerApp app, boolean instrumented) {
+    private final String extras;
+
+    ManifestEditor(PlayerApp app, boolean instrumented, String extras) {
         this.app = app;
         this.instrumented = instrumented;
+        this.extras = extras;
     }
 
     private static String value(ResXmlElement node, String name) {
@@ -192,6 +195,13 @@ final class ManifestEditor {
                 ResXmlAttribute number = revision.getOrCreateAndroidAttribute("value", 0x01010024);
                 number.setDataType(DataType.DEC);
                 number.setData(CopyBuilder.PATCH_REVISION);
+                ensure(!named(application, "meta-data", CopyBuilder.EXTRAS_MARKER), tr("Copy marker already present."));
+                if (!extras.isEmpty()) {
+                    ensure(extras.matches("[a-f0-9]{64}"), tr("Invalid patch selection."));
+                    ResXmlElement tag = application.newElement("meta-data");
+                    tag.getOrCreateAndroidAttribute("name", 0x01010003).setDataAsString(CopyBuilder.EXTRAS_MARKER);
+                    tag.getOrCreateAndroidAttribute("value", 0x01010024).setDataAsString(extras);
+                }
                 ResXmlElement provider = application.newElement("provider");
                 provider.getOrCreateAndroidAttribute("name", 0x01010003).setDataAsString(PROVIDER);
                 provider.getOrCreateAndroidAttribute("authorities", 0x01010018)

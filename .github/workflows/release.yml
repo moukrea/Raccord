@@ -219,7 +219,7 @@ jobs:
           done
           (cd downloads && sha256sum --check SHA256SUMS)
           # The manifest covers every asset. Also verify the installers and primary downloads.
-          for name in SHA256SUMS raccord.apk raccord.mpp raccord.zip install.sh install.ps1; do
+          for name in SHA256SUMS raccord.apk raccord-morphe.apk raccord.mpp raccord.zip install.sh install.ps1; do
             for attempt in 1 2 3; do
               if gh attestation verify "downloads/$name" --repo "$GITHUB_REPOSITORY" \
                 --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \

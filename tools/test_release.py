@@ -96,6 +96,7 @@ class History(unittest.TestCase):
     def test_stamp(self):
         inputs = {
             "companion/src/main/AndroidManifest.xml": 'android:versionCode="5" android:versionName="0.5.0"',
+            "morphe/AndroidManifest.xml": 'android:versionCode="5" android:versionName="0.5.0"',
             "gradle.properties": "version = 1.2.0\n",
             "GUIDE.md": "# Getting started with Raccord",
             "Start.html": "Raccord · Offline guide",
@@ -109,6 +110,7 @@ class History(unittest.TestCase):
         for file in inputs:
             self.assertIn("1.3.0" if file.endswith("properties") else "0.6.0", Path(file).read_text())
         self.assertIn('versionCode="6"', Path("companion/src/main/AndroidManifest.xml").read_text())
+        self.assertIn('versionCode="6"', Path("morphe/AndroidManifest.xml").read_text())
         for wrong in ("1.02.0", "foo", "0.5.0\nbad=1"):
             with self.assertRaises(ValueError):
                 release.stamp(wrong, 6, "1.3.0")

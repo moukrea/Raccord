@@ -25,7 +25,7 @@ public final class CopiesActivity extends TvPage {
     private final TextView[] tabs = new TextView[APPS.length];
     private final PlayerState[] states = new PlayerState[APPS.length];
     private PlayerApp selected;
-    private TextView heading, versions, note, action, open, store, alerts, discard, automatic;
+    private TextView heading, versions, note, action, open, store, alerts, discard, automatic, extras;
     private CopyWork.Stage lastStage;
     private long checked;
     private int revision;
@@ -51,7 +51,7 @@ public final class CopiesActivity extends TvPage {
         Updates.initialize(this);
         tag(left, tr("Android TV players"));
         for (PlayerApp app : APPS) {
-            tabs[app.ordinal()] = button(left, "", 51, v -> {
+            tabs[app.ordinal()] = button(left, "", 46, v -> {
                 if (app != CopyWork.app && (CopyWork.busy() || CopyWork.stage == CopyWork.Stage.READY)) {
                     toast(tr("Finish or cancel the current copy before switching players."));
                     return;
@@ -64,9 +64,16 @@ public final class CopiesActivity extends TvPage {
                 else store.requestFocus();
             });
         }
-        button(left, tr("Prime offers and purchases"), 47, v -> startActivity(PrimeActivity.intent(this)));
-        alerts = button(left, "", 47, v -> alerts());
-        button(left, tr("Back to home"), 47, v -> home());
+        extras = button(left, tr("Morphe patches"), 44, v -> {
+            if (CopyWork.busy() || CopyWork.stage == CopyWork.Stage.READY) {
+                toast(tr("Finish or cancel the current copy before switching players."));
+                return;
+            }
+            startActivity(new Intent(this, PatchesActivity.class).putExtra(SELECT, selected.original));
+        });
+        button(left, tr("Prime offers and purchases"), 44, v -> startActivity(PrimeActivity.intent(this)));
+        alerts = button(left, "", 44, v -> alerts());
+        button(left, tr("Back to home"), 44, v -> home());
         heading = line(right, "", 24, 34, PAPER, true);
         versions = line(right, "", 16, 50, MUTED, false);
         note = line(right, "", 15, 60, ACCENT, false);
@@ -188,12 +195,23 @@ public final class CopiesActivity extends TvPage {
             return;
         }
         String risk = tr("A service may refuse sign-in or playback in a copy.");
+        String extra = "";
+        try {
+            PatchStore patches = new PatchStore(this, selected);
+            java.util.List<PatchStore.Source> sources = patches.read();
+            if (!PatchStore.identity(sources).equals(s.patchSet)) { load(); toast(tr("Source changed. Try again.")); return; }
+            for (PatchStore.Source source : sources) if (!source.selected.isEmpty()) {
+                extra += "\n" + source.label + "  ·  " + String.join(", ", source.selected);
+            }
+            if (!extra.isEmpty()) extra = "\n\n" + tr("Morphe patches") + extra +
+                    "\n" + tr("Only continue if you trust these authors. Added code runs in the player with its permissions.");
+        } catch (java.io.IOException bad) { toast(bad.getMessage()); return; }
         String feature = selected == PlayerApp.PRIME && prefs.getBoolean(CopySettings.HIDE_EXTRAS, false)
                 ? tr(" The paid offer filter is on.") : "";
         new AlertDialog.Builder(this).setTitle(tr("Prepare a copy of ") + selected.title + " ?")
                 .setMessage(tr("Raccord reads the installed APKs, adds your settings and signs the copy on this TV.") + feature + "\n\n" +
                         tr("The name stays the same. Look for the Raccord banner. Your accounts and data stay in the original.\n\n") +
-                        risk + tr(" Keep Raccord and its data to retain the signing key for future updates."))
+                        risk + tr(" Keep Raccord and its data to retain the signing key for future updates.") + extra)
                 .setNegativeButton(tr("Cancel"), null)
                 .setPositiveButton(tr("Prepare"), (dialog, id) -> {
                     CopyWork.prepare(this, s);
@@ -226,6 +244,7 @@ public final class CopiesActivity extends TvPage {
                     "   ·   " + state.status());
         }
         PlayerState s = states[selected.ordinal()];
+        update(extras, tr("Morphe patches") + "   ·   " + selected.title + (s.patchSet.isEmpty() ? "" : "   ●"));
         update(status, changes == 0 ? tr("On this TV") : changes + (changes > 1 ? tr(" updates") : tr(" update")));
         update(alerts, !Updates.enabled(this) ? tr("Turn on alerts") :
                 Updates.allowed(this) ? tr("●   Update alerts") : tr("Notifications blocked"));
@@ -237,6 +256,7 @@ public final class CopiesActivity extends TvPage {
                 (stage != CopyWork.Stage.DONE || (s.own && !s.updateAvailable()));
         String help = s.available() ? s.newer() ? tr("The original changed. Rebuild the copy from the new version.") :
                 s.oldPatch() ? tr("Rebuild the copy once to control it from Raccord.") :
+                s.changedSelection() ? tr("Rebuild to apply your new Morphe selection.") :
                 s.patchAvailable() ? tr("Rebuild to apply the latest Raccord patch and TV banner. Your settings stay in place.") :
                         selected == PlayerApp.PRIME ? tr("Manage the paid offer filter under Prime offers and purchases.") :
                         tr("Frame rate matching during playback. Each TV has its own signing key.") : s.reason();

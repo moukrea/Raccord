@@ -3,7 +3,9 @@
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-feature android:name="android.software.leanback" android:required="true"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
-    <!-- Fetch the public Raccord release and download only the update selected on the TV. -->
+    <permission android:name="dev.cadence.companion.permission.MORPHE" android:protectionLevel="signature"/>
+    <uses-permission android:name="dev.cadence.companion.permission.MORPHE"/>
+    <!-- Release checks and optional user-requested module and source downloads. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.DUMP"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
@@ -13,6 +15,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <queries>
+        <package android:name="dev.cadence.addon"/>
         <package android:name="com.amazon.amazonvideo.livingroom"/>
         <package android:name="com.netflix.ninja"/>
         <package android:name="com.disney.disneyplus"/>
@@ -47,6 +50,9 @@
         <activity android:name=".CopiesActivity" android:exported="false"
             android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout|density"
             android:screenOrientation="landscape" android:launchMode="singleTop"/>
+        <activity android:name=".PatchesActivity" android:exported="false"
+            android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout|density"
+            android:screenOrientation="landscape"/>
         <receiver android:name=".InstallResult" android:exported="false"/>
         <!-- Read-only flags for the two copies signed on this TV. Each IPC caller is authenticated. -->
         <provider android:name=".CopySettings" android:exported="true" android:grantUriPermissions="false"

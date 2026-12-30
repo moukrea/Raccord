@@ -19,6 +19,12 @@ import java.util.zip.ZipFile;
 public final class CopyBuilder {
     /** Bump only for changes to the installed copy, independent of the manager's own version. */
     public static final int PATCH_REVISION = 4;
+    public static final String EXTRAS_MARKER = "dev.cadence.tv.extraPatches";
+
+    public interface ExtraPatches {
+        String identity();
+        void apply(File verifiedBase, File output) throws Exception;
+    }
     public static final String PATCH_MARKER = "dev.cadence.tv.patchRevision";
 
     private CopyBuilder() {}
@@ -85,6 +91,12 @@ public final class CopyBuilder {
     public static Result build(PlayerApp app, List<File> sources, File folder,
                                Banner tile, byte[] extension, PrivateKey key,
                                X509Certificate cert, Progress progress) throws Exception {
+        return build(app, sources, folder, tile, extension, key, cert, progress, null);
+    }
+
+    public static Result build(PlayerApp app, List<File> sources, File folder,
+                               Banner tile, byte[] extension, PrivateKey key,
+                               X509Certificate cert, Progress progress, ExtraPatches extras) throws Exception {
         if (sources.isEmpty() || sources.size() > 128) throw new IOException(tr("Unsupported number of APKs."));
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException(tr("Folder unavailable."));
         String[] old = folder.list();
@@ -96,8 +108,9 @@ public final class CopyBuilder {
             }
             total += source.length();
         }
-        if (folder.getUsableSpace() < 3 * total + (64L << 20)) {
-            throw new IOException(tr("Not enough free space. Allow ") + (3 * total / 1048576 + 65) + tr(" MiB."));
+        long needed = (extras == null ? 3 : 8) * total + (64L << 20);
+        if (folder.getUsableSpace() < needed) {
+            throw new IOException(tr("Not enough free space. Allow ") + (needed / 1048576 + 1) + tr(" MiB."));
         }
         String fingerprint = PlayerApp.fingerprint(cert.getEncoded());
         if (fingerprint.equals(app.publisher)) throw new IOException(tr("Invalid copy identity."));
@@ -111,7 +124,14 @@ public final class CopyBuilder {
                 Collections.singletonList(cert)).build();
         Objects.requireNonNull(extension);
         Objects.requireNonNull(tile);
-        CopyArchive archive = new CopyArchive(app, tile, extension, progress);
+        CopyArchive archive = new CopyArchive(app, tile, extension, progress, extras == null ? "" : extras.identity());
+        File patched = new File(folder, "morphe.tmp");
+        if (extras != null) {
+            progress.step(tr("Applying selected Morphe patches"));
+            extras.apply(sources.get(0), patched);
+            VideoDex.active();
+            PatchOutput.validate(sources.get(0), patched);
+        }
         File tmp = new File(folder, "preparation.tmp");
         List<File> files = new ArrayList<>();
         for (int i = 0; i < sources.size(); i++) {
@@ -119,7 +139,8 @@ public final class CopyBuilder {
             boolean base = i == 0;
             String part = (i + 1) + " / " + sources.size();
             progress.step(tr("Creating copy · ") + part);
-            archive.part(sources.get(i), base, tmp);
+            archive.part(sources.get(i), base, tmp, base && extras != null ? patched : null);
+            if (base && extras != null && !patched.delete()) throw new IOException(tr("Could not clean up."));
             VideoDex.active();
             File out = new File(folder, base ? "base.apk" : "part" + i + ".apk");
             progress.step(tr("Signing locally · ") + part);

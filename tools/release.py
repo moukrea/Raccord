@@ -104,9 +104,10 @@ def stamp(app, code, bundle):
             if n != 1:
                 raise ValueError(f"Expected exactly one version field in {name}")
         path.write_text(data)
-    replace("companion/src/main/AndroidManifest.xml",
-            (r'android:versionCode="[0-9]+"', f'android:versionCode="{code}"'),
-            (r'android:versionName="[0-9.]+"', f'android:versionName="{app}"'))
+    for manifest in ("companion/src/main/AndroidManifest.xml", "morphe/AndroidManifest.xml"):
+        replace(manifest,
+                (r'android:versionCode="[0-9]+"', f'android:versionCode="{code}"'),
+                (r'android:versionName="[0-9.]+"', f'android:versionName="{app}"'))
     replace("gradle.properties", (r"^version\s*=\s*[0-9.]+$", f"version = {bundle}"))
     replace("GUIDE.md", (r"^# Getting started with Raccord(?: [0-9.]+)?$", f"# Getting started with Raccord {app}"))
     replace("Start.html", (r"Raccord(?: [0-9.]+)? · Offline guide", f"Raccord {app} · Offline guide"))
