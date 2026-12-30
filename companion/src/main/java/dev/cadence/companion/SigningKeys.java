@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 
@@ -50,6 +52,6 @@ final class SigningKeys {
         }
         key = (PrivateKey) s.getKey(app.copy, null);
         cert = (X509Certificate) s.getCertificate(app.copy);
-        if (key == null || cert == null) throw new java.security.KeyStoreException("Clé locale indisponible.");
+        if (key == null || cert == null) throw new java.security.KeyStoreException(tr("Local key unavailable."));
     }
 }

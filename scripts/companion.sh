@@ -24,7 +24,7 @@ libraries() {
     if [[ ! -s "$dest/classes.dex" || ! -s "$dest/digest" ]] || ! (cd "$dest" && sha256sum --status -c digest); then
         mkdir -p "$build/libs" "$dest"
         "$BT/d8" --min-api 26 --release --lib "$LIB" --output "$build/libs" .work/copy-libs/libs.jar
-        [[ ! -f "$build/libs/classes2.dex" ]] || { echo "Une bibliothèque exige un DEX supplémentaire." >&2; exit 1; }
+        [[ ! -f "$build/libs/classes2.dex" ]] || { echo "A library needs another DEX file." >&2; exit 1; }
         cp "$build/libs/classes.dex" "$dest/classes.dex"
         (cd "$dest" && sha256sum classes.dex > digest)
     fi
@@ -32,9 +32,9 @@ libraries() {
 }
 
 case "${1:-main}" in
-    main|all|copy-lab) kind=${1:-main} ;;
+    main|all|copy-lab|update-lab) kind=${1:-main} ;;
     profiles|lab) kind=$1 ;;
-    *) echo "Use main, copy-lab, profiles or lab." >&2; exit 2 ;;
+    *) echo "Use main, copy-lab, update-lab, profiles or lab." >&2; exit 2 ;;
 esac
 display=shared/src/main/java/dev/cadence/android/DisplayModes.java
 mkdir -p "$build"/{classes,dex}
@@ -46,7 +46,7 @@ if [[ $kind == profiles || $kind == lab ]]; then
     manifest="$profiles/AndroidManifest.xml"
     mkdir -p .work/profiles
     dest="$PWD/.work/profiles/legacy.apk"
-    sources=("$main"/java/dev/cadence/companion/{ModeOverlay,RateText,Targets}.java
+    sources=("$engine/Words.java" "$main"/java/dev/cadence/companion/{ModeOverlay,RateText,Targets}.java
              "$profiles"/java/dev/cadence/companion/*.java)
     "$BT/aapt2" compile --dir "$profiles/res" -o "$build/profiles.zip"
     archives+=("$build/profiles.zip")
@@ -63,7 +63,7 @@ else
     dest="$out/raccord.apk"
     classpath="$LIB:.work/copy-libs/libs.jar"
     dexopts=(--classpath .work/copy-libs/libs.jar)
-    sources=("$main"/java/dev/cadence/companion/*.java "$engine"/{CopyArchive,CopyBuilder,ManifestEditor,VideoDex}.java)
+    sources=("$main"/java/dev/cadence/companion/*.java "$engine"/{CopyArchive,CopyBuilder,ManifestEditor,VideoDex,Words,TileComposer}.java)
     player="$engine/PlayerApp.java"
     if [[ $kind == copy-lab ]]; then
         # A separate, non-distributable build trusts only the disposable local fixture certificate.
@@ -80,8 +80,23 @@ else
     fi
     sources+=("$player")
     mkdir -p "$build"/{tools,assets}
-    javac --release 11 -d "$build/tools" "$player" scripts/MakeBanners.java
+    if [[ $kind == update-lab ]]; then
+        # The production APK contains neither the fixture transport nor the embedded candidate.
+        filtered=()
+        for src in "${sources[@]}"; do
+            if [[ $src != */ReleaseTransport.java ]]; then filtered+=("$src"); fi
+        done
+        sources=("${filtered[@]}" tests/update/ReleaseTransport.java)
+        python3 tools/update-fixture.py "$build/assets/fixture" "$manifest" "$out/raccord.apk"
+        dest="$PWD/.work/update-test/before.apk"
+        sed -E -e 's/versionCode="[0-9]+"/versionCode="1"/' -e 's/versionName="[0-9.]+"/versionName="0.0.1"/' \
+            -e 's/label="Raccord"/label="Raccord (update test)"/g' "$manifest" > "$build/AndroidManifest.xml"
+        manifest="$build/AndroidManifest.xml"
+    fi
+    javac --release 11 -d "$build/tools" "$player" "$engine/Words.java" scripts/MakeBanners.java
     java -Djava.awt.headless=true -cp "$build/tools" MakeBanners "$build/assets/tiles"
+    cp assets/tile-mask.png "$build/assets/tiles/"
+    cp -R "$main/assets/." "$build/assets/"
     cp -R "$main/notices" "$build/assets/"
     cp LICENSE NOTICE "$build/assets/notices/"
     scripts/extension-dex.sh "$build/assets/cadence.mpe"

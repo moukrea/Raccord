@@ -52,4 +52,4 @@ PY
 else
     grep -Ei 'unsupported package|no .*patch|incompatible|compatible|not applicable|not supported' "$out/netflix.log" >/dev/null || { tail -14 "$out/netflix.log"; exit 1; }
 fi
-echo "PASS — Netflix ne reçoit aucun patch"
+echo "PASS — No Netflix patches"

@@ -24,7 +24,7 @@ for app in com.amazon.amazonvideo.livingroom com.disney.disneyplus; do
     if [[ -n $existing ]]; then
         [[ ${1:-} == --installed ]] || { echo "Fresh AVD required for $app" >&2; exit 2; }
         device shell dumpsys package "$app" | grep -F "$app/dev.cadence.tv.InitProvider" >/dev/null || exit 2
-        echo 'Copie Raccord déjà installée sur cet AVD'
+        echo 'A Raccord copy is already installed on the AVD'
     else
         if ! device install "${apks[0]}" >"$out/$app.install" 2>&1 || ! grep -Fq Success "$out/$app.install"; then
             cat "$out/$app.install"
@@ -37,7 +37,7 @@ for app in com.amazon.amazonvideo.livingroom com.disney.disneyplus; do
     [[ "$installed" =~ ^/data/app/[A-Za-z0-9._/~=+-]+/base.apk$ ]] || exit 2
     actual=$(device shell sha256sum "$installed" | cut -d' ' -f1)
     [[ "$actual" == "$(sha256sum "${apks[0]}" | cut -d' ' -f1)" ]] || {
-        echo "L’APK installé diffère de la copie locale." >&2
+        echo "Installed APK differs from the local copy." >&2
         exit 2
     }
     # Leanback intent filters need not have the DEFAULT category required by implicit starts.
@@ -62,8 +62,8 @@ for app in com.amazon.amazonvideo.livingroom com.disney.disneyplus; do
     if ! grep -q 'Observer ready' "$out/$app.events" || grep -Eq 'FATAL|VerifyError' "$out/$app.events"; then
         failed=1
     fi
-    if device shell pidof "$app" > "$out/$app.pid"; then echo "Processus actif après 8 s"
-    else echo "Processus arrêté"; failed=1; fi
+    if device shell pidof "$app" > "$out/$app.pid"; then echo "Process still running after 8 s"
+    else echo "Process stopped"; failed=1; fi
     device logcat -d -b crash -v brief | head -55 > "$out/$app.crash" || true
     device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' | head -1 > "$out/$app.top" || true
     grep -Fq " $app/" "$out/$app.top" || failed=1

@@ -3,6 +3,8 @@
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-feature android:name="android.software.leanback" android:required="true"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <!-- Fetch the public Raccord release and download only the update selected on the TV. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.DUMP"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -19,7 +21,7 @@
         <package android:name="com.android.vending"/>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
     </queries>
-    <application android:allowBackup="false" android:largeHeap="true" android:label="Raccord"
+    <application android:name=".RaccordApp" android:usesCleartextTraffic="false" android:allowBackup="false" android:largeHeap="true" android:label="Raccord"
         android:icon="@drawable/icon" android:banner="@drawable/banner"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <activity android:name=".Dashboard" android:exported="true"
@@ -30,6 +32,9 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".SettingsActivity" android:exported="false"
+            android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout|density"
+            android:screenOrientation="landscape"/>
         <activity android:name=".GuideActivity" android:exported="false"
             android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout|density"
             android:screenOrientation="landscape"/>
@@ -46,6 +51,7 @@
         <!-- Read-only flags for the two copies signed on this TV. Each IPC caller is authenticated. -->
         <provider android:name=".CopySettings" android:exported="true" android:grantUriPermissions="false"
             android:authorities="dev.cadence.companion.control"/>
+        <service android:name=".AppUpdate" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <service android:name=".Updates" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <service android:name=".SyncService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
@@ -54,6 +60,7 @@
         <receiver android:name=".Boot" android:enabled="true" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
     </application>

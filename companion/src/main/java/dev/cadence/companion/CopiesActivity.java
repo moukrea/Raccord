@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -44,14 +46,14 @@ public final class CopiesActivity extends TvPage {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        page("Copies patchées", 43);
+        page(tr("Patched copies"), 43);
         CopyWork.initialize(this);
         Updates.initialize(this);
-        tag(left, "LECTEURS ANDROID TV");
+        tag(left, tr("Android TV players"));
         for (PlayerApp app : APPS) {
             tabs[app.ordinal()] = button(left, "", 51, v -> {
                 if (app != CopyWork.app && (CopyWork.busy() || CopyWork.stage == CopyWork.Stage.READY)) {
-                    toast("Termine ou annule la copie en cours avant de changer de lecteur.");
+                    toast(tr("Finish or cancel the current copy before switching players."));
                     return;
                 }
                 chooseNewer = false;
@@ -62,22 +64,22 @@ public final class CopiesActivity extends TvPage {
                 else store.requestFocus();
             });
         }
-        button(left, "Catalogue et achats Prime", 47, v -> startActivity(PrimeActivity.intent(this)));
+        button(left, tr("Prime offers and purchases"), 47, v -> startActivity(PrimeActivity.intent(this)));
         alerts = button(left, "", 47, v -> alerts());
-        button(left, "Retour à l’accueil", 47, v -> home());
+        button(left, tr("Back to home"), 47, v -> home());
         heading = line(right, "", 24, 34, PAPER, true);
         versions = line(right, "", 16, 50, MUTED, false);
-        note = line(right, "", 15, 60, AQUA, false);
+        note = line(right, "", 15, 60, ACCENT, false);
         action = button(right, "", 41, v -> act());
-        open = button(right, "Ouvrir la copie", 41, v -> Players.copy(this, selected));
-        discard = button(right, "Annuler la préparation", 41, v -> CopyWork.stop());
+        open = button(right, tr("Open copy"), 41, v -> Players.copy(this, selected));
+        discard = button(right, tr("Cancel preparation"), 41, v -> CopyWork.stop());
         automatic = button(right, "", 41, v -> {
             String key = CopySettings.automatic(selected);
             prefs.edit().putBoolean(key, !prefs.getBoolean(key, true)).apply();
             refresh(false);
-            toast("Réglage appliqué à la prochaine ouverture de la copie.");
+            toast(tr("Your change takes effect when you reopen the copy."));
         });
-        store = button(right, "Voir l’original sur le Play Store", 41, v -> Players.store(this, selected.original));
+        store = button(right, tr("View original on Google Play"), 41, v -> Players.store(this, selected.original));
         chooseNewer = b == null;
         selected = preferred(getIntent());
         if (b != null) {
@@ -136,11 +138,11 @@ public final class CopiesActivity extends TvPage {
                 startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
             } catch (RuntimeException e) {
-                toast("Active les notifications de Raccord dans les paramètres Android.");
+                toast(tr("Allow notifications for Raccord in Android settings."));
             }
         } else {
             Updates.enable(this, true);
-            toast("Alerte après la mise à jour d’un lecteur officiel dont tu as créé une copie.");
+            toast(tr("Raccord will let you know when an original app you copied changes."));
         }
         refresh(false);
     }
@@ -150,7 +152,7 @@ public final class CopiesActivity extends TvPage {
         if (code != ALERTS) return;
         boolean granted = results.length == 1 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
         Updates.enable(this, granted);
-        if (!granted) toast("Les mises à jour restent visibles dans Raccord.");
+        if (!granted) toast(tr("You can still see updates in Raccord."));
         refresh(false);
     }
 
@@ -162,7 +164,7 @@ public final class CopiesActivity extends TvPage {
         } catch (RuntimeException e) {
             try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)); }
             catch (RuntimeException unavailable) {
-                toast("Dans les paramètres de sécurité, autorise Raccord à installer des applications.");
+                toast(tr("In Security settings, allow Raccord to install apps."));
             }
         }
     }
@@ -185,15 +187,15 @@ public final class CopiesActivity extends TvPage {
             toast(s.reason());
             return;
         }
-        String risk = "Le service peut refuser la connexion ou la lecture sur une copie.";
+        String risk = tr("A service may refuse sign-in or playback in a copy.");
         String feature = selected == PlayerApp.PRIME && prefs.getBoolean(CopySettings.HIDE_EXTRAS, false)
-                ? " Masquage des offres payantes activé." : "";
-        new AlertDialog.Builder(this).setTitle("Préparer " + selected.title + " ?")
-                .setMessage("Raccord va lire les APK installés, ajouter les réglages et signer la copie sur cette TV." + feature + "\n\n" +
-                        "Le nom reste identique. Repère la bannière Raccord. Tes comptes et données restent dans l’original.\n\n" +
-                        risk + " Garde Raccord et ses données pour conserver la clé des mises à jour.")
-                .setNegativeButton("Annuler", null)
-                .setPositiveButton("Préparer", (dialog, id) -> {
+                ? tr(" The paid offer filter is on.") : "";
+        new AlertDialog.Builder(this).setTitle(tr("Prepare a copy of ") + selected.title + " ?")
+                .setMessage(tr("Raccord reads the installed APKs, adds your settings and signs the copy on this TV.") + feature + "\n\n" +
+                        tr("The name stays the same. Look for the Raccord banner. Your accounts and data stay in the original.\n\n") +
+                        risk + tr(" Keep Raccord and its data to retain the signing key for future updates."))
+                .setNegativeButton(tr("Cancel"), null)
+                .setPositiveButton(tr("Prepare"), (dialog, id) -> {
                     CopyWork.prepare(this, s);
                     refresh(false);
                 }).show();
@@ -209,11 +211,11 @@ public final class CopiesActivity extends TvPage {
         if (building) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (states[0] == null) {
-            update(status, "Vérification…");
+            update(status, tr("Checking…"));
             for (PlayerApp p : APPS) update(tabs[p.ordinal()], p.title);
-            update(alerts, "Alertes de mise à jour");
+            update(alerts, tr("Update alerts"));
             update(heading, selected.title);
-            update(versions, "Vérification des versions et des signatures…");
+            update(versions, tr("Checking versions and signatures…"));
             for (TextView t : new TextView[]{action, open, automatic, store, discard}) t.setVisibility(View.GONE);
             return;
         }
@@ -224,38 +226,38 @@ public final class CopiesActivity extends TvPage {
                     "   ·   " + state.status());
         }
         PlayerState s = states[selected.ordinal()];
-        update(status, changes == 0 ? "Sur cette TV" : changes + (changes > 1 ? " mises à jour" : " mise à jour"));
-        update(alerts, !Updates.enabled(this) ? "Activer les alertes" :
-                Updates.allowed(this) ? "●   Alertes de mise à jour" : "Notifications bloquées");
+        update(status, changes == 0 ? tr("On this TV") : changes + (changes > 1 ? tr(" updates") : tr(" update")));
+        update(alerts, !Updates.enabled(this) ? tr("Turn on alerts") :
+                Updates.allowed(this) ? tr("●   Update alerts") : tr("Notifications blocked"));
         update(heading, selected.title);
-        update(versions, "Version officielle    " + PlayerState.version(s.source) +
-                "\nCopie locale            " + PlayerState.version(s.installed));
+        update(versions, tr("Official version    ") + PlayerState.version(s.source) +
+                tr("\nLocal copy           ") + PlayerState.version(s.installed));
         boolean mine = selected == CopyWork.app;
         boolean message = mine && !CopyWork.description().isEmpty() &&
                 (stage != CopyWork.Stage.DONE || (s.own && !s.newer()));
-        String help = s.available() ? s.newer() ? "L’original a changé. Recrée la copie avec la nouvelle version." :
-                s.oldPatch() ? "Recrée la copie une fois pour pouvoir la régler depuis Raccord." :
-                        selected == PlayerApp.PRIME ? "Règle le filtre des offres payantes dans Catalogue et achats Prime." :
-                        "Adaptation automatique pendant la lecture. La copie utilise une clé propre à cette TV." : s.reason();
+        String help = s.available() ? s.newer() ? tr("The original changed. Rebuild the copy from the new version.") :
+                s.oldPatch() ? tr("Rebuild the copy once to control it from Raccord.") :
+                        selected == PlayerApp.PRIME ? tr("Manage the paid offer filter under Prime offers and purchases.") :
+                        tr("Frame rate matching during playback. Each TV has its own signing key.") : s.reason();
         update(note, message ? CopyWork.description() : help);
-        note.setTextColor((mine && stage == CopyWork.Stage.ERROR) || !s.available() || s.oldPatch() ? WARM : AQUA);
+        note.setTextColor((mine && stage == CopyWork.Stage.ERROR) || !s.available() || s.oldPatch() ? WARM : ACCENT);
         automatic.setVisibility(!building && !ready && !waiting && (s.available() || s.configurable())
                 && !s.oldPatch() ? View.VISIBLE : View.GONE);
-        update(automatic, "Adaptation de la copie   ·   " +
-                (prefs.getBoolean(CopySettings.automatic(selected), true) ? "Auto" : "Désactivée"));
+        update(automatic, tr("Frame rate matching   ·   ") +
+                (prefs.getBoolean(CopySettings.automatic(selected), true) ? "Auto" : tr("Off")));
         action.setVisibility((s.available() || ready || building) && !waiting && stage != CopyWork.Stage.WRITE
                 ? View.VISIBLE : View.GONE);
-        update(action, building ? "Annuler la préparation" : ready ? getPackageManager().canRequestPackageInstalls() ?
-                "Installer la copie" : "Autoriser l’installation" : s.installed == null ?
-                "Créer la copie" : s.newer() ? "Mettre à jour la copie" : "Recréer la copie");
+        update(action, building ? tr("Cancel preparation") : ready ? getPackageManager().canRequestPackageInstalls() ?
+                tr("Install copy") : tr("Allow installation") : s.installed == null ?
+                tr("Create copy") : s.newer() ? tr("Update copy") : tr("Rebuild copy"));
         open.setVisibility(s.own && !building && !ready && !waiting ? View.VISIBLE : View.GONE);
         discard.setVisibility(ready || waiting ? View.VISIBLE : View.GONE);
-        update(discard, waiting ? "Annuler l’installation" : "Effacer la préparation");
+        update(discard, waiting ? tr("Cancel installation") : tr("Discard prepared copy"));
         store.setVisibility(building || ready || waiting ? View.GONE : View.VISIBLE);
-        update(foot, ready ? "Android demandera confirmation. L’original et la copie gardent des données séparées.\n" +
-                "Tu pourras retirer l’autorisation d’installation dans les paramètres Android." :
-                "Le Play Store met à jour l’original. Raccord te signale ensuite les copies à reconstruire.\n" +
-                "Les services peuvent refuser la lecture. L’original reste installé.");
+        update(foot, ready ? tr("Android will ask for confirmation. The original and the copy keep separate data.\n") +
+                tr("You can revoke installation access in Android settings.") :
+                tr("Google Play updates the original. Raccord lets you know when to rebuild a copy.\n") +
+                tr("The service may refuse playback. You can still use the original."));
     }
 
     private final Runnable ticker = new Runnable() {
@@ -271,7 +273,7 @@ public final class CopiesActivity extends TvPage {
                 try { startActivity(pending); }
                 catch (RuntimeException e) {
                     CopyWork.stop();
-                    toast("Impossible d’ouvrir la confirmation sur cette TV.");
+                    toast(tr("Could not open the confirmation on this TV."));
                 }
             }
             ui.postDelayed(this, CopyWork.busy() ? 400 : 1000);

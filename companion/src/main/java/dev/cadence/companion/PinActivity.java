@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,26 +13,26 @@ public final class PinActivity extends TvPage {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        page("Protéger les achats", 60);
-        update(status, "Compte Prime Video");
-        tag(left, "DANS LES PARAMÈTRES AMAZON");
-        line(left, "1    Ouvre la page du contrôle parental avec le compte titulaire, sur la TV ou via le QR code.",
+        page(tr("Protect purchases"), 60);
+        update(status, tr("Prime Video account"));
+        tag(left, tr("Amazon settings"));
+        line(left, tr("1    Open parental controls with the account owner’s login on your TV or scan the QR code."),
                 17, 76, PAPER, false);
-        line(left, "2    Crée un code PIN de compte et garde-le secret. Créer le code seul ne suffit pas.",
+        line(left, tr("2    Set a private account PIN. You still need to turn on purchase restrictions."),
                 17, 70, PAPER, false);
-        line(left, "3    Active les restrictions d’achat. Vérifie que le code est demandé avant tout achat ou nouvel abonnement.",
+        line(left, tr("3    Turn on purchase restrictions. Check that Amazon asks for the PIN before purchases and new subscriptions."),
                 17, 78, PAPER, false);
-        button(left, "Ouvrir la page Prime Video", 44, v -> browse()).requestFocus();
-        button(left, "Retour", 44, v -> finish());
-        tag(right, "AVEC TON TÉLÉPHONE");
+        button(left, tr("Open Prime Video settings"), 44, v -> browse()).requestFocus();
+        button(left, tr("Back"), 44, v -> finish());
+        tag(right, tr("On your phone"));
         ImageView code = new ImageView(this);
-        code.setContentDescription("Contrôle parental sur primevideo.com");
+        code.setContentDescription(tr("Parental controls on primevideo.com"));
         code.setImageResource(getResources().getIdentifier("prime_pin", "drawable", getPackageName()));
         code.setScaleType(ImageView.ScaleType.FIT_START);
         right.addView(code, dp(232), dp(232));
         line(right, "www.primevideo.com\n/settings/parental-controls", 16, 63, MUTED, false);
-        update(foot, "Raccord ne connaît ni ton code ni l’état des restrictions. Saisis le code uniquement chez Amazon.\n" +
-                "Sur Fire TV, configure aussi le contrôle parental dans les paramètres de l’appareil.");
+        update(foot, tr("Enter your PIN on Amazon only. Raccord cannot see your PIN or whether restrictions are enabled.\n") +
+                tr("On Fire TV, set up parental controls in device settings too."));
     }
 
     private void browse() {
@@ -38,7 +40,7 @@ public final class PinActivity extends TvPage {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(LINK))
                     .addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (RuntimeException unavailable) {
-            toast("Aucun navigateur disponible sur cette TV. Utilise le QR code avec ton téléphone.");
+            toast(tr("No browser available on this TV. Use your phone to scan the QR code."));
         }
     }
 }

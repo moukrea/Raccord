@@ -95,6 +95,6 @@ public final class PrimeLayoutTests {
         record(pair,VIDEO,-2,0,0,640,360);
         pair.finish(14 * SECOND,true);
         verify(!pair.preview()); // Buffer resolution alone is not evidence of a preview.
-        System.out.println("OK — " + assertions + " contrôles des surfaces de menu Prime");
+        System.out.println("OK — " + assertions + " Prime menu surface checks");
     }
 }

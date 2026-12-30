@@ -51,4 +51,4 @@ if grep -Eq 'FATAL|failed' "$out/watch.log"; then exit 1; fi
 device shell am start -W -n dev.cadence.companion/.Dashboard
 sleep 2
 device exec-out screencap -p > "$out/result.png"
-echo 'PASS — guide, accès à chaud, adaptation automatique et fin de lecture'
+echo 'PASS — guide, live grants, automatic matching and end of playback'

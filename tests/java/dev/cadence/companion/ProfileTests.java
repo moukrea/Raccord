@@ -40,7 +40,10 @@ public final class ProfileTests {
         Mode[] all = {normal, film, cinema, europe, new Mode(5, 1920, 1080, 59.94)};
         List<Choice> choices = ProfileRules.supported(normal, all, true);
         check(choices.size() == 4, "only useful 4K choices");
-        check(choices.get(0).target == film && choices.get(0).description().startsWith("23,976"), "film");
+        check(choices.get(0).target == film && choices.get(0).description().startsWith("23.976"), "film in English");
+        dev.cadence.copy.Words.use(java.util.Map.of("On", "Oui"));
+        check(choices.get(0).description().startsWith("23,976"), "film in French");
+        dev.cadence.copy.Words.use(java.util.Collections.emptyMap());
         check(choices.get(1).target == cinema && choices.get(1).fps == 24, "integer cinema");
         check(choices.get(2).target == europe && choices.get(2).fps == 25, "25 on 50");
         check(choices.get(3).target == europe && choices.get(3).fps == 50, "50 on 50");

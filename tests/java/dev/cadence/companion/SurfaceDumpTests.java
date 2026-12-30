@@ -63,6 +63,6 @@ public final class SurfaceDumpTests {
         } finally {
             Thread.interrupted();
         }
-        System.out.println("OK — SurfaceFlinger, retards de fermeture, lectures partielles et refus");
+        System.out.println("OK — SurfaceFlinger, close delays, partial reads and refusals");
     }
 }

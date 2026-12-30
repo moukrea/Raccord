@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -21,22 +23,22 @@ public final class PrimeActivity extends TvPage {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         page("Prime Video", 51);
-        tag(left, "COPIE PATCHÉE   ·   SANS ADB");
+        tag(left, tr("Patched copy   ·   No ADB"));
         filter = button(left, "", 46, v -> toggle());
         copy = button(left, "", 46, v -> open());
         note = line(left, "", 16, 86, MUTED, false);
-        tag(left, "PROTECTION DES ACHATS");
-        button(left, "Configurer le code PIN Amazon", 46,
+        tag(left, tr("Purchase protection"));
+        button(left, tr("Set up the Amazon PIN"), 46,
                 v -> startActivity(new Intent(this, PinActivity.class)));
-        tag(right, "APPLICATION OFFICIELLE");
-        line(right, "Pour voir les titres inclus", 23, 48, PAPER, true);
-        line(right, "Dans Prime Video, ouvre l’onglet Prime. Pour les chaînes déjà payées, choisis leur icône dans tes abonnements.",
+        tag(right, tr("Official app"));
+        line(right, tr("Find titles you can watch"), 23, 48, PAPER, true);
+        line(right, tr("Open the Prime tab in Prime Video. For channels you already pay for, select their icon in your subscriptions."),
                 17, 100, MUTED, false);
         official = button(right, "", 46, v -> Players.official(this, PRIME.original));
-        button(right, "Gérer la copie et ses mises à jour", 46, v -> manage());
-        button(right, "Retour", 42, v -> finish());
-        update(foot, "Le filtre peut manquer une offre ou masquer un titre inclus. Il ne bloque pas les achats.\n" +
-                "Pour éviter une dépense, active les restrictions d’achat sur le compte Amazon.");
+        button(right, tr("Manage copy and updates"), 46, v -> manage());
+        button(right, tr("Back"), 42, v -> finish());
+        update(foot, tr("The filter can miss an offer or hide an included title. Purchases remain possible.\n") +
+                tr("Turn on Amazon purchase restrictions to prevent accidental charges."));
         filter.requestFocus();
     }
 
@@ -58,17 +60,17 @@ public final class PrimeActivity extends TvPage {
         if (enabled()) {
             prefs.edit().putBoolean(CopySettings.HIDE_EXTRAS, false).apply();
             refresh();
-            toast("Filtre désactivé à la prochaine ouverture de la copie.");
+            toast(tr("The filter will be off when you reopen the copy."));
             return;
         }
-        new AlertDialog.Builder(this).setTitle("Masquer les suppléments dans la copie ?")
-                .setMessage("La copie repère le panier jaune dans son menu et recouvre les vignettes reconnues. " +
-                        "La touche OK est ignorée si le cadre de sélection est aussi reconnu.\n\n" +
-                        "L’analyse reste sur la TV. Aucune image n’est enregistrée ni envoyée par le filtre. " +
-                        "Les vidéos et l’application officielle restent intactes.\n\n" +
-                        "Certaines offres restent accessibles. Active le code PIN et les restrictions d’achat Amazon.")
-                .setNegativeButton("Annuler", null)
-                .setPositiveButton("Activer", (dialog, id) -> {
+        new AlertDialog.Builder(this).setTitle(tr("Hide extra offers in the copy?"))
+                .setMessage(tr("The copy looks for the yellow shopping bag and covers matching tiles. ") +
+                        tr("When it also recognises the selection frame, it ignores OK on that tile.\n\n") +
+                        tr("The filter processes the menu on this TV. It saves and sends no images. ") +
+                        tr("Videos and the official app stay unchanged.\n\n") +
+                        tr("Some offers remain accessible. Set up an Amazon PIN and purchase restrictions."))
+                .setNegativeButton(tr("Cancel"), null)
+                .setPositiveButton(tr("Enable"), (dialog, id) -> {
                     prefs.edit().putBoolean(CopySettings.HIDE_EXTRAS, true).apply();
                     refresh();
                     copy.requestFocus();
@@ -78,23 +80,23 @@ public final class PrimeActivity extends TvPage {
     private void refresh() {
         PlayerState s = state;
         boolean active = enabled();
-        update(filter, "Masquer les suppléments   ·   " + (active ? "Oui" : "Non"));
+        update(filter, tr("Hide extra offers   ·   ") + (active ? tr("Yes") : tr("No")));
         if (s == null) {
-            update(status, "Vérification…");
-            update(copy, "Vérifier la copie");
-            update(official, "Ouvrir l’original");
-            update(note, "Vérification de la version et de la signature sur cette TV…");
+            update(status, tr("Checking…"));
+            update(copy, tr("Check copy"));
+            update(official, tr("Open original"));
+            update(note, tr("Checking the version and signature on this TV…"));
             return;
         }
         update(status, s.status());
-        update(copy, s.configurable() ? "Ouvrir la copie" : s.oldPatch() ? "Actualiser le patch"
-                : s.available() ? "Créer la copie Prime Video" : "Vérifier la version de Prime Video");
-        update(official, s.source != null ? "Ouvrir l’original" : "Installer Prime Video");
+        update(copy, s.configurable() ? tr("Open copy") : s.oldPatch() ? tr("Refresh patch")
+                : s.available() ? tr("Create Prime Video copy") : tr("Check Prime Video version"));
+        update(official, s.source != null ? tr("Open original") : tr("Install Prime Video"));
         note.setTextColor(active && !s.configurable() ? WARM : MUTED);
-        update(note, !active ? "Filtre expérimental des offres avec panier jaune. L’adaptation de la fréquence se règle séparément."
-                : s.configurable() ? "Le filtre s’applique à l’ouverture de la copie. Si une offre est masquée, passe au titre suivant avec les flèches."
-                : s.oldPatch() ? "Recrée la copie une fois pour utiliser le filtre. Les réglages suivants seront immédiats à la réouverture."
-                : s.available() ? "Choix enregistré. Crée et installe la copie pour appliquer le filtre. L’original ne change pas."
+        update(note, !active ? tr("This experimental filter covers offers with a yellow shopping bag. You can set frame rate matching separately.")
+                : s.configurable() ? tr("The filter takes effect when you open the copy. Use the arrows to move past a hidden offer.")
+                : s.oldPatch() ? tr("Rebuild the copy once to enable the filter. Later changes take effect when you reopen it.")
+                : s.available() ? tr("Saved. Create and install a copy to use the filter. The original stays unchanged.")
                 : s.reason());
     }
 

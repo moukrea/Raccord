@@ -372,7 +372,7 @@ final class PrimeCatalogue implements Runnable {
                 canvas.drawRoundRect(x-13, y-18, x+13, y-14, 2, 2, paint);
                 paint.setColor(b.focused ? 0xffebfaf7 : 0xff95aab4);
                 paint.setTextSize(b.detail ? 23 : 17);
-                canvas.drawText("Offre masquée", x, y+14, paint);
+                canvas.drawText("fr".equals(java.util.Locale.getDefault().getLanguage()) ? "Offre masquée" : "Offer hidden", x, y+14, paint);
                 if (b.focused) {
                     paint.setColor(0xff9ed5d0);
                     paint.setTextSize(b.detail ? 18 : 14);

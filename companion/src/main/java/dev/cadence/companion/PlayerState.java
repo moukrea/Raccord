@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -24,7 +26,7 @@ final class PlayerState {
     final boolean trusted, own;
     final String key;
 
-    private static PackageInfo find(Context c, String id) {
+    static PackageInfo find(Context c, String id) {
         try {
             return c.getPackageManager().getPackageInfo(id, PackageManager.GET_META_DATA |
                     (Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES));
@@ -33,14 +35,14 @@ final class PlayerState {
         }
     }
 
-    private static String signer(PackageInfo info) {
+    static String signer(PackageInfo info) {
         if (info == null) return "";
         Signature[] array = Build.VERSION.SDK_INT >= 28
                 ? (info.signingInfo == null ? null : info.signingInfo.getApkContentsSigners()) : info.signatures;
         return array != null && array.length == 1 ? PlayerApp.fingerprint(array[0].toByteArray()) : "";
     }
 
-    private static long code(PackageInfo info) {
+    static long code(PackageInfo info) {
         if (info == null) return -1;
         return Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode & 0xffffffffL;
     }
@@ -74,28 +76,28 @@ final class PlayerState {
     }
 
     String status() {
-        if (source == null) return "Original absent";
-        if (!trusted) return "Signature inconnue";
-        if (installed == null) return "Copie à créer";
-        if (!own) return "Autre signature";
-        if (newer()) return "Mise à jour";
-        if (copyVersion > officialVersion) return "Copie plus récente";
-        if (oldPatch()) return "Patch à refaire";
-        return "À jour";
+        if (source == null) return tr("Original missing");
+        if (!trusted) return tr("Unknown signature");
+        if (installed == null) return tr("No copy yet");
+        if (!own) return tr("Different signer");
+        if (newer()) return tr("Update available");
+        if (copyVersion > officialVersion) return tr("Newer copy");
+        if (oldPatch()) return tr("Rebuild needed");
+        return tr("Up to date");
     }
 
     String reason() {
-        if (source == null) return "Installe d’abord la version officielle pour Android TV depuis le Play Store.";
-        if (!trusted) return "La signature de l’éditeur ne correspond pas à celle connue de Raccord.";
+        if (source == null) return tr("Install the official Android TV app from Google Play first.");
+        if (!trusted) return tr("The publisher signature differs from the one Raccord recognises.");
         if (installed != null && !own) {
-            return "Cette copie dépend d’une autre clé. Mets-la à jour avec son outil d’origine. L’original reste disponible.";
+            return tr("A different tool signed this copy. Use that tool to update it. The original is still available.");
         }
-        if (copyVersion > officialVersion) return "Mets d’abord à jour l’original sur le Play Store. Aucun retour en arrière.";
+        if (copyVersion > officialVersion) return tr("Update the original on Google Play first. Raccord keeps the newer copy.");
         return "";
     }
 
     static String version(PackageInfo info) {
-        if (info == null) return "absente";
+        if (info == null) return tr("missing");
         return info.versionName == null || info.versionName.trim().isEmpty() ?
                 "version " + code(info) : info.versionName;
     }
@@ -103,7 +105,7 @@ final class PlayerState {
     List<File> inputs() throws IOException {
         if (!available()) throw new IOException(reason());
         ApplicationInfo a = source.applicationInfo;
-        if (a == null || a.sourceDir == null) throw new IOException("Original illisible sur cette TV.");
+        if (a == null || a.sourceDir == null) throw new IOException(tr("Cannot read the original on this TV."));
         List<File> files = new ArrayList<>();
         files.add(new File(a.sourceDir));
         if (a.splitSourceDirs != null) {
@@ -118,7 +120,7 @@ final class PlayerState {
                 now.copyVersion != copyVersion || source.lastUpdateTime != now.source.lastUpdateTime ||
                 !Arrays.equals(source.splitRevisionCodes, now.source.splitRevisionCodes) ||
                 !inputs().equals(now.inputs())) {
-            throw new IOException("Une version a changé pendant la préparation. Relance la création.");
+            throw new IOException(tr("A version changed during preparation. Please try again."));
         }
     }
 }

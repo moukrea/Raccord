@@ -58,4 +58,4 @@ test_playback com.amazon.amazonvideo.livingroom sync 24 '24[.]0' output-pts
 test_playback com.amazon.amazonvideo.livingroom hint 23976 '23[.]976' surface
 test_playback com.disney.disneyplus sync 50 '50[.]0' output-pts
 test_playback com.amazon.amazonvideo.livingroom async 59940 '59[.]94' output-pts
-echo 'PASS — 7 décodages sur le lecteur de test'
+echo 'PASS — 7 decodes in the test player'

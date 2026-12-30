@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.content.Context;
 import android.graphics.PixelFormat;
 import android.view.Display;
@@ -40,18 +42,18 @@ final class ModeOverlay {
         Mode best = DisplayModes.choose(d, baseline, fps);
         if (now.width != baseline.width || now.height != baseline.height) {
             clear();
-            return "Résolution modifiée, demande retirée";
+            return tr("Resolution changed, request withdrawn");
         }
         if (best == null) {
             clear();
-            return "Aucun mode compatible à cette résolution";
+            return tr("No matching mode at this resolution");
         }
         if (best.id == baseline.id) {
             clear();
-            return "Mode initial compatible";
+            return tr("Original mode already matches");
         }
-        if (Rates.matches(now.hz, fps)) return "Écran déjà à la bonne fréquence";
-        if (!automatic) return "Cible " + RateText.hz(best.hz) + " Hz · observation";
+        if (Rates.matches(now.hz, fps)) return tr("Display already matches the video");
+        if (!automatic) return tr("Target ") + RateText.hz(best.hz) + tr(" Hz · observing");
         LayoutParams p = new LayoutParams(1, 1, type,
                 LayoutParams.FLAG_NOT_FOCUSABLE | LayoutParams.FLAG_NOT_TOUCHABLE
                         | LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
@@ -64,7 +66,7 @@ final class ModeOverlay {
             wm.addView(v, p);
             view = v;
         } else wm.updateViewLayout(view, p);
-        return "Mode demandé " + RateText.hz(best.hz) + " Hz";
+        return tr("Requested ") + RateText.hz(best.hz) + " Hz";
     }
 
     void clear() {

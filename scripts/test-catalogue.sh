@@ -95,4 +95,4 @@ grep -Fq 'Secure: false' "$out/test.log"
 if grep -Eq 'FATAL|Confirmed: 4' "$out/test.log"; then cat "$out/test.log"; exit 1; fi
 java -Djava.awt.headless=true -cp "$out" VerifyMenu "$out/covered.png" "$out/included.png" "$out/with-player.png"
 cat "$out/test.log"
-echo "PASS — menu, navigation, validation, suspension en lecture et en fenêtre protégée, puis reprise"
+echo "PASS — menu, navigation, confirmation, suspension during playback and secure windows, then resume"

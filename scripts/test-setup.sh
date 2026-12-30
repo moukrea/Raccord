@@ -90,4 +90,36 @@ if try_install emulator-5566 --auto || grep -Eq 'pm grant|appops' "$RECORD"; the
 printf 'modified\n' >> "$out/raccord.apk"
 if try_install emulator-5566 --test || [[ -s $RECORD ]]; then exit 1; fi
 if try_install emulator-5566 --auto || [[ -s $RECORD ]]; then exit 1; fi
-echo 'PASS — cible explicite, installation, accès optionnels, révocation et refus sur erreur'
+echo 'PASS — explicit target, installation, optional grants, revocation and failure handling'
+# Verify the same bootstrap used by curl | sh, with no network or connected TV.
+if [[ ${TEST_PS:-0} == 0 ]]; then
+    printf 'test-only\n' > "$out/raccord.apk"
+    unset OUTCOME
+    if command -v sha256sum >/dev/null; then (cd "$out" && sha256sum setup-tv.sh raccord.apk > SHA256SUMS)
+    else (cd "$out" && shasum -a 256 setup-tv.sh raccord.apk > SHA256SUMS); fi
+    cat > "$out/curl" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+while [[ $1 != --output ]]; do shift; done
+target=$2
+url=$3
+name=${target##*/}
+[[ $url == "https://github.com/moukrea/Raccord/releases/latest/download/$name" ]]
+[[ ${FAIL_ON:-} != "$name" ]] || exit 22
+cp "$FIXTURE/$name" "$target"
+STUB
+    chmod +x "$out/curl"
+    [[ $(command -v curl) == "$out/curl" ]]
+    export FIXTURE="$out"
+    : > "$RECORD"
+    sh scripts/install.sh emulator-5566 --install > "$out/output"
+    grep -q 'install --user 10 .*raccord.apk$' "$RECORD"
+    if grep -Eq 'pm grant|appops' "$RECORD"; then exit 1; fi
+    : > "$RECORD"
+    if FAIL_ON=raccord.apk sh scripts/install.sh emulator-5566 --auto > "$out/output" 2>&1 ||
+            [[ -s $RECORD ]]; then exit 1; fi
+    printf 'changed\n' >> "$out/setup-tv.sh"
+    if sh scripts/install.sh emulator-5566 --auto > "$out/output" 2>&1 || [[ -s $RECORD ]]; then exit 1; fi
+    grep -q 'Checksum mismatch for setup-tv.sh' "$out/output"
+    echo 'PASS — installer accepts verified downloads and rejects missing or changed files'
+fi

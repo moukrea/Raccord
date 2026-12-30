@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -22,22 +24,22 @@ final class Players {
             page.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + id))
                     .setPackage("com.android.vending"));
         } catch (RuntimeException e) {
-            page.toast("Play Store indisponible sur cet appareil.");
+            page.toast(tr("Google Play is unavailable on this device."));
         }
     }
 
     static void official(TvPage page, String id) {
         if (!present(page, id)) store(page, id);
-        else launch(page, id, "Impossible d’ouvrir l’application officielle.");
+        else launch(page, id, tr("Could not open the official app."));
     }
 
     static void copy(TvPage page, PlayerApp app) {
         page.snapshots(new PlayerApp[]{app}, states -> {
             if (!states[0].own) {
-                page.toast("Cette copie n’est pas signée par Raccord sur cette TV.");
+                page.toast(tr("This TV did not sign the copy through Raccord."));
                 return;
             }
-            launch(page, app.copy, "Impossible d’ouvrir la copie. L’original reste disponible.");
+            launch(page, app.copy, tr("Could not open the copy. The original is still available."));
         });
     }
 

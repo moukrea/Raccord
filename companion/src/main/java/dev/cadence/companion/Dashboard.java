@@ -1,11 +1,15 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.app.AlertDialog;
 import android.content.Intent;
 import dev.cadence.copy.PlayerApp;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Display;
+import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import dev.cadence.android.DisplayModes;
@@ -17,7 +21,9 @@ import java.util.TreeSet;
 /** Home for the two automatic paths. No per-app FPS settings. */
 public final class Dashboard extends TvPage {
     private static final int GUIDE = 101;
-    private TextView current, details, automatic, observe, boot, copies;
+    private TextView current, details, automatic, observe, boot, copies, updateButton;
+    private HomeRow indicator, bootSwitch;
+    private final HomeRow[] marks = new HomeRow[Targets.IDS.length];
     private final TextView[] targets = new TextView[Targets.IDS.length];
 
     static String hz(double value) {
@@ -26,27 +32,42 @@ public final class Dashboard extends TvPage {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        page("Raccord", 54);
+        page("Raccord", 53);
+        indicator = HomeRow.attach(this, status, HomeRow.STATUS);
+        updateButton = button(head, tr("Update"), 36, v -> settings());
+        LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(dp(188), dp(36));
+        slot.leftMargin = dp(18);
+        updateButton.setLayoutParams(slot);
+        updateButton.setGravity(android.view.Gravity.CENTER);
+        updateButton.setVisibility(View.GONE);
         CopyWork.initialize(this);
         Updates.initialize(this);
-        tag(left, "FRÉQUENCE DE L’ÉCRAN");
-        current = line(left, "", 44, 54, PAPER, true);
-        details = line(left, "", 16, 53, MUTED, false);
+        AppUpdate.schedule(this);
+        tag(left, tr("Display"));
+        current = line(left, "", 43, 58, PAPER, true);
+        details = line(left, "", 15, 51, MUTED, false);
         details.setMaxLines(3);
         automatic = button(left, "", 43, v -> choose(true));
         observe = button(left, "", 43, v -> choose(false));
-        copies = button(left, "Copies patchées", 49,
+        copies = button(left, tr("Patched copies"), 49,
                 v -> startActivity(CopiesActivity.intent(this, null)));
-        button(left, "Prime Video   ·   Catalogue et achats", 43,
+        button(left, tr("Prime Video   ·   Offers and purchases"), 43,
                 v -> startActivity(PrimeActivity.intent(this)));
-        tag(right, "LECTEURS OFFICIELS   ·   OUVRIR ET RÉGLER");
+        tag(right, tr("Official apps"));
         for (int i = 0; i < targets.length; i++) {
             final int ix = i;
-            targets[i] = button(right, "", 46, v -> player(ix));
+            targets[i] = button(right, Targets.NAMES[i], 44, v -> player(ix));
+            marks[i] = HomeRow.attach(this, targets[i], i);
         }
-        boot = button(right, "", 46, v -> toggle("boot", false));
-        button(right, "Guide ADB et autorisations", 46, v -> guide(true));
+        boot = button(right, "", 44, v -> toggle("boot", false));
+        bootSwitch = HomeRow.attach(this, boot, HomeRow.SWITCH);
+        HomeRow.attach(this, button(right, tr("ADB setup and permissions"), 44, v -> guide(true)), HomeRow.ARROW);
+        HomeRow.attach(this, button(right, tr("Settings and updates"), 44, v -> settings()), HomeRow.ARROW);
         automatic.requestFocus();
+    }
+
+    private void settings() {
+        startActivity(new Intent(this, SettingsActivity.class));
     }
 
     private void player(int index) {
@@ -58,28 +79,24 @@ public final class Dashboard extends TvPage {
         for (PlayerApp app : PlayerApp.values()) if (app.original.equals(id)) supported = app;
         PlayerApp app = supported;
         ArrayList<String> actions = new ArrayList<>();
-        actions.add(installed ? "Ouvrir " + title : "Voir sur le Play Store");
-        actions.add(watch ? "Désactiver le suivi" : "Activer le suivi");
+        actions.add(installed ? tr("Open ") + title : tr("View on Google Play"));
+        actions.add(watch ? tr("Stop watching this app") : tr("Watch this app"));
         if (app != null) {
-            actions.add("Gérer la copie patchée");
-            if (app == PlayerApp.PRIME) actions.add("Catalogue et achats");
+            actions.add(tr("Manage patched copy"));
+            if (app == PlayerApp.PRIME) actions.add(tr("Offers and purchases"));
         }
-        new AlertDialog.Builder(this).setTitle(title + "   ·   Application officielle")
+        new AlertDialog.Builder(this).setTitle(title + tr("   ·   Official app"))
                 .setItems(actions.toArray(new String[0]), (dialog, choice) -> {
                     if (choice == 0) Players.official(this, id);
                     else if (choice == 1) toggle(id, true);
                     else if (choice == 2) startActivity(CopiesActivity.intent(this, app));
                     else if (choice == 3) startActivity(PrimeActivity.intent(this));
-                }).setNegativeButton("Retour", null).show();
+                }).setNegativeButton(tr("Back"), null).show();
     }
 
     private void toggle(String key, boolean def) {
         prefs.edit().putBoolean(key, !prefs.getBoolean(key, def)).apply();
         refresh();
-    }
-
-    private String flag(String key, boolean def) {
-        return prefs.getBoolean(key, def) ? "●   " : "○   ";
     }
 
     private void guide(boolean automatic) {
@@ -106,7 +123,7 @@ public final class Dashboard extends TvPage {
         }
         if (!prefs.getBoolean(Targets.IDS[0], true) && !prefs.getBoolean(Targets.IDS[1], true)
                 && !prefs.getBoolean(Targets.IDS[2], true)) {
-            toast("Sélectionne au moins un lecteur officiel.");
+            toast(tr("Choose at least one official app."));
             return;
         }
         prefs.edit().putBoolean("enabled", true).putBoolean("automatic", auto).apply();
@@ -114,11 +131,14 @@ public final class Dashboard extends TvPage {
             startForegroundService(new Intent(this, SyncService.class));
         } catch (RuntimeException e) {
             prefs.edit().putBoolean("enabled", false).apply();
-            toast("Android a refusé le lancement du service.");
+            toast(tr("Android could not start the service."));
         }
     }
 
     private void refresh() {
+        boolean newer = AppUpdate.available(this);
+        updateButton.setVisibility(newer ? View.VISIBLE : View.GONE);
+        if (newer) update(updateButton, tr("Update") + "  " + AppUpdate.version(this));
         Display d = getWindowManager().getDefaultDisplay();
         Mode now = DisplayModes.of(d.getMode());
         TreeSet<Double> rates = new TreeSet<>();
@@ -128,28 +148,30 @@ public final class Dashboard extends TvPage {
         ArrayList<String> labels = new ArrayList<>();
         for (double rate : rates) labels.add(hz(rate));
         update(current, hz(now.hz) + " Hz");
-        String list = labels.size() > 1 ? String.join("  ·  ", labels) + " Hz" : "Une seule fréquence disponible";
+        String list = labels.size() > 1 ? String.join("  ·  ", labels) + " Hz" : tr("Only one refresh rate available");
         update(details, now.width + " × " + now.height + " px\n" + list);
         boolean auto = prefs.getBoolean("automatic", false);
         boolean ready = SyncService.canObserve(this) && Settings.canDrawOverlays(this);
-        update(status, (SyncService.running ? (auto ? "Auto   ·   " : "Observation   ·   ") : "") + SyncService.status);
-        update(automatic, SyncService.running && auto ? "Arrêter l’adaptation" :
-                ready ? "Adapter automatiquement" : "Configurer l’adaptation automatique");
-        update(observe, SyncService.running && !auto ? "Arrêter l’observation" : "Observer sans changer l’écran");
+        update(status, (SyncService.running ? (auto ? "Auto   ·   " : tr("Observe   ·   ")) : "") + (SyncService.running ? SyncService.status : tr("Stopped")));
+        update(automatic, SyncService.running && auto ? tr("Stop matching") :
+                ready ? tr("Match frame rate") : tr("Set up frame rate matching"));
+        update(observe, SyncService.running && !auto ? tr("Stop observing") : tr("Observe without switching"));
         for (int i = 0; i < targets.length; i++) {
-            update(targets[i], flag(Targets.IDS[i], true) + Targets.NAMES[i] + "    ›");
-            describe(targets[i], Targets.NAMES[i] + ", suivi "
-                    + (prefs.getBoolean(Targets.IDS[i], true) ? "activé" : "désactivé"));
+            marks[i].active(prefs.getBoolean(Targets.IDS[i], true));
+            describe(targets[i], Targets.NAMES[i] + tr(", tracking ")
+                    + (prefs.getBoolean(Targets.IDS[i], true) ? tr("on") : tr("off")));
         }
-        update(boot, flag("boot", false) + "Relancer au démarrage");
-        describe(boot, "Relancer au démarrage, " + (prefs.getBoolean("boot", false) ? "oui" : "non"));
-        update(copies, CopyWork.busy() ? "Copies patchées   ·   En cours" :
-                CopyWork.stage == CopyWork.Stage.READY ? "Copies patchées   ·   Prête à installer" :
-                "Copies patchées   ·   Sans ADB");
+        indicator.active(SyncService.running);
+        bootSwitch.active(prefs.getBoolean("boot", false));
+        update(boot, tr("Start at boot"));
+        describe(boot, tr("Start at boot, ") + (prefs.getBoolean("boot", false) ? tr("yes") : tr("no")));
+        update(copies, CopyWork.busy() ? tr("Patched copies   ·   In progress") :
+                CopyWork.stage == CopyWork.Stage.READY ? tr("Patched copies   ·   Ready to install") :
+                tr("Patched copies   ·   No ADB"));
         update(foot, !SyncService.last.isEmpty() ? SyncService.last :
-                "L’adaptation suit la cadence de chaque vidéo et se retire en fin de lecture.\n" +
-                (ready ? "Un bref écran noir peut accompagner le changement de fréquence."
-                        : "Le suivi des applis officielles demande ADB une fois. Les copies sont facultatives."));
+                tr("Raccord follows each video and releases its display preference when playback stops.\n") +
+                (ready ? tr("Your screen may briefly go black when it changes refresh rate.")
+                        : tr("Set up ADB once for the official apps. Copies are optional.")));
     }
 
     private final Runnable ticker = new Runnable() {
@@ -170,6 +192,7 @@ public final class Dashboard extends TvPage {
     @Override public void onResume() {
         super.onResume();
         if (Updates.enabled(this)) Updates.checkLater(this);
+        AppUpdate.check(this, false);
         ticker.run();
     }
 

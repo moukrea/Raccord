@@ -34,7 +34,7 @@ observe() {
     done
     if ! grep -Eq "$expected fps desired" "$log" ||
             [[ $(grep -cF 'Released mode' "$log" || true) -ne "$count" ]] ||
-            grep -Eq 'FATAL|failed|Mode demandé' "$log"; then
+            grep -Eq 'FATAL|failed|Requested [0-9]|Mode demandé' "$log"; then
         cat "$log"
         return 1
     fi
@@ -48,4 +48,4 @@ sleep 1
 device exec-out screencap -p > "$out/dashboard-result.png"
 "$setup" "$serial" --revoke
 trap - EXIT
-echo 'PASS — observation des trois lecteurs de test à la suite et retrait des accès'
+echo 'PASS — measured all three synthetic players in sequence and revoked access'

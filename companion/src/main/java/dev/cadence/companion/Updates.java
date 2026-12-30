@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -65,7 +67,7 @@ public final class Updates extends JobService {
             return;
         }
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Mises à jour des copies", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, tr("Copy updates"), NotificationManager.IMPORTANCE_DEFAULT));
         if (scheduler.getPendingJob(JOB) == null) {
             JobInfo job = new JobInfo.Builder(JOB, new ComponentName(c, Updates.class))
                     .setPeriodic(TimeUnit.HOURS.toMillis(6)).setPersisted(true).build();
@@ -118,8 +120,8 @@ public final class Updates extends JobService {
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification n = new Notification.Builder(c, CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentTitle(app.title + " · Mise à jour de la copie")
-                    .setContentText("Original mis à jour. Ouvre Raccord pour recréer la copie.")
+                    .setContentTitle(app.title + tr(" · Update copy"))
+                    .setContentText(tr("The original changed. Open Raccord to rebuild the copy."))
                     .setContentIntent(action).setAutoCancel(true).setOnlyAlertOnce(true).build();
             try {
                 manager.notify(id, n);

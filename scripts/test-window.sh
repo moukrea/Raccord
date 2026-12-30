@@ -14,7 +14,7 @@ LIB="$SDK/platforms/android-35/android.jar"
 out="$PWD/.work/window"
 mkdir -p "$out"/{classes,dex}
 "$BT/aapt2" link -I "$LIB" --manifest tests/window/AndroidManifest.xml -o "$out/lab.apk"
-javac --release 11 -cp "$LIB" -d "$out/classes" tests/window/*.java \
+javac --release 11 -cp "$LIB" -d "$out/classes" tests/window/*.java companion/src/engine/java/dev/cadence/copy/Words.java \
     companion/src/main/java/dev/cadence/companion/{ModeOverlay,RateText}.java shared/src/main/java/dev/cadence/core/*.java extensions/extension/src/main/java/dev/cadence/tv/*.java
 jar cf "$out/code.jar" -C "$out/classes" .
 "$BT/d8" --min-api 26 --release --lib "$LIB" --output "$out/dex" "$out/code.jar"

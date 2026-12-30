@@ -144,7 +144,7 @@ private fun installLifecycle() {
 @Suppress("unused")
 val cadencePatch = patch(
     name = "Match video frame rate",
-    description = "Android TV · Choisit un mode d’écran compatible avec la vidéo et restaure la préférence de la fenêtre en fin de lecture. Expérimental.",
+    description = "Request a matching Android TV refresh rate during playback, then restore the window preference. Experimental.",
     default = true
 ) {
     compatibleWith(*apps.map { (id, label, tested, kind) ->
@@ -153,11 +153,11 @@ val cadencePatch = patch(
             targets = listOf(
                 AppTarget(
                     version = tested, isExperimental = true, minSdk = 26,
-                    description = "Lancement sur émulateur. Lecture protégée et sortie HDMI à confirmer."
+                    description = "Launched on an emulator. Protected playback and HDMI output are unverified."
                 ),
                 AppTarget(
                     version = null, isExperimental = true, minSdk = 26,
-                    description = "Autre version TV. Le lecteur et la signature peuvent être incompatibles."
+                    description = "Other TV version. Player and signing compatibility may vary."
                 )
             )
         )
@@ -178,7 +178,7 @@ val cadencePatch = patch(
 @Suppress("unused")
 val primeOffersPatch = patch(
     name = "Hide paid Prime Video offers",
-    description = "Prime Video TV · Masque dans le menu les offres reconnues au panier jaune. Filtre visuel expérimental. Active aussi les restrictions d’achat Amazon.",
+    description = "Hide marked Prime Video TV offers with a yellow shopping bag. Experimental visual filter. Enable Amazon purchase restrictions separately.",
     default = false
 ) {
     val prime = apps.first { it.id == "com.amazon.amazonvideo.livingroom" }
@@ -187,11 +187,11 @@ val primeOffersPatch = patch(
         targets = listOf(
             AppTarget(
                 version = prime.tested, isExperimental = true, minSdk = 26,
-                description = "Menu Ignite, format 16:9. Certaines offres peuvent rester visibles."
+                description = "Ignite menu, 16:9. Some offers can remain visible."
             ),
             AppTarget(
                 version = null, isExperimental = true, minSdk = 26,
-                description = "Autre version TV. Le filtre exige une présentation compatible."
+                description = "Other TV version. The filter requires a compatible layout."
             )
         )
     ))

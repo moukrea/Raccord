@@ -68,13 +68,13 @@ def control(pattern, *, click=True, installer=False):
 
 def open_copies():
     shell("am", "start", "-W", "-S", "-n", MANAGER + "/.Dashboard")
-    control("Copies patchées.*")
+    control("Patched copies.*")
 
 
 def install_copy(code):
-    control("Créer la copie" if code == 700 else "Mettre à jour la copie")
-    control("Préparer")
-    control("Installer la copie")
+    control("Create copy" if code == 700 else "Update copy")
+    control("Prepare")
+    control("Install copy")
     control("Install|Installer|Update|Mettre à jour", installer=True)
 
     def metadata():
@@ -108,21 +108,21 @@ def main():
     shell("appops", "set", MANAGER, "REQUEST_INSTALL_PACKAGES", "allow")
     try:
         open_copies()
-        control("Activer les alertes")
+        control("Turn on alerts")
         first = install_copy(700)
         open_copies()
-        control("Recréer la copie", click=False)
+        control("Rebuild copy", click=False)
         screen("copies")
         if alert():
             raise RuntimeError("Unexpected update alert for an up-to-date copy")
         adb("install", "-r", FIXTURES / (ORIGINAL + "-701.apk"))
         wait_for(alert, "update notification")
-        control("Mettre à jour la copie", click=False)
+        control("Update copy", click=False)
         screen("mise-a-jour")
         if first != install_copy(701):
             raise RuntimeError("The Android install date changed")
         wait_for(lambda: not alert(), "notification dismissal")
-        print("PASS · copie créée sur la TV, alerte, mise à jour 700 → 701 et retrait de l’alerte")
+        print("PASS · TV-built copy, notification, 700 → 701 update and automatic dismissal")
     except Exception:
         screen("error")
         raise

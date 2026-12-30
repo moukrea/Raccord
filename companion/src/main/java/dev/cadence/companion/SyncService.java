@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -33,7 +35,7 @@ public final class SyncService extends Service {
     private static final String TAG = "CadenceWatch";
     private static final String CHANNEL = "cadence";
     static volatile boolean running;
-    static String status = "Arrêté";
+    static String status = tr("Stopped");
     static String last = "";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -61,12 +63,12 @@ public final class SyncService extends Service {
         if (Updates.enabled(this)) Updates.initialize(this);
         prefs = getSharedPreferences("cadence", MODE_PRIVATE);
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Lecture vidéo", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, tr("Video playback"), NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, Dashboard.class),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification note = new Notification.Builder(this, CHANNEL)
                 .setContentTitle("Raccord")
-                .setContentText("Surveillance active · ouvrir pour arrêter")
+                .setContentText(tr("Watching for playback · Open to stop"))
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentIntent(open).setOngoing(true).build();
         startForeground(23, note);
@@ -92,7 +94,7 @@ public final class SyncService extends Service {
         }
         if (!alive) {
             running = alive = true;
-            status = "Recherche d’une lecture…";
+            status = tr("Looking for playback…");
             ui.post(poll);
         } else release();
         return START_STICKY;
@@ -100,7 +102,7 @@ public final class SyncService extends Service {
 
     private void lostPermission() {
         release();
-        last = "Autorisation de superposition indisponible. L’observation reste possible.";
+        last = tr("Overlay permission unavailable. You can still use observation.");
         prefs.edit().putBoolean("enabled", false).apply();
         stopSelf();
     }
@@ -117,7 +119,7 @@ public final class SyncService extends Service {
         }
         if (!getSystemService(PowerManager.class).isInteractive()) {
             release();
-            status = "Écran en veille";
+            status = tr("Display asleep");
             ui.postDelayed(poll, 4500);
             return;
         }
@@ -142,7 +144,7 @@ public final class SyncService extends Service {
         try {
             if (r == null) {
                 if (++failures >= 3) {
-                    last = "Android refuse les données d’affichage ou la lecture a expiré.";
+                    last = tr("Display diagnostics unavailable or timed out.");
                     Log.w(TAG, "Diagnostics unavailable");
                     prefs.edit().putBoolean("enabled", false).apply();
                     stopSelf();
@@ -155,7 +157,7 @@ public final class SyncService extends Service {
             ui.postDelayed(poll, r == null || r.app < 0 ? 2400 : 800);
         } catch (RuntimeException e) {
             release();
-            last = "Android a refusé la demande de mode.";
+            last = tr("Android refused the display mode request.");
             prefs.edit().putBoolean("enabled", false).apply();
             Log.w(TAG, "Mode request unavailable (" + e.getClass().getSimpleName() + ")");
             stopSelf();
@@ -169,7 +171,7 @@ public final class SyncService extends Service {
             if (active >= 0) Log.i(TAG, "Surface " + Targets.NAMES[active]);
         }
         if (r.app < 0) {
-            status = "En attente d’une vidéo";
+            status = tr("Waiting for a video");
             return;
         }
         long now = SystemClock.uptimeMillis();
@@ -181,12 +183,12 @@ public final class SyncService extends Service {
                 inPreview = true;
                 Log.i(TAG, app + " small preview " + (float) r.fps + " fps ignored");
             }
-            status = app + " · aperçu du menu";
-            last = app + "  ·  " + Dashboard.hz(r.fps) + " i/s\nPetit aperçu du menu, fréquence inchangée";
+            status = app + tr(" · menu preview");
+            last = app + "  ·  " + Dashboard.hz(r.fps) + tr(" fps\nSmall menu preview, refresh rate unchanged");
             return;
         }
         inPreview = false;
-        status = app + (r.fps == 0 ? " · mesure en cours" : " · " + Dashboard.hz(r.fps) + " i/s");
+        status = app + (r.fps == 0 ? tr(" · measuring") : " · " + Dashboard.hz(r.fps) + tr(" fps"));
         if (r.fps != 0) lastKnown = now;
         // HDMI resync can temporarily remove timing data, or saturate the new mode.
         boolean grace = r.moving && selected != 0 && (now - lastKnown < 20000
@@ -207,22 +209,22 @@ public final class SyncService extends Service {
                 verify = overlay.owns() ? now + 5500 : 0;
             }
         } else if (!measured && selected == 0 && r.fps == 0) {
-            last = app + (r.count == 0 ? " · Aucun horodatage exploitable" : " · Cadence encore indéterminée");
+            last = app + (r.count == 0 ? tr(" · No usable timestamps") : tr(" · Still measuring frame rate"));
         }
         if (verify != 0 && now >= verify) {
             verify = 0;
             Rates.Mode mode = overlay.actual();
             boolean ok = Rates.matches(mode.hz, selected);
             if (!ok) overlay.clear();
-            String report = ok ? "Mode confirmé" : "Demande ignorée, écran resté";
-            last = reading(app, selected, precise) + "\n" + report + " à " + Dashboard.hz(mode.hz) + " Hz";
+            String report = ok ? tr("Mode confirmed") : tr("Request ignored, display stayed");
+            last = reading(app, selected, precise) + "\n" + report + tr(" at ") + Dashboard.hz(mode.hz) + " Hz";
             Log.i(TAG, report + " " + mode);
         }
     }
 
     private static String reading(String app, double fps, boolean precise) {
-        return app + "  ·  " + Dashboard.hz(fps) + " i/s  ·  "
-                + (precise ? "Horodatages demandés" : "Estimation");
+        return app + "  ·  " + Dashboard.hz(fps) + tr(" fps  ·  ")
+                + (precise ? tr("Requested timestamps") : tr("Estimate"));
     }
 
     private void release() {
@@ -240,7 +242,7 @@ public final class SyncService extends Service {
         ui.removeCallbacksAndMessages(null);
         worker.shutdownNow();
         release();
-        status = "Arrêté";
+        status = tr("Stopped");
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }

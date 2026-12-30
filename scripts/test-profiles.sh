@@ -31,8 +31,8 @@ if [[ ${1:-} == --prepare ]]; then
     done
     device install -r "$out/lab.apk"
     device shell am start -W -n "$pkg/.ProfilesActivity"
-    echo "Dans cet émulateur, activer les profils depuis Cadence TV et Accessibilité."
-    echo "Choisir Demander pour les trois lecteurs et Son actif, puis exécuter scripts/test-profiles.sh."
+    echo "Enable profiles in the archived app and Accessibility on the emulator."
+    echo "Choose Ask for all three players and Active audio, then run scripts/test-profiles.sh."
     exit 0
 fi
 [[ $# == 0 ]] || exit 2
@@ -90,7 +90,7 @@ play() {
     events
     [[ $(grep -c 'Picker opened' "$log") == 1 ]]
     if [[ $label == select ]]; then
-        grep -q 'Profile 23[.]976.*Mode demandé' "$log"
+        grep -q 'Profile 23[.]976.*Requested' "$log"
         grep -q 'Demande ignorée' "$log"
     else
         if grep -q 'Profile [0-9]' "$log"; then exit 1; fi

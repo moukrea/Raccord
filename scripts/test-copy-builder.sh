@@ -33,21 +33,21 @@ reject() {
         exit 1
     fi
     grep -F "$expected" "$temp/$label.log" >/dev/null || { tail -12 "$temp/$label.log"; exit 1; }
-    echo "PASS — refus de $label"
+    echo "PASS — rejected $label"
 }
 player=com.netflix.ninja
-reject netflix "Application TV non prise en charge" "$fixtures/com.netflix.ninja-700.apk"
+reject netflix "Unsupported TV app" "$fixtures/com.netflix.ninja-700.apk"
 player=com.amazon.amazonvideo.livingroom
-reject laboratoire-en-production "Signature absente" "$original"
+reject test-signer-in-production "Missing, invalid or unknown signature" "$original"
 stamp=$(keytool -exportcert -alias cadence -keystore .work/signing/windowlab.p12 \
     -storepass:file .work/signing/windowlab.password | sha256sum | cut -d' ' -f1)
 [[ $stamp =~ ^[0-9a-f]{64}$ ]]
 sed -E "s/[0-9a-f]{64}/$stamp/g" "$src/PlayerApp.java" > "$temp/PlayerApp.java"
 javac --release 11 -cp "$cp" -d "$temp/classes" "$temp/PlayerApp.java"
-reject mauvais-paquet "Paquet d’origine inattendu" "$fixtures/com.disney.disneyplus-700.apk"
-reject autre-signature "Signature absente" "$temp/other.apk"
-reject partie-etrangere "Signature absente" "$original" "$temp/other.apk"
-reject base-en-double "Partie absente" "$original" "$original"
+reject wrong-package "Unexpected source package" "$fixtures/com.disney.disneyplus-700.apk"
+reject wrong-signer "Missing, invalid or unknown signature" "$temp/other.apk"
+reject foreign-split "Missing, invalid or unknown signature" "$original" "$temp/other.apk"
+reject duplicate-base "Missing, misplaced or duplicate split" "$original" "$original"
 for code in 700 701; do
     source="$fixtures/$player-$code.apk"
     assemble "$code" "$source"
@@ -57,4 +57,4 @@ for code in 700 701; do
     python3 scripts/audit-copy.py "$temp/tiles" "$temp/classes" "$copy" "$source"
 done
 cmp "$temp/key700" "$temp/key701"
-echo "PASS — deux versions, appels vérifiés et signature stable"
+echo "PASS — two versions, verified calls and stable signature"

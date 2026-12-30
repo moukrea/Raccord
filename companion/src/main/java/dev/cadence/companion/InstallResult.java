@@ -6,6 +6,6 @@ import android.content.Intent;
 
 public final class InstallResult extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
-        CopyWork.received(c, i);
+        if (!AppUpdate.received(c, i)) CopyWork.received(c, i);
     }
 }
