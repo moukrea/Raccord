@@ -1,5 +1,7 @@
 package dev.cadence.copy;
 
+import static dev.cadence.copy.Words.tr;
+
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
@@ -24,7 +26,7 @@ public enum PlayerApp {
 
     public static PlayerApp original(String id) {
         for (PlayerApp p : values()) if (p.original.equals(id)) return p;
-        throw new IllegalArgumentException("Application TV non prise en charge.");
+        throw new IllegalArgumentException(tr("Unsupported TV app."));
     }
 
     public static String fingerprint(byte[] certificate) {

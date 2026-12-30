@@ -9,10 +9,10 @@ public final class CheckBundle {
         var verifier = PatchBundleSignature.INSTANCE;
         String publicKey = Files.readString(Path.of(args[1])).trim();
         if (!publicKey.equals(verifier.verify(new File(args[0])))) {
-            throw new SecurityException("Bundle non signé ou signé par une autre clé");
+            throw new SecurityException("Missing or different bundle signature");
         }
         String fingerprint = verifier.fingerprint(publicKey);
         System.out.println(args.length == 3 && args[2].equals("--fingerprint") ? fingerprint :
-                "Signature du bundle vérifiée · " + fingerprint);
+                "Verified bundle signature · " + fingerprint);
     }
 }

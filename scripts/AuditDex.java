@@ -74,7 +74,7 @@ public final class AuditDex {
         require(!audit.calls.isEmpty(), "No observer");
         audit.calls.removeAll(audit.definitions);
         require(audit.calls.isEmpty(), "Missing or inaccessible targets " + audit.calls);
-        System.out.printf("%d DEX, %d classes, %d appels vérifiés %s%n", audit.files, audit.classes.size(),
+        System.out.printf("%d DEX, %d classes, %d verified calls %s%n", audit.files, audit.classes.size(),
                 audit.counts.values().stream().mapToInt(Integer::intValue).sum(), audit.counts);
     }
 }

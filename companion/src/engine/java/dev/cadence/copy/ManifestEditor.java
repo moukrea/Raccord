@@ -1,5 +1,7 @@
 package dev.cadence.copy;
 
+import static dev.cadence.copy.Words.tr;
+
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
@@ -54,14 +56,14 @@ final class ManifestEditor {
     }
 
     static long code(AndroidManifestBlock m) throws IOException {
-        ensure(m.getVersionCode() != null, "Code de version manquant.");
+        ensure(m.getVersionCode() != null, tr("Missing version code."));
         ResXmlAttribute major = m.getManifestElement().searchAttributeByName("versionCodeMajor");
         return ((long) (major == null ? 0 : major.getData()) << 32) | (m.getVersionCode() & 0xffffffffL);
     }
 
     static AndroidManifestBlock read(ZipFile apk) throws IOException {
         ZipEntry m = apk.getEntry(MANIFEST);
-        ensure(m != null && m.getSize() > 0 && m.getSize() < 4 * 1024 * 1024, "Manifeste absent ou invalide.");
+        ensure(m != null && m.getSize() > 0 && m.getSize() < 4 * 1024 * 1024, tr("Missing or invalid manifest."));
         try (InputStream in = apk.getInputStream(m)) {
             return AndroidManifestBlock.load(in);
         }
@@ -102,10 +104,10 @@ final class ManifestEditor {
         }
         if ("provider".equals(node.getName())) {
             String list = value(node, "authorities");
-            ensure(!list.isEmpty(), "Autorité de fournisseur non résolue.");
+            ensure(!list.isEmpty(), tr("Unresolved content provider authority."));
             String[] ids = list.split(";", -1);
             for (int i = 0; i < ids.length; i++) {
-                ensure(!ids[i].isEmpty(), "Autorité de fournisseur vide.");
+                ensure(!ids[i].isEmpty(), tr("Empty content provider authority."));
                 ids[i] = app.isolate(ids[i]);
             }
             set(node, "authorities", String.join(";", ids));
@@ -141,17 +143,17 @@ final class ManifestEditor {
     byte[] rewrite(ZipFile apk, boolean base) throws IOException {
         AndroidManifestBlock m = read(apk);
         ResXmlElement root = m.getManifestElement();
-        ensure(app.original.equals(m.getPackageName()), "Paquet d’origine inattendu.");
+        ensure(app.original.equals(m.getPackageName()), tr("Unexpected source package."));
         ensure(!root.hasAttribute("sharedUserId") && root.getElement("instrumentation") == null,
-                "Une installation séparée de cette version n’est pas prise en charge.");
+                tr("This version does not support a separate installation."));
         String split = value(root, "split");
-        ensure(base == split.isEmpty() && splits.add(split), "Partie absente, mal placée ou en double.");
+        ensure(base == split.isEmpty() && splits.add(split), tr("Missing, misplaced or duplicate split."));
         if (base) version = code(m);
-        ensure(version == code(m), "Les parties n’ont pas la même version.");
+        ensure(version == code(m), tr("The APKs have different versions."));
         for (ResXmlElement n : children(root, null)) {
             if (isDeclaration(n.getName())) {
                 String name = value(n, "name");
-                ensure(!name.isEmpty() && !name.startsWith("android."), "Nom de permission non pris en charge.");
+                ensure(!name.isEmpty() && !name.startsWith("android."), tr("Unsupported permission name."));
                 declarations.add(name);
             }
         }
@@ -162,12 +164,12 @@ final class ManifestEditor {
             }
         }
         ResXmlElement application = m.getApplicationElement();
-        if (base) ensure(application != null, "Application absente du manifeste.");
+        if (base) ensure(application != null, tr("The manifest has no application."));
         if (application != null) {
             addBanner(application);
             appElement(application);
             boolean installedHook = named(application, "provider", PROVIDER);
-            ensure(installedHook == (base && instrumented), "État du patch inattendu. Utilise l’original.");
+            ensure(installedHook == (base && instrumented), tr("Unexpected patch state. Use the original."));
             for (ResXmlElement n : children(application, null)) {
                 if (Arrays.asList("activity", "activity-alias", "provider", "service", "receiver").contains(n.getName())) {
                     appElement(n);
@@ -180,7 +182,7 @@ final class ManifestEditor {
                     queries.newElement("package").getOrCreateAndroidAttribute("name", 0x01010003)
                             .setDataAsString("dev.cadence.companion");
                 }
-                ensure(!named(application, "meta-data", "dev.cadence.tv.managed"), "Marqueur de copie déjà présent.");
+                ensure(!named(application, "meta-data", "dev.cadence.tv.managed"), tr("Copy marker already present."));
                 ResXmlElement flag = application.newElement("meta-data");
                 flag.getOrCreateAndroidAttribute("name", 0x01010003).setDataAsString("dev.cadence.tv.managed");
                 flag.getOrCreateAndroidAttribute("value", 0x01010024).setValueAsBoolean(true);
@@ -191,14 +193,14 @@ final class ManifestEditor {
                 provider.getOrCreateAndroidAttribute("exported", 0x01010010).setValueAsBoolean(false);
             }
         }
-        if (base) ensure(launcher, "La version installée ne présente aucun lanceur Android TV.");
+        if (base) ensure(launcher, tr("The installed version has no Android TV launcher."));
         set(root, "package", app.copy);
         m.refreshFull();
         byte[] bytes = m.getBytes();
         AndroidManifestBlock check = AndroidManifestBlock.load(new ByteArrayInputStream(bytes));
         ensure(app.copy.equals(check.getPackageName()) && code(check) == version
-                && split.equals(value(check.getManifestElement(), "split")), "Manifeste reconstruit invalide.");
-        if (base) ensure(named(check.getApplicationElement(), "provider", PROVIDER), "Initialiseur manquant.");
+                && split.equals(value(check.getManifestElement(), "split")), tr("Invalid rebuilt manifest."));
+        if (base) ensure(named(check.getApplicationElement(), "provider", PROVIDER), tr("Initialiser missing."));
         return bytes;
     }
 
@@ -206,12 +208,12 @@ final class ManifestEditor {
         return "permission".equals(name) || "permission-group".equals(name) || "permission-tree".equals(name);
     }
 
-    /** The new TV tile is an original Raccord banner. It never uses the publisher's artwork. */
+    /** Resolve actual Leanback artwork from the verified base and its density splits. */
     Set<String> bannerPaths(ZipFile apk) throws IOException {
         Set<String> names = new HashSet<>();
         ZipEntry resource = apk.getEntry("resources.arsc");
         if (banners.isEmpty() || resource == null) return names;
-        ensure(resource.getSize() <= 24 * 1024 * 1024L, "Table de ressources trop volumineuse.");
+        ensure(resource.getSize() <= 24 * 1024 * 1024L, tr("The resource table is too large."));
         try (InputStream in = apk.getInputStream(resource)) {
             TableBlock table = TableBlock.load(in);
             for (int id : banners) {

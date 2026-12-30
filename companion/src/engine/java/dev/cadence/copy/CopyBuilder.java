@@ -1,5 +1,7 @@
 package dev.cadence.copy;
 
+import static dev.cadence.copy.Words.tr;
+
 import com.android.apksig.ApkSigner;
 import com.android.apksig.ApkVerifier;
 
@@ -16,6 +18,11 @@ import java.util.zip.ZipFile;
 /** Offline, single-purpose copy builder. Every part is checked before any transformation. */
 public final class CopyBuilder {
     private CopyBuilder() {}
+
+    /** The caller supplies native image decoders for Android or desktop Java. */
+    public interface Banner {
+        byte[] compose(byte[] original) throws IOException;
+    }
 
     public interface Progress {
         void step(String text);
@@ -40,19 +47,19 @@ public final class CopyBuilder {
         List<X509Certificate> certs = result.getSignerCertificates();
         if (!result.isVerified() || certs.size() != 1 ||
                 !signer.equals(PlayerApp.fingerprint(certs.get(0).getEncoded()))) {
-            throw new IOException("Signature absente, invalide ou non reconnue. Conserve la version officielle.");
+            throw new IOException(tr("Missing, invalid or unknown signature. Keep the official version."));
         }
     }
 
     /** A settings change can kill the entire process on Android TV. Recover the private cache only. */
     public static Result recover(File folder, int parts, long version, int hooks, String signer) throws IOException {
         if (parts < 1 || parts > 128 || version < 0 || hooks < 1 || signer == null || signer.length() != 64) {
-            throw new IOException("Préparation incomplète.");
+            throw new IOException(tr("Incomplete copy."));
         }
         List<File> files = new ArrayList<>();
         for (int i = 0; i < parts; i++) {
             File part = new File(folder, i == 0 ? "base.apk" : "part" + i + ".apk");
-            if (!part.isFile() || !part.canRead() || part.length() < 1) throw new IOException("Préparation expirée.");
+            if (!part.isFile() || !part.canRead() || part.length() < 1) throw new IOException(tr("The prepared copy expired."));
             files.add(part);
         }
         return new Result(files, version, hooks, signer);
@@ -65,35 +72,35 @@ public final class CopyBuilder {
             try (ZipFile apk = new ZipFile(file)) {
                 com.reandroid.arsc.chunk.xml.AndroidManifestBlock m = ManifestEditor.read(apk);
                 if (!app.copy.equals(m.getPackageName()) || result.version != ManifestEditor.code(m)) {
-                    throw new IOException("Le paquet ou la version de la copie a changé.");
+                    throw new IOException(tr("The copy’s package or version changed."));
                 }
             }
         }
     }
 
     public static Result build(PlayerApp app, List<File> sources, File folder,
-                               byte[] tile, byte[] extension, PrivateKey key,
+                               Banner tile, byte[] extension, PrivateKey key,
                                X509Certificate cert, Progress progress) throws Exception {
-        if (sources.isEmpty() || sources.size() > 128) throw new IOException("Nombre de parties non pris en charge.");
-        if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Dossier inaccessible.");
+        if (sources.isEmpty() || sources.size() > 128) throw new IOException(tr("Unsupported number of APKs."));
+        if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException(tr("Folder unavailable."));
         String[] old = folder.list();
-        if (old == null || old.length != 0) throw new IOException("Dossier de préparation occupé.");
+        if (old == null || old.length != 0) throw new IOException(tr("The working folder is in use."));
         long total = 0;
         for (File source : sources) {
             if (!source.isFile() || !source.canRead()) {
-                throw new IOException("Impossible de lire l’application installée. Essaie le mode ADB.");
+                throw new IOException(tr("Could not read the installed app. Try the ADB setup."));
             }
             total += source.length();
         }
         if (folder.getUsableSpace() < 3 * total + (64L << 20)) {
-            throw new IOException("Espace libre insuffisant. Prévois " + (3 * total / 1048576 + 65) + " Mio.");
+            throw new IOException(tr("Not enough free space. Allow ") + (3 * total / 1048576 + 65) + tr(" MiB."));
         }
         String fingerprint = PlayerApp.fingerprint(cert.getEncoded());
-        if (fingerprint.equals(app.publisher)) throw new IOException("Identité de copie incorrecte.");
+        if (fingerprint.equals(app.publisher)) throw new IOException(tr("Invalid copy identity."));
         int n = 0;
         for (File file : sources) {
             VideoDex.active();
-            progress.step("Vérification de l’original · " + (++n) + " / " + sources.size());
+            progress.step(tr("Checking original · ") + (++n) + " / " + sources.size());
             verify(file, app.publisher);
         }
         ApkSigner.SignerConfig identity = new ApkSigner.SignerConfig.Builder("CADENCE", key,
@@ -107,11 +114,11 @@ public final class CopyBuilder {
             VideoDex.active();
             boolean base = i == 0;
             String part = (i + 1) + " / " + sources.size();
-            progress.step("Création de la copie · " + part);
+            progress.step(tr("Creating copy · ") + part);
             archive.part(sources.get(i), base, tmp);
             VideoDex.active();
             File out = new File(folder, base ? "base.apk" : "part" + i + ".apk");
-            progress.step("Signature locale · " + part);
+            progress.step(tr("Signing locally · ") + part);
             new ApkSigner.Builder(Collections.singletonList(identity))
                     .setInputApk(tmp).setOutputApk(out)
                     .setMinSdkVersion(21)
@@ -120,11 +127,11 @@ public final class CopyBuilder {
                     .setOtherSignersSignaturesPreserved(false)
                     .setAlignmentPreserved(false).setLibraryPageAlignmentBytes(16384)
                     .build().sign();
-            if (!tmp.delete()) throw new IOException("Nettoyage impossible.");
+            if (!tmp.delete()) throw new IOException(tr("Could not clean up."));
             verify(out, fingerprint);
             try (ZipFile apk = new ZipFile(out)) {
                 if (!app.copy.equals(ManifestEditor.read(apk).getPackageName())) {
-                    throw new IOException("La copie porte un identifiant incorrect.");
+                    throw new IOException(tr("The copy has the wrong package name."));
                 }
             }
             files.add(out);

@@ -16,3 +16,11 @@ https://github.com/gradle/gradle/blob/master/LICENSE
 
 All trademarks are the property of their respective owners. This project
 is independent. No video service's application is distributed with it.
+
+Raccord uses IBM Plex Sans and IBM Plex Mono under the SIL Open Font
+License 1.1. The license is in docs/fonts/OFL-IBM-Plex.txt and in the APK
+under assets/notices/OFL-IBM-Plex.txt. The app embeds the Latin subsets.
+
+The squircle outline is adapted from Claude Relais by moukrea (MIT).
+https://github.com/moukrea/ClaudeRelais
+The Raccord mark, colors and Android TV layout belong to this project.

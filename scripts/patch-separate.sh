@@ -6,7 +6,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 reuse=false
 if [[ ${1:-} == --from-local ]]; then reuse=true; shift; fi
 if [[ $# -lt 1 ]]; then
-    echo "Usage: $0 original.apk|xapk [...]  ou  $0 --from-local local/com.*-raccord.apk" >&2
+    echo "Usage: $0 original.apk|xapk [...]  or  $0 --from-local local/com.*-raccord.apk" >&2
     exit 2
 fi
 inputs=()
@@ -37,14 +37,14 @@ for source in "${inputs[@]}"; do
     case "$pkg" in
         com.amazon.amazonvideo.livingroom) suffix=prime ;;
         com.disney.disneyplus) suffix=disney ;;
-        *) echo "Lecteur non pris en charge." >&2; exit 1 ;;
+        *) echo "Unsupported player." >&2; exit 1 ;;
     esac
     # Accept only the verified original-package build signed by this workstation.
     key=".work/signing/$pkg"
     sha=$(keytool -exportcert -alias cadence -keystore "$key.p12" -storepass:file "$key.password" | sha256sum | cut -d' ' -f1)
     "$BT/apksigner" verify --print-certs "$file" > "$temp/verify.log" 2>&1
     grep -Fxq "Signer #1 certificate SHA-256 digest: $sha" "$temp/verify.log" || {
-        echo "Signature locale inattendue." >&2; exit 1;
+        echo "Unexpected local signature." >&2; exit 1;
     }
     java -cp "$cp" dev.cadence.copy.CopyTool morphe "$pkg" "$temp/tiles" "$file" "$temp/new.apk"
     dest="$out/$(basename "$file" -raccord.apk)-copie.apk"

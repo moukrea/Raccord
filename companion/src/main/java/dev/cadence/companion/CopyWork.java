@@ -1,5 +1,7 @@
 package dev.cadence.companion;
 
+import static dev.cadence.copy.Words.tr;
+
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -67,7 +69,7 @@ final class CopyWork {
 
     private static void remember(PlayerState state, CopyBuilder.Result ready) throws IOException {
         boolean saved = cache().edit().clear()
-                .putInt("patchRevision", 2)
+                .putInt("patchRevision", 3)
                 .putString(OWNER, state.app.original)
                 .putString("signer", ready.signer)
                 .putLong("expires", System.currentTimeMillis() + TTL)
@@ -76,20 +78,20 @@ final class CopyWork {
                 .putLong("updated", state.source.lastUpdateTime)
                 .putInt("parts", ready.files.size())
                 .putInt("hooks", ready.hooks).commit();
-        if (!saved) throw new IOException("Impossible de mémoriser la préparation.");
+        if (!saved) throw new IOException(tr("Could not save the prepared copy."));
     }
 
     private static void prepared(CopyBuilder.Result built, long remaining) {
         stage = Stage.READY;
         result = built;
-        message = "Copie signée · " + built.files.size() + " APK · " + built.hooks + " appels vidéo";
+        message = tr("Copy signed · ") + built.files.size() + " APK · " + built.hooks + tr(" video calls");
         MAIN.postDelayed(expire, remaining);
     }
 
     private static boolean recover() {
         SharedPreferences p = cache();
         long remaining = p.getLong("expires", 0) - System.currentTimeMillis();
-        if (remaining <= 0 || remaining > TTL || p.getInt("patchRevision", 0) != 2) return false;
+        if (remaining <= 0 || remaining > TTL || p.getInt("patchRevision", 0) != 3) return false;
         try {
             PlayerApp player = PlayerApp.original(p.getString(OWNER, ""));
             PlayerState state = new PlayerState(context, player);
@@ -125,7 +127,7 @@ final class CopyWork {
             PackageInstaller pi = context.getPackageManager().getPackageInstaller();
             if (pi.getSessionInfo(session) != null) {
                 stage = Stage.WAIT;
-                message = "Installation en attente. Si le dialogue a disparu, annule et recommence.";
+                message = tr("Waiting for installation. If the prompt closed, cancel and try again.");
             } else {
                 clearSession();
             }
@@ -148,7 +150,7 @@ final class CopyWork {
     static String description() {
         if (stage == Stage.PREPARE || stage == Stage.WRITE) {
             long s = Math.max(0, (SystemClock.elapsedRealtime() - started) / 1000);
-            return (cancel ? "Annulation en cours…" : progress) + "   ·   " + s + " s";
+            return (cancel ? tr("Cancelling…") : progress) + "   ·   " + s + " s";
         }
         return message;
     }
@@ -166,12 +168,12 @@ final class CopyWork {
         boolean stopped = cancel || e instanceof InterruptedIOException;
         if (!stopped) Log.w("CadenceCopy", "Copy failed at " + progress, e);
         final String reason;
-        if (stopped) reason = "Préparation annulée.";
-        else if (e instanceof OutOfMemoryError) reason = "Mémoire insuffisante. Essaie le mode ADB.";
+        if (stopped) reason = tr("Preparation cancelled.");
+        else if (e instanceof OutOfMemoryError) reason = tr("Not enough memory. Try the ADB setup.");
         else if (e instanceof IOException && e.getMessage() != null && !e.getMessage().contains("/")) {
             reason = e.getMessage();
-        } else if (e instanceof java.security.GeneralSecurityException) reason = "Signature locale indisponible sur cette TV.";
-        else reason = progress + " · échec (" + e.getClass().getSimpleName() + "). Essaie le mode ADB.";
+        } else if (e instanceof java.security.GeneralSecurityException) reason = tr("Local signing is unavailable on this TV.");
+        else reason = progress + tr(" · failed (") + e.getClass().getSimpleName() + tr("). Try the ADB setup.");
         clean();
         MAIN.post(() -> {
             stage = stopped ? Stage.IDLE : Stage.ERROR;
@@ -189,7 +191,7 @@ final class CopyWork {
         app = state.app;
         before = state;
         message = "";
-        progress = "Préparation de la clé locale";
+        progress = tr("Preparing the local key");
         started = SystemClock.elapsedRealtime();
         stage = Stage.PREPARE;
         cancel = false;
@@ -201,15 +203,16 @@ final class CopyWork {
                 if (cancel) throw new InterruptedIOException();
                 SigningKeys keys = new SigningKeys(state.app);
                 CopyBuilder.Result built = CopyBuilder.build(state.app, state.inputs(), folder,
-                        asset("tiles/" + state.app.name() + ".png"), asset("cadence.mpe"),
+                        new TvBanner(asset("tiles/tile-mask.png"),
+                                asset("tiles/" + state.app.name() + ".png")), asset("cadence.mpe"),
                         keys.key, keys.cert, text -> progress = text);
-                if (built.version != state.officialVersion) throw new IOException("Version source inattendue.");
+                if (built.version != state.officialVersion) throw new IOException(tr("Unexpected source version."));
                 state.checkAgain(context, built.signer);
                 if (cancel) throw new InterruptedIOException();
                 remember(state, built);
                 MAIN.post(() -> {
                     if (cancel) {
-                        reset("Préparation annulée.");
+                        reset(tr("Preparation cancelled."));
                         return;
                     }
                     prepared(built, TTL);
@@ -223,7 +226,7 @@ final class CopyWork {
     }
 
     private static final Runnable expire = () -> {
-        if (stage == Stage.READY) reset("Préparation expirée. Relance la création.");
+        if (stage == Stage.READY) reset(tr("The prepared copy expired. Try again."));
     };
 
     private static void reset(String text) {
@@ -252,14 +255,14 @@ final class CopyWork {
             }
             clearSession();
         }
-        reset("Préparation annulée.");
+        reset(tr("Preparation cancelled."));
     }
 
     static void install() {
         if (stage != Stage.READY || result == null || !context.getPackageManager().canRequestPackageInstalls()) return;
         MAIN.removeCallbacks(expire);
         stage = Stage.WRITE;
-        progress = "Vérification de la copie";
+        progress = tr("Checking the copy");
         started = SystemClock.elapsedRealtime();
         final CopyBuilder.Result ready = result;
         final PlayerState origin = before;
@@ -269,7 +272,7 @@ final class CopyWork {
             try {
                 origin.checkAgain(context, ready.signer);
                 CopyBuilder.verifyReady(origin.app, ready);
-                progress = "Envoi au programme d’installation";
+                progress = tr("Sending the copy to the installer");
                 PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                         PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 params.setAppPackageName(origin.app.copy);
@@ -291,7 +294,7 @@ final class CopyWork {
                     }
                     origin.checkAgain(context, ready.signer);
                     if (!prefs().edit().putInt(SESSION, id).putString(OWNER, origin.app.original).commit()) {
-                        throw new IOException("Impossible de mémoriser la session.");
+                        throw new IOException(tr("Could not save the installation session."));
                     }
                     Intent response = new Intent(context, InstallResult.class)
                             .setAction(context.getPackageName() + ".INSTALL." + id);
@@ -304,7 +307,7 @@ final class CopyWork {
                 MAIN.post(() -> {
                     if (stage != Stage.WRITE) return;
                     stage = Stage.WAIT;
-                    message = "En attente de la confirmation Android…";
+                    message = tr("Waiting for Android confirmation…");
                 });
                 clean();
             } catch (Exception | LinkageError | OutOfMemoryError e) {
@@ -332,7 +335,7 @@ final class CopyWork {
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             confirmation = i.getParcelableExtra(Intent.EXTRA_INTENT);
             stage = Stage.WAIT;
-            message = "Confirme l’installation dans Android.";
+            message = tr("Confirm the installation in Android.");
             return;
         }
         clearSession();
@@ -341,22 +344,22 @@ final class CopyWork {
         switch (status) {
             case PackageInstaller.STATUS_SUCCESS:
                 stage = Stage.DONE;
-                message = "Copie installée. Ouvre la bannière Raccord du lecteur.";
+                message = tr("Copy installed. Open the player with the Raccord banner.");
                 break;
             case PackageInstaller.STATUS_FAILURE_ABORTED:
-                message = "Installation annulée dans Android.";
+                message = tr("Installation cancelled in Android.");
                 break;
             case PackageInstaller.STATUS_FAILURE_BLOCKED:
-                message = "Installation bloquée par Android. Vérifie les autorisations.";
+                message = tr("Android blocked installation. Check your permissions.");
                 break;
             case PackageInstaller.STATUS_FAILURE_STORAGE:
-                message = "Android manque d’espace pour cette copie.";
+                message = tr("Android needs more space for this copy.");
                 break;
             case PackageInstaller.STATUS_FAILURE_CONFLICT:
-                message = "Une autre installation utilise cette identité. L’original est conservé.";
+                message = tr("Another installation uses this identity. The original is unchanged.");
                 break;
             default:
-                message = "Installation refusée par Android (code " + status + ").";
+                message = tr("Android refused installation (code ") + status + ").";
         }
         Updates.checkLater(c);
     }

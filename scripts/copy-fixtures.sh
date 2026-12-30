@@ -9,7 +9,7 @@ LIB="$SDK/platforms/android-35/android.jar"
 out="$PWD/.work/copy-test"
 if [[ ! -s .work/fixture/dex/classes.dex ]]; then scripts/fixture.sh; fi
 mkdir -p "$out"/{tools,res/drawable-xhdpi}
-javac --release 11 -d "$out/tools" companion/src/engine/java/dev/cadence/copy/PlayerApp.java scripts/MakeBanners.java
+javac --release 11 -d "$out/tools" companion/src/engine/java/dev/cadence/copy/{PlayerApp,Words}.java scripts/MakeBanners.java
 java -Djava.awt.headless=true -cp "$out/tools" MakeBanners "$out/res/drawable-xhdpi" --fixture
 "$BT/aapt2" compile --dir "$out/res" -o "$out/banner.zip"
 for pkg in com.amazon.amazonvideo.livingroom com.netflix.ninja com.disney.disneyplus; do

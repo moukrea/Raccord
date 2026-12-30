@@ -3,15 +3,15 @@
 set -euo pipefail
 umask 077
 filter=${PRIME_FILTER:-0}
-[[ "$filter" == 0 || "$filter" == 1 ]] || { echo "PRIME_FILTER doit valoir 0 ou 1." >&2; exit 2; }
-if [[ $# -lt 1 ]]; then echo "Usage: [PRIME_FILTER=1] $0 original.apk [autre.xapk …]" >&2; exit 2; fi
+[[ "$filter" == 0 || "$filter" == 1 ]] || { echo "PRIME_FILTER must be 0 or 1." >&2; exit 2; }
+if [[ $# -lt 1 ]]; then echo "Usage: [PRIME_FILTER=1] $0 original.apk [another.xapk …]" >&2; exit 2; fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK=${ANDROID_HOME:-"$HOME/Android"}
 BT="$SDK/build-tools/${BUILD_TOOLS:-36.0.0}"
 version=$(awk '$1 == "version" {print $3}' "$ROOT/gradle.properties")
 bundle=${BUNDLE:-$ROOT/patches/build/libs/patches-$version.mpp}
 if [[ ! -f "$bundle" && -f "$ROOT/dist/raccord.mpp" ]]; then bundle="$ROOT/dist/raccord.mpp"; fi
-[[ -s "$bundle" ]] || { echo "Compiler le bundle ou préciser BUNDLE=... avant de lancer ce script." >&2; exit 1; }
+[[ -s "$bundle" ]] || { echo "Build the bundle or set BUNDLE before running this script." >&2; exit 1; }
 scratch="$ROOT/.work/check"
 mkdir -p "$scratch" "$ROOT/local"
 "$ROOT/scripts/morphe.sh" --prepare
@@ -22,7 +22,7 @@ for input in "$@"; do
     src=$(realpath "$input")
     identity=$(java -Xmx384m -cp "$scratch:$BT/lib/apksigner.jar" CheckSigners "$src" "$scratch")
     read -r pkg parts <<< "$identity"
-    echo "$pkg · signature vérifiée sur $parts APK"
+    echo "$pkg · verified signatures on $parts APKs"
     report="$scratch/$pkg.json"
     apk="$scratch/$pkg-unsigned.apk"
     log="$scratch/$pkg.log"
@@ -35,7 +35,7 @@ for input in "$@"; do
     grep 'Raccord —' "$log"
     # SDK checks run before local signing. Reject unexpected verification warnings.
     if grep 'SDK DEX Verification warning:' "$log" | grep -v 'apksigner failed on rebuilt.apk'; then
-        echo "Échec de la validation des DEX." >&2
+        echo "DEX validation failed." >&2
         exit 1
     fi
     version=$(python3 - "$report" "$pkg" "$filter" <<'PY'

@@ -1,5 +1,7 @@
 package dev.cadence.copy;
 
+import static dev.cadence.copy.Words.tr;
+
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
@@ -10,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
@@ -26,13 +29,14 @@ final class CopyArchive {
     private static final Pattern CODE = Pattern.compile("classes(?:[2-9]|[1-9][0-9]+)?[.]dex");
     private static final Pattern SIGNATURE = Pattern.compile("META-INF/(?:MANIFEST[.]MF|[^/]+[.](?:SF|RSA|DSA|EC)|SIG-[^/]+)");
     private final ManifestEditor manifests;
-    private final byte[] tile, payload;
+    private final CopyBuilder.Banner tile;
+    private final byte[] payload;
     private final VideoDex video;
     private final CopyBuilder.Progress progress;
     private final byte[] buffer = new byte[65536];
     private int tiles;
 
-    CopyArchive(PlayerApp player, byte[] tile, byte[] payload, CopyBuilder.Progress progress) throws IOException {
+    CopyArchive(PlayerApp player, CopyBuilder.Banner tile, byte[] payload, CopyBuilder.Progress progress) throws IOException {
         this.tile = tile;
         this.payload = payload;
         this.manifests = new ManifestEditor(player, payload == null);
@@ -50,24 +54,24 @@ final class CopyArchive {
         for (Enumeration<? extends ZipEntry> it = apk.entries(); it.hasMoreElements();) {
             String name = it.nextElement().getName();
             if (name.startsWith("/") || name.contains("../") || !used.add(name)) {
-                throw new IOException("Entrée de paquet non valide ou en double.");
+                throw new IOException(tr("Invalid or duplicate package entry."));
             }
             if (CODE.matcher(name).matches()) count++;
         }
         for (int i = 1; i <= count; i++) {
-            if (!used.contains(dexName(i))) throw new IOException("Fichier de code manquant.");
+            if (!used.contains(dexName(i))) throw new IOException(tr("Missing code file."));
         }
         return count;
     }
 
     private static byte[] readDex(ZipFile apk, ZipEntry entry) throws IOException {
         if (entry.getSize() < 112 || entry.getSize() > 32L * 1024 * 1024) {
-            throw new IOException("Taille de code incompatible avec ce boîtier.");
+            throw new IOException(tr("The code file is too large for this device."));
         }
         byte[] bytes = new byte[(int) entry.getSize()];
         try (DataInputStream input = new DataInputStream(apk.getInputStream(entry))) {
             input.readFully(bytes);
-            if (input.read() != -1) throw new IOException("Code de taille inattendue.");
+            if (input.read() != -1) throw new IOException(tr("Unexpected code size."));
         }
         return bytes;
     }
@@ -109,7 +113,7 @@ final class CopyArchive {
             }
         }
         write(zip, name, new FileInputStream(value), stored, value.length(), crc.getValue());
-        if (!value.delete()) throw new IOException("Nettoyage des fichiers temporaires impossible.");
+        if (!value.delete()) throw new IOException(tr("Could not remove temporary files."));
     }
 
     void part(File input, boolean base, File output) throws IOException {
@@ -131,10 +135,21 @@ final class CopyArchive {
                 if ("AndroidManifest.xml".equals(name)) {
                     bytes(zip, name, manifest, store);
                 } else if (banners.contains(name)) {
-                    bytes(zip, name, tile, store);
+                    long size = entry.getSize();
+                    if (size <= 0 || size > 8 * 1024 * 1024) throw new IOException("Unexpected banner size");
+                    byte[] original = new byte[(int) size];
+                    try (DataInputStream src = new DataInputStream(apk.getInputStream(entry))) {
+                        src.readFully(original);
+                        if (src.read() != -1) throw new IOException("Invalid banner length");
+                    }
+                    byte[] artwork = tile.compose(original);
+                    if (artwork.length == 0 || Arrays.equals(original, artwork)) {
+                        throw new IOException("Missing Raccord signature on tile");
+                    }
+                    bytes(zip, name, artwork, store);
                     tiles++;
                 } else if (video != null && CODE.matcher(name).matches()) {
-                    progress.step("Analyse vidéo · " + name);
+                    progress.step(tr("Checking video calls · ") + name);
                     byte[] data = readDex(apk, entry);
                     List<File> edited = video.rewrite(data, output.getParentFile());
                     storeCode |= store;
@@ -158,7 +173,7 @@ final class CopyArchive {
 
     /** Require a visibly distinct launcher tile to avoid confusing a copy with the publisher's app. */
     int finish() throws IOException {
-        if (tiles == 0) throw new IOException("Impossible de distinguer la copie sur l’accueil de cette TV.");
+        if (tiles == 0) throw new IOException(tr("Cannot distinguish the copy on this TV’s home screen."));
         if (video == null) return 0;
         video.checkPath();
         int hooks = 0;

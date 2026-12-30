@@ -1,5 +1,7 @@
 package dev.cadence.copy;
 
+import static dev.cadence.copy.Words.tr;
+
 import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction;
@@ -50,7 +52,7 @@ final class VideoDex {
         boolean provider = false;
         for (ClassDef cls : new DexBackedDexFile(null, payload).getClasses()) {
             if (!cls.getType().startsWith("Ldev/cadence/")) {
-                throw new IOException("Extension Raccord non autonome.");
+                throw new IOException(tr("The Raccord extension has external dependencies."));
             }
             if ("Ldev/cadence/tv/InitProvider;".equals(cls.getType())) provider = true;
             if (!BRIDGE.equals(cls.getType())) continue;
@@ -60,7 +62,7 @@ final class VideoDex {
                 }
             }
         }
-        if (!provider) throw new IOException("Extension Raccord incomplète.");
+        if (!provider) throw new IOException(tr("Incomplete Raccord extension."));
         // Only the codec, format and surface are observed at configure(). No sample or key material.
         String config = "configured(" + CODEC + FORMAT + SURFACE + ")V";
         call(CODEC, "configure(" + FORMAT + SURFACE + "Landroid/media/MediaCrypto;I)V", config);
@@ -84,7 +86,7 @@ final class VideoDex {
 
     private MethodReference target(String name) throws IOException {
         MethodReference ref = definitions.get(name);
-        if (ref == null) throw new IOException("Extension Raccord incompatible.");
+        if (ref == null) throw new IOException(tr("Incompatible Raccord extension."));
         return ref;
     }
 
@@ -96,12 +98,12 @@ final class VideoDex {
         boolean codec = counts.containsKey("configured") && (counts.containsKey("rendered") ||
                 counts.containsKey("presented") || (counts.containsKey("started") && counts.containsKey("state")));
         if (!codec && !counts.containsKey("hint")) {
-            throw new IOException("Aucun chemin vidéo compatible dans cette version. Utilise le mode ADB.");
+            throw new IOException(tr("No compatible video path in this version. Use the ADB setup."));
         }
     }
 
     static void active() throws InterruptedIOException {
-        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Préparation annulée.");
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException(tr("Preparation cancelled."));
     }
 
     private void count(MethodReference ref) {
@@ -174,7 +176,7 @@ final class VideoDex {
         DexBackedDexFile dex = new DexBackedDexFile(null, bytes);
         for (ClassDef cls : dex.getClasses()) {
             if (cls.getType().startsWith("Ldev/cadence/")) {
-                throw new IOException("Cette application contient déjà du code Cadence.");
+                throw new IOException(tr("This app already includes the Raccord extension."));
             }
         }
         List<File> files = new ArrayList<>();
