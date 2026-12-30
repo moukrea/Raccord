@@ -88,11 +88,14 @@ def plan(force=False, trial=False):
             raise RuntimeError(f"Série de tags incomplète entre {fmt(a)} et {fmt(b)}")
         bundle = bump(bundle, i)
     code = BASE_CODE + len(tags)
+    repo = os.environ.get("GITHUB_REPOSITORY", "moukrea/Raccord")
+    base_url = f"https://github.com/{repo}/releases/download/v{fmt(app)}"
     notes = [
-        f"**Android TV 8+** · version Android {code} · patchs Morphe {fmt(bundle)}",
-        "Pour la première installation, télécharge [le pack complet](../../releases/download/v" +
-        fmt(app) + "/raccord.zip), décompresse-le et ouvre `Demarrer.html`. "
-        "Pour une mise à jour, installe simplement `raccord.apk` par-dessus la version existante.",
+        f"**Android TV 8+** · code de version {code} · patchs Morphe {fmt(bundle)}",
+        f"**[Pack complet]({base_url}/raccord.zip)** · [APK]({base_url}/raccord.apk) · "
+        f"[Bundle Morphe]({base_url}/raccord.mpp) · [SHA-256]({base_url}/SHA256SUMS)",
+        "Pour la première installation, décompresse le pack et ouvre `Demarrer.html`. "
+        "Pour une mise à jour, installe `raccord.apk` par-dessus la version existante.",
     ]
     for header, entries in zip(SECTIONS, sections):
         if entries:
@@ -145,8 +148,7 @@ def main():
     else:
         result = plan(args.force, args.trial)
         if args.notes:
-            repo = os.environ.get("GITHUB_REPOSITORY", "moukrea/Raccord")
-            args.notes.write_text(result.notes.replace("../../releases/", f"https://github.com/{repo}/releases/"))
+            args.notes.write_text(result.notes)
         if args.output:
             with args.output.open("a") as out:
                 for key in ("version", "code", "bundle", "previous", "publish"):
