@@ -57,7 +57,7 @@ for short in prime disney; do
     sleep 12
     device logcat -d -v brief CadenceTV:I AndroidRuntime:E ActivityManager:I ActivityTaskManager:I libc:E '*:S' \
         > "$out/$short.events"
-    device shell dumpsys activity activities | grep mResumedActivity > "$out/$short.resumed" || true
+    device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' > "$out/$short.resumed" || true
     device exec-out screencap -p > "$out/$short.png"
     cat "$out/$short.launch" "$out/$short.resumed"
     grep -E 'Observer ready|FATAL EXCEPTION|Caused by:|AndroidRuntime.*(Error|Exception):|exited due' \

@@ -65,7 +65,7 @@ for app in com.amazon.amazonvideo.livingroom com.disney.disneyplus; do
     if device shell pidof "$app" > "$out/$app.pid"; then echo "Processus actif après 8 s"
     else echo "Processus arrêté"; failed=1; fi
     device logcat -d -b crash -v brief | head -55 > "$out/$app.crash" || true
-    device shell dumpsys activity activities | grep 'mResumedActivity:' | head -1 > "$out/$app.top" || true
+    device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' | head -1 > "$out/$app.top" || true
     grep -Fq " $app/" "$out/$app.top" || failed=1
     device exec-out screencap -p > "$out/$app.png"
     device shell am force-stop "$app"

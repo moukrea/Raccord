@@ -28,7 +28,7 @@ first_install() {
 launch() {
     device shell am start -W -S -n "$pkg/.Dashboard"
     sleep 3
-    device shell dumpsys activity activities | grep mResumedActivity | grep -F "$pkg/.Dashboard" >/dev/null
+    device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' | grep -F "$pkg/.Dashboard" >/dev/null
 }
 device install "$before"
 launch
@@ -42,6 +42,6 @@ mkdir -p .work/runs
 device exec-out screencap -p > .work/runs/home.png
 device shell input keyevent KEYCODE_DPAD_CENTER
 sleep 3
-device shell dumpsys activity activities | grep mResumedActivity | grep -F "$pkg/.GuideActivity" >/dev/null
+device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' | grep -F "$pkg/.GuideActivity" >/dev/null
 device shell am force-stop "$pkg"
 echo "PASS $old_version ($old_code) → $version ($code), certificat et première installation conservés"

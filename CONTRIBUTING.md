@@ -28,13 +28,14 @@ scripts/companion.sh
 
 Pour tester toute la compilation dans un clone neuf sous Linux, installe FFmpeg, Playwright 1.56 avec Chromium, les composants Android et les outils du README. Lance `H264_ENCODER=libx264 tools/ci-build.sh`. Le script refuse un répertoire avec des clés locales. L’archive d’essai contient des signatures jetables. Une clé de test ne peut pas mettre à jour un APK officiel de Raccord.
 
-Pour les essais Android TV, utilise la CI ou un environnement Linux avec KVM et un SDK jetable. Le script `tools/with-tv.sh` crée une TV Android 11 éphémère, vérifie le nom de l’AVD et le statut QEMU avant toute installation, puis ferme l’émulateur. Les lecteurs de laboratoire ont des identifiants de paquets de services réels. Ne les installe jamais sur une télévision personnelle.
+Pour les essais Android TV, utilise la CI ou un environnement Linux avec KVM et un SDK jetable. Le script `tools/with-tv.sh` crée une TV Android 11 ou 14 éphémère, vérifie le niveau d’API, le nom de l’AVD et le statut QEMU avant toute installation, puis ferme l’émulateur. Les lecteurs de laboratoire ont des identifiants de paquets de services réels. Ne les installe jamais sur une télévision personnelle.
 
-Après `tools/ci-build.sh`, tu peux reproduire les deux jobs Android TV. Le premier vérifie le suivi des originaux, le filtre du menu et les lecteurs traités par Morphe. Le second passe par le gestionnaire de test et l’installateur Android pour créer une copie, recevoir une alerte, mettre à jour la copie et lire les vidéos de test.
+Après `tools/ci-build.sh`, tu peux reproduire les tests Android TV. La suite de lecture vérifie le suivi des originaux, le filtre du menu et les lecteurs traités par Morphe sur les deux versions d’Android. La suite de gestion des copies sur Android TV 11 passe par le gestionnaire de test et l’installateur Android pour créer une copie, recevoir une alerte, mettre à jour la copie et lire les vidéos de test.
 
 ```bash
-tools/with-tv.sh tools/check-tv.sh
-tools/with-tv.sh python3 -u tools/check-copies.py
+TV_API=30 tools/with-tv.sh tools/check-tv.sh
+TV_API=34 tools/with-tv.sh tools/check-tv.sh
+TV_API=30 tools/with-tv.sh python3 -u tools/check-copies.py
 ```
 
 Ne joins ni APK d’un éditeur, ni certificat privé, ni fichier de compte. Pour un problème de détection, donne la version d’Android, le modèle, la cadence et le mode vus dans Raccord, la fréquence affichée par le téléviseur et l’état après arrêt. Les captures doivent rester anonymes.

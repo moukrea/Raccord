@@ -27,7 +27,7 @@ for page in 1 2 3; do
     sleep 2
     device exec-out screencap -p > "$out/guide-$page.png"
 done
-device shell dumpsys activity activities | grep 'mResumedActivity: .*dev.cadence.companion/.GuideActivity' >/dev/null
+device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' | grep -F 'dev.cadence.companion/.GuideActivity' >/dev/null
 device shell pm grant dev.cadence.companion android.permission.DUMP
 device shell appops set dev.cadence.companion SYSTEM_ALERT_WINDOW allow
 sleep 2

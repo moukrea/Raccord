@@ -42,7 +42,9 @@ logs() {
     device logcat -d --pid="$pid" -v brief CadenceTV:V RaccordMenuTest:I AndroidRuntime:E '*:S' > "$out/test.log"
 }
 press() {
-    device shell dumpsys activity activities | grep mResumedActivity | grep -F "$pkg/com.amazon.ignition.IgnitionActivity" >/dev/null
+    # ActivityManager can report the launcher alias or its target activity.
+    device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' |
+        grep -F -e "$pkg/com.amazon.ignition.IgnitionActivity" -e "$pkg/com.amazon.ignitionshared.MainActivity" >/dev/null
     device shell input keyevent "$1"
     sleep 3
 }
