@@ -148,6 +148,8 @@ jobs:
   publish:
     name: Provenance et GitHub Release
     needs: [plan, upgrade]
+    outputs:
+      tag: ${{ steps.published.outputs.tag }}
     if: github.repository == 'moukrea/Raccord' && github.ref == 'refs/heads/main' && !inputs.try_only && needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -169,6 +171,7 @@ jobs:
         with:
           subject-path: release/*
       - name: Publier uniquement la révision testée de main
+        id: published
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
@@ -180,4 +183,46 @@ jobs:
           fi
           gh release create "v$VERSION" release/* --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Raccord $VERSION" --notes-file notes/notes.md
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "[Raccord $VERSION](https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION)" >> "$GITHUB_STEP_SUMMARY"
+
+  distribution:
+    name: Vérifier les téléchargements publics
+    needs: publish
+    if: needs.publish.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: release
+      - name: Comparer chaque fichier au livrable signé et vérifier sa provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.publish.outputs.tag }}
+        shell: bash
+        run: |
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha) == "$GITHUB_SHA" ]]
+          mkdir downloads
+          for file in release/*; do
+            name=${file##*/}
+            curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
+              --proto '=https' --proto-redir '=https' --output "downloads/$name" \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$name"
+            cmp "$file" "downloads/$name"
+          done
+          (cd downloads && sha256sum --check SHA256SUMS)
+          # The manifest covers every other asset. Also verify the two direct install formats.
+          for name in SHA256SUMS raccord.apk raccord.mpp raccord.zip; do
+            for attempt in 1 2 3; do
+              if gh attestation verify "downloads/$name" --repo "$GITHUB_REPOSITORY" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+                --source-digest "$GITHUB_SHA" --deny-self-hosted-runners; then break; fi
+              if [[ $attempt == 3 ]]; then exit 1; fi
+              sleep 10
+            done
+          done
