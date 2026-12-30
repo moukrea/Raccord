@@ -28,6 +28,11 @@ base APK matched the local preview. The release includes the Raccord mask, with 
 | Prime Video 6.24.15+v16.0.1.422-allAbis | 20 | 4 | 63 | 6 |
 | Disney+ 26.23.1+rc1-2026.12.17 | 20 | 14 | 31 | 5 |
 
+A local Android TV 11 test also ran the Android banner decoder and compositor against the
+same two source images. All 320 × 180 pixels for Prime Video and 512 × 288 pixels for Disney+
+matched the desktop output. The comparison used an isolated preview activity. It does not
+test a particular manufacturer's launcher cache.
+
 The public tile tests use synthetic light and dark banners, including a tall mark, an
 unrecognized layout and a square icon. They check centering, aspect ratio, clearance and
 monochrome compositing. Launchers may cache previous artwork or show the app icon instead
@@ -49,6 +54,13 @@ commit. See [the build guide](CONTRIBUTING.md) to repeat the checks.
 | Raccord updater | An offline fixture starts at 0.0.1, displays release notes and exercises the Android confirmation, installation time and restart. |
 | Signed upgrade | Before publication, Android TV 11 and 14 install the previous public APK, upgrade to the signed candidate and open the ADB guide. |
 | Packaging | The portable archive and source ZIP are checked for consistency, permissions, signatures and unwanted binaries. The distribution job downloads every release asset again. |
+
+[The 0.6.0 trial](https://github.com/moukrea/Raccord/actions/runs/52761605748) installed
+its test-signed candidate over an older fixture on [Android TV 11](https://github.com/moukrea/Raccord/actions/runs/52761605748/job/163305770977)
+and [Android TV 14](https://github.com/moukrea/Raccord/actions/runs/52761605748/job/163305770934).
+Both reported 23.976025, 24 and 25 fps on the synthetic players. The
+[copy test](https://github.com/moukrea/Raccord/actions/runs/52761605748/job/163305770923)
+updated a locally signed player in place and completed all seven clips.
 
 Earlier runs include [Android TV 14 playback](https://github.com/moukrea/Raccord/actions/runs/52739395856/job/163230186394)
 and [the 0.5.1 signed upgrade](https://github.com/moukrea/Raccord/actions/runs/52751193605).

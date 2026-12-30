@@ -68,7 +68,7 @@ play() {
         events
         grep -q 'Start native' "$log"
         if grep -Eq 'Picker opened|Profile [0-9]' "$log"; then exit 1; fi
-        echo 'PASS — lecture sans piste audio'
+        echo 'PASS — playback without an audio track'
         return
     fi
     for _ in {1..20}; do

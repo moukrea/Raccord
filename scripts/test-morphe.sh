@@ -29,5 +29,5 @@ python3 - "$out.json" <<'PY'
 import json,sys
 report=json.load(open(sys.argv[1]))
 assert report['success'] and sorted(report['appliedPatches'])==['Hide paid Prime Video offers','Match video frame rate']
-print("PASS — filtre Prime en option")
+print("PASS — opt-in Prime filter")
 PY

@@ -30,6 +30,6 @@ public final class VerifyMenu {
         check(included, 96, 0x101c26, "unfocused overlay absent");
         check(included, 373, 0x384e73, "focused included card obscured");
         check(suspended, 96, 0x384e73, "overlay retained during playback");
-        System.out.println("PASS — masques visibles, titre inclus préservé et suspension du filtre");
+        System.out.println("PASS — visible masks, included title preserved and filter paused");
     }
 }

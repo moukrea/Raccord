@@ -67,7 +67,7 @@ for short in prime disney; do
         echo "INCOMPLETE — $copy"
         failed=1
     else
-        echo "PASS — $copy au premier plan hors ligne"
+        echo "PASS — $copy in the foreground offline"
     fi
     device shell am force-stop "$copy"
     device shell pm path "$app" | tr -d '\r' > "$out/$short.after"

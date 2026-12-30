@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.cadence.alt.prime" android:versionCode="711" android:versionName="0.711-menu-lab">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
-    <application android:allowBackup="false" android:label="Menu synthétique Raccord"
+    <application android:allowBackup="false" android:label="Raccord menu test"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <activity android:name="com.amazon.ignitionshared.MainActivity" android:exported="true"
             android:screenOrientation="landscape"/>
