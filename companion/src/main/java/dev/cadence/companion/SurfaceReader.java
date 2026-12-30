@@ -3,18 +3,12 @@ package dev.cadence.companion;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 
 /** Blocking work confined to a worker thread. Never dump raw text to files or logs. */
 final class SurfaceReader {
@@ -43,44 +37,16 @@ final class SurfaceReader {
         }
     }
 
-    static final class DiagnosticException extends IOException {
-        DiagnosticException(String service, String reason) { super(service + " " + reason); }
-    }
-
-    private static void run(Consumer<String> sink, String... args) throws IOException, InterruptedException {
-        ArrayList<String> cmd = new ArrayList<>(Arrays.asList("/system/bin/dumpsys", "-t", "2"));
-        cmd.addAll(Arrays.asList(args));
-        Process process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(
-                process.getInputStream(), StandardCharsets.UTF_8))) {
-            int lines = 0;
-            String line;
-            while ((line = r.readLine()) != null) {
-                if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-                if (++lines > 12000 || line.contains("Permission Denial") || line.contains("Permission denied")
-                        || line.contains("Can't find service") || line.contains("SERVICE TIMEOUT")) {
-                    throw new DiagnosticException(args[0], lines > 12000 ? "limit" :
-                            line.contains("TIMEOUT") ? "timeout" : line.contains("find service") ? "missing" : "denied");
-                }
-                sink.accept(line);
-            }
-            if (!process.waitFor(500, TimeUnit.MILLISECONDS) || process.exitValue() != 0 || lines == 0) {
-                throw new DiagnosticException(args[0], lines == 0 ? "empty" : "process failed");
-            }
-        } finally {
-            process.destroy();
-        }
-    }
-
     Result read(SharedPreferences prefs, AudioManager audio) throws IOException, InterruptedException {
         Set<String> names = new LinkedHashSet<>();
         Targets.Scene scene = new Targets.Scene();
-        run(line -> {
+        SurfaceDump.run(line -> {
             int app = scene.accept(line);
             if (app >= 0 && prefs.getBoolean(Targets.IDS[app], true)) names.add(line);
-        }, "SurfaceFlinger", "--list");
+        }, "--list");
         int focus = scene.target();
         names.removeIf(name -> Targets.layer(name) != focus);
+        Targets.removeContainers(names);
         // Ask only about media activity (never the microphone) and only for this known ambiguity.
         boolean ignitionPair = prime.select(names,
                 Targets.menuOnly(names, false) && audio != null && audio.isMusicActive());
@@ -91,9 +57,12 @@ final class SurfaceReader {
         for (String name : names) {
             LayerTiming layer = layers.computeIfAbsent(name, n -> new LayerTiming());
             // The layer name is passed verbatim as one argv entry. There is no shell.
-            run(line -> layer.accept(line, System.nanoTime()), "SurfaceFlinger", "--latency", name);
-            count += layer.count();
+            // Only feed complete samples into the history. A truncated dump must not bias the next poll.
+            ArrayList<String> sample = new ArrayList<>(128);
+            SurfaceDump.run(sample::add, "--latency", name);
             long now = System.nanoTime();
+            for (String line : sample) layer.accept(line, now);
+            count += layer.count();
             if (!layer.active(now)) continue;
             double rate = layer.rate(now);
             if (chosen != null && chosen.fps > 0 && rate > 0 && rate != chosen.fps) {
@@ -107,7 +76,7 @@ final class SurfaceReader {
             if (prime.begin(System.nanoTime())) {
                 try {
                     // Optional geometry on older Ignite layouts. Discard unrelated lines immediately.
-                    run(prime::accept, "SurfaceFlinger");
+                    SurfaceDump.run(prime::accept);
                     prime.finish(System.nanoTime(), true);
                 } catch (IOException | RuntimeException ignored) {
                     prime.finish(System.nanoTime(), false);

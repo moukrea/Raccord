@@ -27,6 +27,31 @@ public final class PrimeLayoutTests {
     }
 
     public static void main(String[] args) {
+        String title = "SurfaceView[com.amazon.amazonvideo.livingroom/com.amazon.ignitionshared.MainActivity]";
+        String parent = title + "#134", menu = title + "(BLAST)#135";
+        String otherParent = title + "#200", video = title + "(BLAST)#201";
+        PrimeLayout modern = new PrimeLayout();
+        Set<String> surfaces = names(parent, menu);
+        Targets.removeContainers(surfaces);
+        verify(surfaces.equals(names(menu)));
+        verify(!modern.select(surfaces, false) && surfaces.isEmpty());
+        surfaces = names(parent, menu, video, otherParent);
+        Targets.removeContainers(surfaces);
+        verify(surfaces.equals(names(menu, video)));
+        verify(modern.select(surfaces, true) && surfaces.equals(names(video)));
+        surfaces = names(parent, video, otherParent);
+        Targets.removeContainers(surfaces);
+        verify(surfaces.size() == 3); // A view could still be under construction.
+        surfaces = names(parent, video.replace("MainActivity", "Player"), MENU, VIDEO);
+        Targets.removeContainers(surfaces);
+        verify(surfaces.size() == 4);
+        surfaces = names(menu, parent);
+        Targets.removeContainers(surfaces);
+        verify(!modern.select(surfaces, true) && surfaces.equals(names(menu)));
+        String netflix = "SurfaceView[com.netflix.ninja/lab.cadence.Player]";
+        surfaces = names(netflix + "#134", netflix + "(BLAST)#135");
+        Targets.removeContainers(surfaces);
+        verify(surfaces.equals(names(netflix + "(BLAST)#135")));
         PrimeLayout pair = new PrimeLayout();
         Set<String> single = names(MENU);
         verify(!pair.select(single,false) && single.isEmpty());

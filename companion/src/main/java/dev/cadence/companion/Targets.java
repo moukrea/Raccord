@@ -1,5 +1,8 @@
 package dev.cadence.companion;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -8,6 +11,7 @@ final class Targets {
     static final String[] NAMES = {"Prime Video", "Netflix", "Disney+"};
     private static final Pattern PACKAGE = Pattern.compile(
             "(?<![\\w.])(com\\.amazon\\.amazonvideo\\.livingroom|com\\.netflix\\.ninja|com\\.disney\\.disneyplus)(?![\\w.])");
+    private static final Pattern SURFACE = Pattern.compile("(SurfaceView\\[[^\\]]+\\])(\\(BLAST\\))?#[0-9]+");
 
     private Targets() {}
 
@@ -50,7 +54,25 @@ final class Targets {
                 || name.contains("/com.amazon.ignitionshared.MainActivity"));
     }
 
-    static boolean menuOnly(java.util.Set<String> layers, boolean mediaActive) {
+    /**
+     * On newer Android versions a SurfaceView may have a container and a buffer layer.
+     * Count the latter once. A single animated Prime menu must stay a single surface.
+     * Only pair exact titles in equal numbers. Preserve legacy and ambiguous layouts.
+     */
+    static void removeContainers(Set<String> names) {
+        if (names.size() < 2 || names.size() > 10) return;
+        Map<String, Integer> balance = new HashMap<>();
+        for (String name : names) {
+            Matcher row = SURFACE.matcher(name);
+            if (row.matches()) balance.merge(row.group(1), row.group(2) == null ? 1 : -1, Integer::sum);
+        }
+        names.removeIf(name -> {
+            Matcher row = SURFACE.matcher(name);
+            return row.matches() && row.group(2) == null && balance.get(row.group(1)) == 0;
+        });
+    }
+
+    static boolean menuOnly(Set<String> layers, boolean mediaActive) {
         return !mediaActive && layers.size() == 1 && ignition(layers.iterator().next());
     }
 

@@ -127,7 +127,7 @@ public final class SyncService extends Service {
                 ui.post(() -> update(r));
             } catch (IOException | RuntimeException e) {
                 // Include stage and type only. Never log window titles, layer names or raw dumps.
-                String detail = e instanceof SurfaceReader.DiagnosticException ? e.getMessage()
+                String detail = e instanceof SurfaceDump.Failure ? e.getMessage()
                         : e.getClass().getSimpleName() + " at " + e.getStackTrace()[0];
                 Log.w(TAG, "Reading display state failed (" + detail + ")");
                 ui.post(() -> update(null));
