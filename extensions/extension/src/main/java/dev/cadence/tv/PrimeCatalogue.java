@@ -118,7 +118,8 @@ final class PrimeCatalogue implements Runnable {
             discover(root);
         }
         return menu != null && player != null && menu.getParent() == player.getParent()
-                && (player.getChildCount() == 0 ? !Playback.videoActive() : PrimeSurfaces.previews(player, root))
+                && (player.getChildCount() == 0 ? !Playback.videoActive() : PrimeSurfaces.previews(player, root)
+                    || (PrimeSurfaces.retained(player, root) && Playback.idleForMenu()))
                 && menu.isShown() && menu.getWidth() >= 640 && menu.getHeight() >= 360
                 && root.getWidth() == menu.getWidth() && root.getHeight() == menu.getHeight()
                 && Math.abs(9 * menu.getWidth() - 16 * menu.getHeight()) <= menu.getWidth() / 8
@@ -221,6 +222,10 @@ final class PrimeCatalogue implements Runnable {
             if (!announced) {
                 Log.i(Playback.TAG, "Prime menu filter active");
                 announced = true;
+            }
+            // The player can change while the menu scan runs. Recheck its current geometry.
+            if (PrimeSurfaces.retained(player, root) && !PrimeGrid.hasMarkedRow(boxes)) {
+                boxes = Collections.emptyList();
             }
             show(boxes);
             if (!matched && !boxes.isEmpty()) {
@@ -362,6 +367,7 @@ final class PrimeCatalogue implements Runnable {
             if (boxes.isEmpty()) return;
             int save = canvas.save();
             canvas.scale((float) getBounds().width() / PrimeGrid.W, (float) getBounds().height() / PrimeGrid.H);
+            boolean french = "fr".equals(java.util.Locale.getDefault().getLanguage());
             for (PrimeGrid.Box b : boxes) {
                 float x = (b.left + b.right) / 2f, y = (b.top + b.bottom) / 2f;
                 paint.setColor(b.focused ? 0xff163239 : 0xff101c26);
@@ -372,11 +378,11 @@ final class PrimeCatalogue implements Runnable {
                 canvas.drawRoundRect(x-13, y-18, x+13, y-14, 2, 2, paint);
                 paint.setColor(b.focused ? 0xffebfaf7 : 0xff95aab4);
                 paint.setTextSize(b.detail ? 23 : 17);
-                canvas.drawText("fr".equals(java.util.Locale.getDefault().getLanguage()) ? "Offre masquée" : "Offer hidden", x, y+14, paint);
+                canvas.drawText(french ? "Offre masquée" : "Offer hidden", x, y+14, paint);
                 if (b.focused) {
                     paint.setColor(0xff9ed5d0);
                     paint.setTextSize(b.detail ? 18 : 14);
-                    canvas.drawText("←  Autre titre  →", x, y+38, paint);
+                    canvas.drawText(french ? "←  Autre titre  →" : "←  Another title  →", x, y+38, paint);
                 }
             }
             canvas.restoreToCount(save);

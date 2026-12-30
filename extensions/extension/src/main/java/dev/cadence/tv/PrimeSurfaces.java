@@ -31,6 +31,15 @@ final class PrimeSurfaces {
         return true;
     }
 
+    // Some menus keep a single full-size preview surface attached after the preview has ended.
+    // Its geometry is useful. Its pixels are never a source for the menu filter.
+    static boolean retained(ViewGroup player, View root) {
+        if (player.getChildCount() != 1 || root.getWidth() == 0 || root.getHeight() == 0) return false;
+        View v = player.getChildAt(0);
+        return v instanceof SurfaceView && v.getLeft() == 0 && v.getTop() == 0
+                && v.getWidth() == root.getWidth() && v.getHeight() == root.getHeight();
+    }
+
     static boolean previewPage(View v) {
         if (!(v instanceof ViewGroup)) return false;
         ViewGroup group = (ViewGroup) v;

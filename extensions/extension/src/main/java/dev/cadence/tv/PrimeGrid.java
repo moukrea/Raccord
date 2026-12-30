@@ -213,6 +213,18 @@ final class PrimeGrid {
         return result;
     }
 
+    /** Stronger evidence for a menu with a retained player. A hero or a single marker is ambiguous. */
+    static boolean hasMarkedRow(List<Box> boxes) {
+        for (Box a : boxes) {
+            if (a.detail || a.right - a.left < 190 || a.bottom - a.top < 105) continue;
+            for (Box b : boxes) {
+                if (b.detail || b.left < a.right || b.right - b.left < 190) continue;
+                if (Math.abs(a.top - b.top) <= 3 && Math.abs(a.bottom - b.bottom) <= 3) return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean hero(int[] p) {
         // Require several aligned lines of the active white button, above the price marker.
         int lines = 0;

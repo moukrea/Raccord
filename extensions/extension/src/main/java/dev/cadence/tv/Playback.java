@@ -227,6 +227,16 @@ public final class Playback {
                 || (lastRender != 0 && SystemClock.uptimeMillis() - lastRender < 2500);
     }
 
+    /** A retained, full-size view is only a menu candidate when there is no player activity. */
+    static synchronized boolean idleForMenu() {
+        if (videoActive() || !empty()) return false;
+        for (int state : sessions.values()) {
+            if (state != PlaybackState.STATE_NONE && state != PlaybackState.STATE_STOPPED
+                    && state != PlaybackState.STATE_ERROR) return false;
+        }
+        return true;
+    }
+
     static synchronized boolean empty() {
         return streams.isEmpty() && hints.isEmpty();
     }

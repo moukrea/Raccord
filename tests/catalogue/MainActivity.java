@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -13,6 +15,8 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
+import dev.cadence.tv.Playback;
+
 /**
  * Self-contained test UI. Package and class names match the explicit allowlist to exercise
  * the real extension. No Amazon code, images, network requests or accounts in this test.
@@ -21,6 +25,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private FrameLayout player;
     private SurfaceView menu;
     private boolean marked = true;
+    private boolean secondOffer;
+    private MediaSession session;
     private int confirmations;
     private static final String TAG = "RaccordMenuTest";
 
@@ -51,27 +57,59 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             p.setColor(0xff384e73);
             c.drawRect(96,408,352,552,p);
             c.drawRect(373,408,629,552,p);
+            c.drawRect(651,408,907,552,p);
             p.setColor(Color.WHITE);
             p.setTextSize(25);
-            c.drawText("Menu de test",96,300,p);
-            c.drawText("En option",145,487,p);
-            c.drawText("Inclus",460,487,p);
+            c.drawText("Test menu",96,300,p);
+            c.drawText("Extra",145,487,p);
+            c.drawText("Included",460,487,p);
             int x = marked ? 96 : 373;
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(3);
             c.drawRect(x - 5,403,x + 261,557,p);
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xfff8d545);
-            c.drawRect(104,532,117,541,p);
-            c.drawRect(108,527,113,528,p);
-            c.drawRect(108,528,109,532,p);
-            c.drawRect(112,528,113,532,p);
+            marker(c, p, 110);
+            if (secondOffer) marker(c, p, 665);
         } finally {
             holder.unlockCanvasAndPost(c);
         }
     }
 
+    private static void marker(Canvas c, Paint p, int x) {
+        c.drawRect(x-6,532,x+7,541,p);
+        c.drawRect(x-2,527,x+3,528,p);
+        c.drawRect(x-2,528,x-1,532,p);
+        c.drawRect(x+2,528,x+3,532,p);
+    }
+
+    private void retained(int step) {
+        if (session == null) {
+            session = new MediaSession(this, "menu-fixture");
+            player.removeAllViews();
+            player.addView(new SurfaceView(this), menu.getWidth(), menu.getHeight());
+        }
+        secondOffer = step != 1;
+        int state = step == 3 ? PlaybackState.STATE_PLAYING : step == 4 ? PlaybackState.STATE_PAUSED
+                : step == 5 ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_STOPPED;
+        Playback.state(session, new PlaybackState.Builder().setState(state, 0, 1).build());
+        drawMenu();
+        Log.i(TAG, "Retained surface step " + step);
+    }
+
+    @Override public void onDestroy() {
+        if (session != null) {
+            Playback.closed(session);
+            session.release();
+        }
+        super.onDestroy();
+    }
+
     @Override public boolean onKeyDown(int code, KeyEvent event) {
+        if (code >= KeyEvent.KEYCODE_1 && code <= KeyEvent.KEYCODE_6) {
+            retained(code - KeyEvent.KEYCODE_0);
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
             marked = code == KeyEvent.KEYCODE_DPAD_LEFT;
             drawMenu();

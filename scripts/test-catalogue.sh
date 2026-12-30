@@ -12,7 +12,8 @@ pkg=dev.cadence.alt.prime
 mkdir -p "$out"/{main,dex}
 "$BT/aapt2" compile --dir "$src/res" -o "$out/resources.zip"
 "$BT/aapt2" link -I "$LIB" --manifest "$src/AndroidManifest.xml" "$out/resources.zip" -o "$out/menu.apk"
-javac --release 11 -cp "$LIB" -d "$out/main" "$src/MainActivity.java"
+javac --release 11 -cp "$LIB" -sourcepath extensions/extension/src/main/java:shared/src/main/java \
+    -implicit:none -d "$out/main" "$src/MainActivity.java"
 javac --release 11 -d "$out" "$src/VerifyMenu.java"
 "$BT/d8" --min-api 26 --release --lib "$LIB" --output "$out/dex" "$out/main/com/amazon/ignitionshared/MainActivity.class"
 scripts/extension-dex.sh "$out/dex/classes2.dex"
@@ -93,6 +94,15 @@ press 23
 logs
 grep -Fq 'Secure: false' "$out/test.log"
 if grep -Eq 'FATAL|Confirmed: 4' "$out/test.log"; then cat "$out/test.log"; exit 1; fi
-java -Djava.awt.headless=true -cp "$out" VerifyMenu "$out/covered.png" "$out/included.png" "$out/with-player.png"
+# A retained full-size player must be idle and the menu must have a recognizable row.
+for step in {1..6}; do
+    press "KEYCODE_$step"
+    device exec-out screencap -p > "$out/retained-$step.png"
+    logs
+    grep -Fq "Retained surface step $step" "$out/test.log"
+done
+! grep -Eq 'FATAL|Catalogue unavailable' "$out/test.log" || exit 1
+java -Djava.awt.headless=true -cp "$out" VerifyMenu "$out/covered.png" "$out/included.png" \
+    "$out/with-player.png" "$out"/retained-{1..6}.png
 cat "$out/test.log"
 echo "PASS — menu, navigation, confirmation, suspension during playback and secure windows, then resume"

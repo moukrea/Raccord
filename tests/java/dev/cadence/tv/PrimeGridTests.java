@@ -80,6 +80,21 @@ public final class PrimeGridTests {
         require(scan().isEmpty(), "transparent");
     }
 
+    private static void retainedPlayer() {
+        Arrays.fill(menu, INK);
+        badge(110, 278, 14);
+        require(!PrimeGrid.hasMarkedRow(scan()), "single offer with retained player");
+        badge(387, 582, 14);
+        require(!PrimeGrid.hasMarkedRow(scan()), "offers in different rows");
+        badge(1219, 278, 14);
+        require(!PrimeGrid.hasMarkedRow(scan()), "clipped trailing tile is not evidence");
+        badge(665, 279, 14);
+        require(PrimeGrid.hasMarkedRow(scan()), "two cards aligned after an idle preview");
+        List<PrimeGrid.Box> summary = List.of(new PrimeGrid.Box(80, 86, 1200, 475, true, true),
+                new PrimeGrid.Box(95, 406, 258, 148, true, false));
+        require(!PrimeGrid.hasMarkedRow(summary), "details cannot confirm a row");
+    }
+
     private static void bounds() {
         Random random = new Random(276);
         for (int attempt = 0; attempt < 50; attempt++) {
@@ -100,6 +115,7 @@ public final class PrimeGridTests {
 
     public static void main(String[] args) {
         basic();
+        retainedPlayer();
         bounds();
         System.out.println("PASS — Prime menu markers, focus, clipping, negatives and bounds");
     }
