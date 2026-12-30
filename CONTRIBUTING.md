@@ -1,67 +1,137 @@
-# Contribuer à Raccord
+# Contributing to Raccord
 
-Les correctifs passent par une pull request vers `main`. Utilise un titre [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) comme `fix(tv): restaurer le mode à la pause`. Une fusion par squash reprend ce titre. Les commits directs sur `main` suivent la même convention.
+Send a pull request to `main`. Use an English [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/)
+title such as `fix(tv): release the display preference after playback`. Squash merges use this
+title in the release notes. For a TV issue, include the app versions, measured frame rate,
+signal information before, during and after playback, and whether you used an emulator or hardware.
+Exclude account data, raw logs, secrets and third-party APKs.
 
-## Repères
+## Project map
 
-| Dossier | Contenu |
+| Path | Responsibility |
 | --- | --- |
-| `companion/src/main` | L’application TV, le service de suivi, les réglages et l’installation des copies |
-| `companion/src/engine` | Vérification des éditeurs, manifeste, DEX et signature des copies |
-| `shared/src` | Calcul de cadence et sélection des modes d’affichage |
-| `extensions/extension/src` | Observation de la lecture dans la copie et filtre visuel |
-| `patches/` | Module facultatif pour Morphe et génération de son index, sous GPLv3 |
-| `scripts/`, `tests/` | Compilation, assistants, contrôles et lecteurs synthétiques |
-| `tools/`, `.github/workflows/` | Calcul des versions, vérifications sur TV, signature et publication |
+| `companion/src/main` | UI, diagnostics, mode requests, local copy management and Raccord updates |
+| `companion/src/engine` | Original verification, manifest edits, TV tile composition, code and signature checks |
+| `shared/src` | Frame timing, stable measurements and compatible display modes |
+| `extensions/extension/src` | Playback observer and optional Prime menu filter inside a copy |
+| `patches` | Optional Morphe bundle and index under [GPLv3](patches/LICENSE) |
+| `scripts` and `tests` | Build steps, installers and synthetic players |
+| `tools` and `.github/workflows` | Documentation, versioning, TV tests and publication |
 
-## Avant d’ouvrir une pull request
+## Build the TV app
 
-Suis les instructions du [README](README.md) pour le SDK Android et JDK 21. Les commandes suivantes fonctionnent sans TV ni identifiants de service vidéo.
+Use Linux with JDK 21, Bash, Python 3.11+, curl, OpenSSL, zip, unzip, Android SDK Platform 35
+and Build Tools 36.0.0. Point `ANDROID_HOME` at the SDK. `BUILD_TOOLS` selects a compatible
+alternate installation.
 
-```bash
-python3 tools/test_release.py -v
+```sh
+export ANDROID_HOME="$HOME/Android"
 scripts/test.sh
 scripts/test-setup.sh
+python3 tools/check-translations.py
+python3 tools/test_release.py -v
 shellcheck -S warning scripts/*.sh tools/*.sh
 scripts/companion.sh
 ```
 
-Pour tester toute la compilation dans un clone neuf sous Linux, installe FFmpeg, Playwright 1.56 avec Chromium, les composants Android et les outils du README. Lance `H264_ENCODER=libx264 tools/ci-build.sh`. Le script refuse un répertoire avec des clés locales. L’archive d’essai contient des signatures jetables. Une clé de test ne peut pas mettre à jour un APK officiel de Raccord.
+The result is `companion/build/raccord.apk`. Keep `.work/signing/` private and intact if you
+want to upgrade your own development builds. A fresh key cannot update the public APK.
+`scripts/copy-deps.py` pins dependencies and verifies checksums. The manager builds without
+a Morphe signing key. Keep labels in English and add translations to `companion/src/main/assets/fr.json`.
 
-Pour les essais Android TV, utilise la CI ou un environnement Linux avec KVM et un SDK jetable. Le script `tools/with-tv.sh` crée une TV Android 11 ou 14 éphémère, vérifie le niveau d’API, le nom de l’AVD et le statut QEMU avant toute installation, puis ferme l’émulateur. Les lecteurs de laboratoire ont des identifiants de paquets de services réels. Ne les installe jamais sur une télévision personnelle.
+## Build a test release
 
-Après `tools/ci-build.sh`, tu peux reproduire les tests Android TV. La suite de lecture vérifie le suivi des originaux, le filtre du menu et les lecteurs traités par Morphe sur les deux versions d’Android. La suite de gestion des copies sur Android TV 11 passe par le gestionnaire de test et l’installateur Android pour créer une copie, recevoir une alerte, mettre à jour la copie et lire les vidéos de test.
+Use a fresh checkout with Platform 37.0, FFmpeg with libx264 and Chromium in addition to the
+app prerequisites. This script uses disposable keys. It refuses to overwrite a local signing
+setup. It prepares the TV fixtures under `out/lab` and the test-signed pack under `dist`.
 
-```bash
+```sh
+python3 -m venv .work/guide
+. .work/guide/bin/activate
+pip install playwright==1.56.0
+python3 -m playwright install chromium --only-shell
+H264_ENCODER=libx264 tools/ci-build.sh
+```
+
+For an independently signed [Morphe](https://morphe.software/) build, start in a different
+fresh checkout. Keep any existing key pair intact. If there is no private key, save the
+public release key elsewhere before running `./gradlew :patches:generateSigningKey`. Then run
+
+```sh
+./gradlew --no-daemon buildAndroid :patches:generatePatchesList
+scripts/companion.sh
+python3 scripts/package.py
+python3 tools/check-package.py dist
+(cd dist && sha256sum --check SHA256SUMS)
+```
+
+## Desktop copies
+
+With your own compatible originals, built Morphe bundle and corresponding local keys, run
+
+```sh
+scripts/patch-separate.sh /path/to/prime-tv.xapk /path/to/disney-tv.xapk
+PRIME_FILTER=1 scripts/patch-separate.sh /path/to/prime-tv.xapk
+```
+
+The separate outputs go to `local/separees`. A desktop copy needs the same computer's keys
+for later updates. The TV can manage copies signed on that TV. These scripts do not install
+anything or connect to a device. Keep the originals installed. No Netflix copy is supported.
+
+## Exercise Android TV
+
+Use CI or a disposable Linux SDK with KVM and the Android emulator. Lab players use real package
+names with synthetic media and temporary certificates. Keep them off personal devices.
+After `tools/ci-build.sh`, the following commands create and shut down isolated TV AVDs.
+
+```sh
 TV_API=30 tools/with-tv.sh tools/check-tv.sh
 TV_API=34 tools/with-tv.sh tools/check-tv.sh
 TV_API=30 tools/with-tv.sh python3 -u tools/check-copies.py
 ```
 
-Ne joins ni APK d’un éditeur, ni certificat privé, ni fichier de compte. Pour un problème de détection, donne la version d’Android, le modèle, la cadence et le mode vus dans Raccord, la fréquence affichée par le téléviseur et l’état après arrêt. Les captures doivent rester anonymes.
+The helper uses a private ADB server and checks the emulator name, API and QEMU flag.
+The playback suites also exercise the offline self-update fixture. The copy suite updates
+a synthetic split player and checks the Android installation prompts. See [test scope](VERIFICATION.md).
 
-## Publication
+## Documentation and artwork
 
-Le workflow [Release](https://github.com/moukrea/Raccord/actions/workflows/release.yml) lance les mêmes contrôles que les pull requests. Une modification du produit ou des fichiers livrés déclenche une publication automatique. Les changements de tests, de CI ou de présentation du dépôt attendent la prochaine version. Les notes les incluent alors. Un changement du guide d’installation embarqué compte comme une modification du produit.
+Edit `tools/guide.py` for the bilingual text, `docs/guide.css` for the layout and `docs/guide.js`
+for navigation and interactions. Run `python3 tools/guide.py`, then `python3 scripts/test-guide.py`.
+Keep the guide functional under both GitHub Pages and `file:`. The guide and screenshots live
+under `docs/`. The release includes the same pages for offline use.
 
-| Changement depuis le dernier tag | Version suivante |
+`tools/capture-tv.py` captures the installed app on a fresh English Android TV 11 test AVD
+under `tools/with-tv.sh`. Run `python3 tools/readme-shots.py` to frame those captures and
+render the logo assets in Chromium. Use `--brand-only` to skip screenshots or `--fonts` with
+fontTools and Brotli to refresh the bundled font formats. Keep publisher graphics private.
+
+## Releases
+
+Each push to `main` runs [Release](https://github.com/moukrea/Raccord/actions/workflows/release.yml).
+The largest change since the preceding stable tag determines the next version. A revision
+that already has a release is never published twice. If a newer push arrives before publication,
+the next run includes all pending commits.
+
+| Commit | Increment |
 | --- | --- |
-| `feat!:`, `fix(tv)!:` ou pied de commit `BREAKING CHANGE:` | Majeure |
-| `feat:` ou `feat(tv):` | Mineure |
-| Autres changements | Corrective |
+| `feat!:`, `fix(tv)!:` or a `BREAKING CHANGE:` footer | Major |
+| `feat:` or `feat(tv):` | Minor |
+| Other changes, including documentation | Patch |
 
-La première release GitHub est `v0.5.0`, avec le code Android 5 et le bundle Morphe 1.2.0. Chaque publication incrémente le code Android et applique au bundle le même type d’incrément que pour l’application. Le calcul part de l’historique complet des tags `vX.Y.Z`. Conserve les tags publiés. Le workflow applique ces valeurs dans le répertoire de compilation et dans les sources du ZIP sans créer de commit de version.
+Versioning starts at `v0.5.0`, Android code 5 and Morphe 1.2.0. Each release increments the
+Android code and applies the same version level to the bundle. Keep the complete tag history.
+The workflow stamps its checkout and source archive without committing generated version changes.
 
-```bash
+```sh
 python3 tools/release.py plan --notes /tmp/raccord-notes.md
 gh workflow run release.yml --ref main -f try_only=true
-gh workflow run release.yml --ref main -f force=true
 ```
 
-La commande `try_only` exerce le parcours d’essai et conserve le ZIP temporaire dans les artefacts du run. La commande `force` permet de publier des changements en attente. Un commit déjà publié ne reçoit pas de deuxième release. Une autre branche ne publie jamais.
-
-Les essais utilisent des clés jetables. Sur `main`, après validation, un autre runner signe les fichiers déjà compilés. Le job ne lance ni Gradle ni les lecteurs de laboratoire avec les clés de diffusion. Les secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` et `MORPHE_SIGNING_KEY` sont réservés à l’environnement GitHub `release`. La CI compare les signatures au certificat Android attendu et à `morphe-signing.pub`. Sur deux TV virtuelles, Android 11 et 14, elle installe ensuite la dernière version publique et la met à jour avec le nouvel APK. Pour la première release, elle teste l’installation puis la réinstallation. La publication génère une attestation de provenance et une liste SHA-256.
-
-Après publication, un job en lecture seule retélécharge les fichiers sans authentification, les compare aux fichiers signés et vérifie la provenance du manifeste, de l’APK, du bundle et du ZIP. En cas d’indisponibilité temporaire, relance uniquement le job en échec. Pour retirer une release défectueuse du téléchargement recommandé, marque-la comme préversion et publie le correctif avec un numéro supérieur. Ne réutilise jamais l’ancien numéro.
-
-L’application et le module Morphe n’ont pas la même licence. Voir les [notices](NOTICE) et le [dossier du module](patches/LICENSE).
+Pull requests, trial runs and other branches use disposable signatures. After all checks pass,
+a separate job on `main` signs the tested binaries using the `release` environment. It uses
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `MORPHE_SIGNING_KEY`. The workflow
+checks the Android certificate and `morphe-signing.pub`, upgrades the previous public APK on
+Android TV 11 and 14, then publishes the tag, files, checksums and provenance. A read-only
+job downloads and compares every public asset and verifies attestations. Retry only failed
+jobs for transient failures. Correct a bad release with a higher version. Never reuse a tag.

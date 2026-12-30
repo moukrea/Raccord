@@ -1,32 +1,51 @@
-# Sécurité de Raccord
+# Security
 
-## Signaler un problème
+## Report a problem
 
-Utilise le [signalement privé GitHub](https://github.com/moukrea/Raccord/security/advisories/new) pour les problèmes de sécurité de la dernière version stable. Indique la version, le modèle de TV, les étapes et le résultat observé. Ne partage ni secrets, ni identifiants de compte, ni adresse ADB, ni journal système complet, ni APK tiers.
+Use [private reporting on GitHub](https://github.com/moukrea/Raccord/security/advisories/new)
+for issues affecting the latest stable version. Include a short reproduction, device model,
+Android version and observed result. Leave out account data, keys, ADB addresses, full system
+logs and third-party APKs.
 
-## Vérifier une release
+## Verify the public release
 
-Télécharge les fichiers depuis [les releases du dépôt](https://github.com/moukrea/Raccord/releases). Le fichier `SHA256SUMS` joint à la release couvre les téléchargements. Le fichier du même nom inclus dans le ZIP couvre le contenu du pack décompressé. Le certificat de signature Android est stable depuis les versions locales. L’identifiant du paquet reste `dev.cadence.companion`.
-
-| Identité | Empreinte |
+| Identity | Value |
 | --- | --- |
-| Certificat Android, SHA-256 | `1b619fd425597e5c1c429dd13be44c0125a64ca0587d7a3e61a7349f59898682` |
-| Bundle Morphe, empreinte publique | `ac4e 6ff9 9788 3c04` |
+| Android package | `dev.cadence.companion` |
+| Android certificate, SHA-256 | `1b619fd425597e5c1c429dd13be44c0125a64ca0587d7a3e61a7349f59898682` |
+| Morphe signing fingerprint | `ac4e 6ff9 9788 3c04` |
 
-Exemples pour une machine équipée des outils Android et de GitHub CLI, en ayant téléchargé les fichiers concernés et le manifeste de la release.
+Download the assets and `SHA256SUMS` from the same
+[release](https://github.com/moukrea/Raccord/releases). The ZIP also has its own internal
+manifest. Use the Android Build Tools and GitHub CLI to check the signer and provenance.
 
-```bash
+```sh
 sha256sum --check --ignore-missing SHA256SUMS
 apksigner verify --print-certs raccord.apk
 gh attestation verify raccord.apk --repo moukrea/Raccord
 gh attestation verify raccord.zip --repo moukrea/Raccord
+gh attestation verify SHA256SUMS --repo moukrea/Raccord
 ```
 
-La somme de contrôle détecte les erreurs de téléchargement. Vérifie aussi la provenance et le signataire. Les artefacts de test des workflows ont des clés temporaires.
+Checksums detect incomplete and changed downloads. Files and checksums from the same server
+share a trust boundary. Verify the release attestation and signing identity independently.
+Test artifacts use temporary keys. Install public builds from GitHub Releases.
 
-## Accès et données
+## Access and data
 
-- Le gestionnaire n’a pas d’accès Internet. Le suivi facultatif utilise les diagnostics Android et une fenêtre transparente. N’accorde les accès qu’à une installation de confiance. Le [guide](GUIDE.md) explique leur révocation.
-- Le constructeur de copies traite les APK sur la TV. Les clés des copies restent propres à cette installation dans Android Keystore. Les copies conservent les fonctionnalités réseau des lecteurs d’origine. Elles ont leur propre espace de données.
-- Le filtre visuel ne protège pas un compte contre des achats. Utilise les restrictions d’achat Prime Video.
-- Pour une mise à jour, conserve les données de Raccord et installe le nouvel APK signé par-dessus l’existant.
+- **Timing.** The observer has broad Android diagnostic access when you grant `DUMP`. It reads
+  SurfaceFlinger timings on the TV. A transparent, non-interactive one-pixel overlay requests
+  a refresh rate. [Revoke both permissions](GUIDE.md#manual-commands) when you no longer need them.
+- **Network.** The updater connects over HTTPS to the public GitHub releases API. GitHub sees
+  the connection address and a generic client name. The manager sends no viewing history,
+  app list, account details or signing keys. Disable automatic checks in **Settings and updates**.
+  Manual checks and downloads still work. Opening a store or an Amazon link hands control to
+  the relevant app or browser.
+- **Installation.** The updater checks the release metadata, APK length and SHA-256, package,
+  version and installed signer before requesting Android confirmation. Both the updater and the
+  copy builder use Android's install-apps permission. You can turn it off after installation.
+- **Copies.** Processing takes place on the TV. Each supported original and its splits must
+  pass publisher checks. Copies have their own storage, network access and local Android
+  Keystore identities. Removing Raccord or its data loses those keys. Keep the originals.
+- **Purchases.** The offer filter is a display preference. Set up purchase restrictions with
+  [Amazon](https://www.primevideo.com/settings/parental-controls). Never enter your PIN in Raccord.

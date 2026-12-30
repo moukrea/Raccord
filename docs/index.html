@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Raccord · Guide</title>
+<link rel="icon" href="icon.svg">
+<script>
+let lang = navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
+try { const saved = localStorage.getItem("raccord-language"); if (["en","fr"].includes(saved)) lang = saved; } catch {}
+location.replace("" + lang + "/index.html" + location.hash);
+</script>
+</head><body><h1>Raccord</h1><p><a href="en/index.html">English guide</a> ·
+<a lang="fr" href="fr/index.html">Guide en français</a></p></body></html>
