@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_description">Cadence TV utilise le nom de l’application au changement de fenêtre pour appliquer ton profil de fréquence ou afficher ton sélecteur. Le déclenchement audio vérifie seulement si du son multimédia est actif. Traitement local, sans lecture des textes, capture, historique ou envoi de données. Active d’abord les profils depuis Cadence TV.</string>
+</resources>

@@ -1,0 +1,229 @@
+package dev.cadence.tv;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Inspects the menu layer only, at a constant 1280 × 720 sampling resolution.
+ * No fonts, programme titles, account data or reference images are needed.
+ * Match the bag's handle, body and negative space, then a supported card position.
+ */
+final class PrimeGrid {
+    static final int W = 1280, H = 720;
+
+    static final class Box {
+        final int left, top, right, bottom;
+        final boolean focused;
+        final boolean detail;
+
+        Box(int x, int y, int w, int h, boolean focus, boolean detail) {
+            left = Math.max(0, x);
+            top = Math.max(0, y);
+            right = Math.min(W, x + w);
+            bottom = Math.min(H, y + h);
+            focused = focus;
+            this.detail = detail;
+        }
+
+        boolean contains(float x, float y) {
+            return x >= left && x < right && y >= top && y < bottom;
+        }
+    }
+
+    private static final class Layout {
+        final int[] columns;
+        final int width, height, dx, dy, size;
+        Layout(int w, int h, int dx, int dy, int size, int... columns) {
+            this.columns = columns;
+            this.width = w;
+            this.height = h;
+            this.dx = dx;
+            this.dy = dy;
+            this.size = size;
+        }
+    }
+
+    // Offsets are relative to the lower left of the card. Only layouts seen in the TV UI.
+    private static final Layout LANDSCAPE = new Layout(256,144,14,18,14, 96,373,651,928,1205);
+    private static final Layout RANKING = new Layout(224,126,12,16,12, 192,536,880,1224);
+    private static final Layout POSTERS = new Layout(256,384,14,18,14, 500,776,1052);
+    private static final Layout FEATURED = new Layout(256,384,14,18,14, 803,1083);
+    private static final Layout LARGE = new Layout(683,384,31,32,11, 96);
+    private static final Layout[] LAYOUTS = {LANDSCAPE, RANKING, POSTERS, FEATURED, LARGE};
+
+    private static int red(int c) { return (c >>> 16) & 255; }
+
+    private static boolean gold(int c) {
+        int r = red(c), g = (c >>> 8) & 255, b = c & 255;
+        return (c >>> 24) > 160 && r >= 35 && g * 100 >= 73 * r &&
+                g <= r && b * 100 < g * 63;
+    }
+
+    private static boolean white(int c) {
+        return (c >>> 24) > 160 && red(c) > 165 && ((c >>> 8) & 255) > 165 && (c & 255) > 165;
+    }
+
+    private static boolean dark(int c) {
+        return red(c) < 33 && ((c >>> 8) & 255) < 38 && (c & 255) < 50;
+    }
+
+    private static int count(int[] p, int start, int end) {
+        int n = 0;
+        for (int i = start; i <= end; i++) if (gold(p[i])) n++;
+        return n;
+    }
+
+    // A solid yellow rectangle, artwork, a coloured channel logo or a price alone is insufficient.
+    private static boolean bag(int[] p, int x, int y, int size) {
+        int i = y * W + x;
+        int half = size / 2;
+        int mid = p[i + W * 2];
+        if (!gold(mid)) return false;
+        int r = red(mid), g = (mid >>> 8) & 255;
+        if (100 * g < 78 * r || 100 * g > 96 * r || 100 * (mid & 255) > 48 * g) return false;
+        int lower = count(p, i + W - half + 2, i + W + half - 2)
+                + count(p, i + 3 * W - half + 2, i + 3 * W + half - 2);
+        if (lower < (2 * half - 3) * 2 - 3) return false;
+        int top = i - half * W;
+        int crown = count(p, top - 3, top + 3) + count(p, top + W - 3, top + W + 3)
+                + count(p, top + 2 * W - 3, top + 2 * W + 3);
+        if (crown < 2 || crown > 17) return false;
+        int stem = count(p, top - 3, top + 3) + count(p, top + W - 3, top + W + 3);
+        if (stem < 2 || stem > 12) return false;
+        // The small handle stands up above two clear shoulders.
+        int shoulder = count(p, top + W - half, top + W - 4) + count(p, top + W + 4, top + W + half);
+        if (shoulder > 3) return false;
+        int outline = 0;
+        int foot = i + (half + 2) * W;
+        for (int d = -half + 2; d <= half - 2; d++) {
+            if (gold(p[foot + d])) outline++;
+            if (gold(p[i + d * W - half - 2])) outline++;
+            if (gold(p[i + d * W + half + 2])) outline++;
+        }
+        if (outline > half * 2) return false;
+        int sides = 0;
+        for (int d = -2; d <= 1; d++) {
+            if (gold(p[i + d * W - half + 1])) sides++;
+            if (gold(p[i + d * W + half - 1])) sides++;
+        }
+        return sides >= 4;
+    }
+
+    private static boolean border(int[] p, int left, int width, int y) {
+        if (y <= 1 || y >= H - 2) return false;
+        int total = 0, light = 0;
+        for (int x = left + 16; x < Math.min(W, left + width - 16); x += 8) {
+            total++;
+            int i = y * W + x;
+            if (white(p[i]) && (dark(p[i - 2 * W]) || dark(p[i + 2 * W]))) light++;
+        }
+        return total >= 9 && 5 * light >= 4 * total;
+    }
+
+    private static boolean focused(int[] p, int x, int top, int width, int bottom) {
+        for (int d = 2; d <= 6; d++) {
+            if (border(p, x, width, top - d) || border(p, x, width, bottom + d)) return true;
+        }
+        return false;
+    }
+
+    private static boolean gap(int[] p, int left, int bottom, int width, int height) {
+        int total = 0, dark = 0;
+        for (int y = Math.max(0, bottom - height + 10); y < Math.min(H, bottom - 6); y += 9) {
+            total++;
+            if (dark(p[y * W + left - 8])) dark++;
+            if (left + width + 8 < W) {
+                total++;
+                if (dark(p[y * W + left + width + 8])) dark++;
+            }
+        }
+        if (total < 2 || 3 * dark < 2 * total) return false;
+        int top = bottom - height;
+        // A poster can itself contain a yellow shape. Check the horizontal gutters as well.
+        int gapY = bottom + 7 < H ? bottom + 7 : top - 7;
+        if (gapY < 0 || gapY >= H) return false;
+        int matched = 0, sampled = 0;
+        for (int x = left + 9; x < Math.min(W, left + width - 9); x += 7) {
+            sampled++;
+            if (dark(p[gapY * W + x])) matched++;
+        }
+        return sampled >= 5 && matched * 5 >= sampled * 4;
+    }
+
+    private static boolean near(int[] p, int x, int y, int size) {
+        if (y < 10 || y >= H - 10) return false;
+        return bag(p,x,y,size) || bag(p,x - 1,y,size) || bag(p,x + 1,y,size);
+    }
+
+    private static boolean range(int[] p, int x, int low, int high) {
+        for (int y = low; y <= high; y++) if (near(p,x,y,11)) return true;
+        return false;
+    }
+
+    static List<Box> scan(int[] p) {
+        if (p == null || p.length != W * H) return Collections.emptyList();
+        List<Box> result = new ArrayList<>();
+        boolean paidSelection = false;
+        for (Layout layout : LAYOUTS) {
+            for (int x : layout.columns) {
+                for (int y = 10; y < H - 10; y++) {
+                    if (!near(p, x + layout.dx, y, layout.size)) continue;
+                    int first = y;
+                    while (y < first + 5 && near(p,x + layout.dx,y+1,layout.size)) y++;
+                    y = (first + y + 1) / 2;
+                    int bottom = y + layout.dy, top = bottom - layout.height;
+                    if (Math.abs(bottom - 552) < 6) { bottom = 552; top = bottom - layout.height; }
+                    if (Math.abs(bottom - 534) < 5 && layout == RANKING) { bottom = 534; top = 408; }
+                    boolean focus = focused(p, x, top, layout.width, bottom);
+                    if (!focus && !gap(p, x, bottom, layout.width, layout.height)) {
+                        // Numerals in a Top 10 row fill its left gutter.
+                        if (layout != RANKING || Math.abs(bottom - 534) > 3 ||
+                                !near(p,204,518,12) || !near(p,548,518,12)) continue;
+                    }
+                    if (layout == LARGE && !focus && (top > 0 ||
+                            (!near(p,1097,y+14,14) && !near(p,817,y+14,14)))) continue;
+                    Box box = new Box(x - 1, top - 2, layout.width + 2, layout.height + 4, focus, false);
+                    boolean overlaps = false;
+                    for (Box b : result) {
+                        if (b.left < box.right && box.left < b.right && b.top < box.bottom && box.top < b.bottom) {
+                            overlaps = true;
+                            break;
+                        }
+                    }
+                    if (overlaps) continue;
+                    result.add(box);
+                    if (focus && (layout == LANDSCAPE || layout == RANKING) && Math.abs(top - 408) <= 6) {
+                        paidSelection = true;
+                    }
+                    y += layout.height - 1;
+                }
+            }
+        }
+        // Only mask a synopsis if both a focused, paid card and its separate price marker agree.
+        if (paidSelection && range(p,104,311,322)) {
+            result.add(new Box(80,0,1200,365,false,true));
+        }
+        if (result.isEmpty() && range(p,102,525,535) && hero(p)) {
+            // An expanded carousel promotion has a price marker and a white action in the left column.
+            result.add(new Box(80,86,1200,475,true,true));
+        }
+        // Never darken a page wholesale on an unrecognised layout.
+        if (result.size() > 25) return Collections.emptyList();
+        return result;
+    }
+
+    private static boolean hero(int[] p) {
+        // Require several aligned lines of the active white button, above the price marker.
+        int lines = 0;
+        for (int y = 390; y < 515; y += 3) {
+            if (!dark(p[y * W + 90])) continue;
+            int n = 0;
+            for (int x = 106; x < 203; x += 3) if (white(p[y * W + x])) n++;
+            if (n >= 25) lines++;
+        }
+        return lines >= 5;
+    }
+
+    private PrimeGrid() {}
+}

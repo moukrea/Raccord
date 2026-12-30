@@ -1,0 +1,18 @@
+The Android TV app, its extension, documentation and original tooling are
+distributed under the MIT license. See LICENSE. The application uses
+ARSCLib (Apache-2.0), Google's smali-dexlib2 (BSD-3-Clause and the notices
+in that library) and apksig (Apache-2.0). Their original notices are in
+companion/src/main/notices and in the APK under assets/notices.
+
+The optional Morphe patch bundle, its patch code and the adapted Morphe
+template in patches/ are distributed separately under GPLv3. See
+patches/LICENSE and patches/NOTICE. They are not included in the Android
+application. Upstream template https://github.com/MorpheApp/morphe-patches-template
+The build configuration, patch selection and release process have been
+adapted for this project in 2026.
+
+The Gradle wrapper is distributed under the Apache License, Version 2.0.
+https://github.com/gradle/gradle/blob/master/LICENSE
+
+All trademarks are the property of their respective owners. This project
+is independent. No video service's application is distributed with it.

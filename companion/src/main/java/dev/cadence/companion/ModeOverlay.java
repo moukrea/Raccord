@@ -1,0 +1,80 @@
+package dev.cadence.companion;
+
+import android.content.Context;
+import android.graphics.PixelFormat;
+import android.view.Display;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.WindowManager.LayoutParams;
+
+import dev.cadence.android.DisplayModes;
+import dev.cadence.core.Rates;
+import dev.cadence.core.Rates.Mode;
+
+/** A single non-interactive window. Removing it releases the preference, including on process death. */
+final class ModeOverlay {
+    private final WindowManager wm;
+    private final Context context;
+    private final int type;
+    private View view;
+    private Mode baseline;
+
+    ModeOverlay(Context context) {
+        this(context, LayoutParams.TYPE_APPLICATION_OVERLAY);
+    }
+
+    ModeOverlay(Context context, int type) {
+        this.context = context;
+        this.type = type;
+        wm = context.getSystemService(WindowManager.class);
+    }
+
+    Mode actual() { return DisplayModes.of(wm.getDefaultDisplay().getMode()); }
+    boolean owns() { return view != null; }
+
+    String request(double fps, boolean automatic) {
+        Display d = wm.getDefaultDisplay();
+        Mode now = actual();
+        if (baseline == null) baseline = now;
+        Mode best = DisplayModes.choose(d, baseline, fps);
+        if (now.width != baseline.width || now.height != baseline.height) {
+            clear();
+            return "Résolution modifiée, demande retirée";
+        }
+        if (best == null) {
+            clear();
+            return "Aucun mode compatible à cette résolution";
+        }
+        if (best.id == baseline.id) {
+            clear();
+            return "Mode initial compatible";
+        }
+        if (Rates.matches(now.hz, fps)) return "Écran déjà à la bonne fréquence";
+        if (!automatic) return "Cible " + RateText.hz(best.hz) + " Hz · observation";
+        LayoutParams p = new LayoutParams(1, 1, type,
+                LayoutParams.FLAG_NOT_FOCUSABLE | LayoutParams.FLAG_NOT_TOUCHABLE
+                        | LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | Gravity.START;
+        p.setTitle("Raccord");
+        p.preferredDisplayModeId = best.id;
+        if (view == null) {
+            View v = new View(context);
+            v.setBackgroundColor(0x01000000);
+            wm.addView(v, p);
+            view = v;
+        } else wm.updateViewLayout(view, p);
+        return "Mode demandé " + RateText.hz(best.hz) + " Hz";
+    }
+
+    void clear() {
+        try {
+            if (view != null) wm.removeViewImmediate(view);
+        } catch (IllegalArgumentException ignored) {
+            // The window was already removed by Android.
+        } finally {
+            view = null;
+            baseline = null;
+        }
+    }
+}
