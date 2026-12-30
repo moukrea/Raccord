@@ -18,10 +18,18 @@
   </picture>
 </p>
 
-**Un panoramique lent devrait rester fluide.** Sur une TV à 60 Hz, une image d’un film à
-24 i/s peut rester affichée pendant trois rafraîchissements et la suivante pendant deux.
-Raccord mesure la cadence pendant la lecture et demande à Android une fréquence qui donne le
-même temps à chaque image. À l’arrêt, il retire sa demande.
+**Le décor avance par à-coups pendant un travelling ?** Raccord mesure la cadence de la
+vidéo et demande à Android une fréquence qui laisse chaque image à l’écran aussi longtemps
+que la précédente. À l’arrêt, il retire sa demande. Compare les deux pistes de la démo.
+
+| Ce que tu remarques | Ce qui peut l’expliquer |
+| --- | --- |
+| [Judder](https://moukrea.github.io/Raccord/fr/#demo-judder) · le décor semble accélérer puis ralentir | À 24 i/s sur 60 Hz, une image dure trois rafraîchissements, la suivante deux. |
+| [Micro-saccades](https://moukrea.github.io/Raccord/fr/#demo-micro) · une seule petite accroche de temps en temps | Un film à 23,976 i/s sur 24 Hz peut répéter une image environ toutes les 42 secondes. |
+| [Cadence irrégulière](https://moukrea.github.io/Raccord/fr/#demo-pacing) · le générique défile par pas inégaux | À 25 i/s sur 60 Hz, cinq images se partagent douze rafraîchissements. À 50 Hz, chaque image en dure deux. |
+
+Ces exemples illustrent un décalage entre vidéo et écran. Une connexion qui coupe, un lecteur
+qui saute des images ou les saccades présentes dans le film demandent d’autres solutions.
 
 - **Garde les applications officielles.** Après une configuration guidée, utilise Prime Video,
   Netflix et Disney+ comme d’habitude. Tu choisis les lecteurs à suivre et le démarrage avec la TV.
@@ -55,8 +63,11 @@ Pour basculer, la TV doit proposer une fréquence compatible à la résolution a
 Certains appareils masquent les horodatages ou ignorent la demande de changement.
 [Essais et limites](VERIFICATION.md).
 
-**Pour les applications officielles**, installe les [Platform-Tools de Google](https://developer.android.com/tools/releases/platform-tools)
-sur un ordinateur avec `adb` dans le PATH. Lance la commande correspondant à ton ordinateur.
+**[Suis l’installation pas à pas](https://moukrea.github.io/Raccord/fr/#install)** pour garder les
+trois applis officielles. Prends la télécommande, laisse la TV allumée et ouvre le guide sur ton
+ordinateur. Choisis Windows, macOS ou Linux. Le guide indique où cliquer, quelle ligne copier et
+comment reconnaître l’écran de ta TV. L’assistant peut récupérer l’outil de connexion de Google
+(ADB) avec ton accord. Tu peux aussi le lancer directement avec une des commandes ci-dessous.
 
 **macOS et Linux** — ouvre un terminal et lance
 
@@ -70,17 +81,19 @@ curl -fsSL https://github.com/moukrea/Raccord/releases/latest/download/install.s
 irm https://github.com/moukrea/Raccord/releases/latest/download/install.ps1 | iex
 ```
 
-L’assistant en anglais te guide pour l’association et te demande l’identifiant complet de la TV.
-À cette étape, appuie sur Entrée pour annuler. Il installe Raccord, accorde l’accès étendu aux
-diagnostics (`DUMP`) pour lire les temps d’affichage, puis autorise une superposition non interactive
-d’un pixel pour demander un mode d’écran. Tu peux couper le débogage ensuite.
-[Suivre les étapes en français](https://moukrea.github.io/Raccord/fr/#install).
+Tape **F**, puis **Entrée**. Choisis **1** pour installer et adapter automatiquement.
+Suis les indications de la TV et de l’assistant pour la connexion. Sélectionne ta TV par son
+numéro et vérifie le modèle avant de confirmer. L’assistant installe Raccord, lui donne un accès
+étendu aux diagnostics pour lire la cadence et l’autorise à demander une fréquence via une
+superposition transparente d’un pixel. Désactive le débogage à la fin. Pour retirer ces deux
+accès, relance l’assistant et choisis **4** au menu des actions.
 
-**Tu préfères télécharger les fichiers ?** Décompresse le [pack complet](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
-puis ouvre `Start.html`. Le guide fonctionne hors ligne. Tu peux placer le dossier `platform-tools`
-à côté des assistants. **Pour les copies seules**, installe directement [raccord.apk](https://github.com/moukrea/Raccord/releases/latest/download/raccord.apk)
-sur la TV et ouvre **Copies patchées**. La copie a une identité différente. Un service peut refuser
-le démarrage, la connexion ou la lecture. Garde les originaux installés.
+**Sans ordinateur pour le suivi des copies** · Installe [raccord.apk](https://github.com/moukrea/Raccord/releases/latest/download/raccord.apk)
+sur la TV et suis [le parcours sans ADB](https://moukrea.github.io/Raccord/fr/#copies) pour Prime Video
+ou Disney+. Garde les originaux. Une copie peut être refusée au démarrage, à la connexion ou à la lecture.
+
+**Pour garder le guide hors ligne**, décompresse le [pack complet](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
+et ouvre `Start.html`.
 
 ## Premiers pas
 
@@ -95,6 +108,14 @@ le démarrage, la connexion ou la lecture. Garde les originaux installés.
 [Créer une copie](https://moukrea.github.io/Raccord/fr/#copies) ·
 [Filtrer les offres Prime](https://moukrea.github.io/Raccord/fr/#prime) ·
 [Résoudre un problème d’affichage](https://moukrea.github.io/Raccord/fr/#troubleshooting)
+
+## Patchs Morphe facultatifs
+
+Dans **Copies patchées**, choisis Prime Video ou Disney+, puis **Patchs Morphe**. Installe le
+module proposé par Raccord. Tu peux consulter **TV Stream Patches**, ajouter un dépôt GitHub
+ou ouvrir un fichier `.mpp` signé. Vérifie l’auteur avant d’accepter. Le code ajouté s’exécute
+avec les autorisations du lecteur. Chaque sélection concerne une seule appli et prend effet
+quand tu recrées et installes sa copie. [Choisir ou retirer un patch](https://moukrea.github.io/Raccord/fr/#patches).
 
 ## Mises à jour
 
@@ -114,7 +135,7 @@ choisis **Recréer la copie**. La nouvelle tuile sera installée en même temps.
 
 ## Désinstallation
 
-Retire d’abord les copies dont tu n’as plus besoin. Arrête le suivi et désinstalle Raccord
+Retire les copies et le module Morphe éventuel. Arrête le suivi et désinstalle Raccord
 depuis les paramètres Android. Les originaux restent installés. Effacer les données de
 Raccord ou le désinstaller supprime les clés servant à mettre les copies à jour.
 
@@ -141,5 +162,5 @@ Consulte le [guide de compilation et de test](CONTRIBUTING.md), les [retours de 
 et la [politique de sécurité](SECURITY.md). Chaque version publie ses [empreintes SHA-256](https://github.com/moukrea/Raccord/releases/latest/download/SHA256SUMS)
 et ses attestations de provenance GitHub.
 
-Raccord et son extension Android sont sous [licence MIT](LICENSE). Le module Morphe facultatif
-est sous [GPLv3](patches/LICENSE). Voir [NOTICE](NOTICE) et les [mentions du module](patches/NOTICE).
+Raccord et son extension Android sont sous [licence MIT](LICENSE). Le [bundle de patchs](patches/LICENSE)
+et le [module TV Morphe](morphe/README.md) facultatifs sont sous GPLv3. Voir [NOTICE](NOTICE).

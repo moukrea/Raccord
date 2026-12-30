@@ -14,6 +14,7 @@ Exclude account data, raw logs, secrets and third-party APKs.
 | `companion/src/engine` | Original verification, manifest edits, TV tile composition, code and signature checks |
 | `shared/src` | Frame timing, stable measurements and compatible display modes |
 | `extensions/extension/src` | Playback observer and optional Prime menu filter inside a copy |
+| `morphe` | Independently installed Android service for [optional TV patches](morphe/README.md) |
 | `patches` | Optional Morphe bundle and index under [GPLv3](patches/LICENSE) |
 | `scripts` and `tests` | Build steps, installers and synthetic players |
 | `tools` and `.github/workflows` | Documentation, versioning, TV tests and publication |
@@ -28,6 +29,7 @@ alternate installation.
 export ANDROID_HOME="$HOME/Android"
 scripts/test.sh
 scripts/test-setup.sh
+TEST_PS=1 scripts/test-setup.sh  # with PowerShell 7
 python3 tools/check-translations.py
 python3 tools/test_release.py -v
 shellcheck -S warning scripts/*.sh tools/*.sh
@@ -60,6 +62,7 @@ public release key elsewhere before running `./gradlew :patches:generateSigningK
 ```sh
 ./gradlew --no-daemon buildAndroid :patches:generatePatchesList
 scripts/companion.sh
+scripts/module.sh
 python3 scripts/package.py
 python3 tools/check-package.py dist
 (cd dist && sha256sum --check SHA256SUMS)
@@ -90,6 +93,10 @@ TV_API=34 tools/with-tv.sh tools/check-tv.sh
 TV_API=30 tools/with-tv.sh python3 -u tools/check-copies.py
 ```
 
+For the optional TV integration, `scripts/module.sh --lab` also builds a synthetic patch
+from `tests/morphe`. Only the test manager embeds those fixtures. The test applies the patch,
+checks a marker in the installed copy, clears the selection and checks the updated code.
+
 The helper uses a private ADB server and checks the emulator name, API and QEMU flag.
 The playback suites also exercise the offline self-update fixture. The copy suite updates
 a synthetic split player and checks the Android installation prompts. See [test scope](VERIFICATION.md).
@@ -97,7 +104,8 @@ a synthetic split player and checks the Android installation prompts. See [test 
 ## Documentation and artwork
 
 Edit `tools/guide.py` for the bilingual text, `docs/guide.css` for the layout and `docs/guide.js`
-for navigation and interactions. Run `python3 tools/guide.py`, then `python3 scripts/test-guide.py`.
+for navigation. The four timing comparisons in `docs/motion.js` use a shared clock and canvas.
+Run `python3 tools/guide.py`, then `python3 scripts/test-guide.py`.
 Keep the guide functional under both GitHub Pages and `file:`. The guide and screenshots live
 under `docs/`. The release includes the same pages for offline use.
 

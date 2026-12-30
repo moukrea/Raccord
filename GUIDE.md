@@ -17,18 +17,37 @@ reject a copy at launch, during sign-in or during playback. Netflix always uses 
 
 ## Set up the official players
 
-1. Unzip the [portable pack](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
-   and open `Start.html`. Extract Google's [Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
-   next to the assistants. You should have `platform-tools/adb` or `platform-tools/adb.exe`.
-2. On the TV, open **Settings → System** or **Device preferences → About**. Select **Build**
-   seven times. In **Developer options**, enable USB or wireless debugging. Use a private network
-   you trust. Your model may use different names.
-3. In the extracted folder, run `bash setup-tv.sh --guide` on macOS or Linux, or
-   `.\setup-tv.ps1` in Windows PowerShell. Use a data cable or the IP and port shown by the TV.
-   Pairing and connection ports can differ. Accept only your computer's authorization prompt.
-4. Type the full serial of the TV marked `device`. The guide installs Raccord and grants the two
-   permissions for automatic matching. Turn debugging off. Reopen Raccord and choose
-   **Match frame rate**. Enable **Start at boot** if you want to keep matching after a restart.
+Open the [illustrated installer](https://moukrea.github.io/Raccord/en/#install) on the
+computer. If you have the portable pack, open `Start.html` and select **Installation**.
+Leave the guide open so you can switch between the computer and the TV remote.
+
+1. Choose Windows, macOS or Linux. The guide shows how to open the right window and paste
+   one line. Use a regular account. Wait for **Raccord · Android TV**.
+2. Type **E** and press **Enter**. Choose **1** to install and match automatically. If the
+   Google connection tool (ADB) is missing, review the [Android SDK terms](https://developer.android.com/studio/terms).
+   Confirm only if you accept. The installer fetches and verifies the archive for this session.
+3. Pick up the remote. Press **Home**, open the gear, then **System → About** or
+   **Device Preferences → About**. Highlight **Android TV OS build** or **Build** and press
+   the centre **OK** button seven times. Stop when the TV says you are a developer.
+4. Go back one screen. Scroll to **Developer options**. Choose the option you actually see.
+   Keep the TV and computer on the same trusted home network for choices 1 and 2.
+
+| What the TV shows | What to type on the computer |
+| --- | --- |
+| Network debugging, including SHIELD | **1**. Turn it on and copy the TV’s address and port. |
+| Wireless debugging | **2**. Open **Pair device with pairing code**. Enter the pairing address with its port, then the code. Go back to the main wireless debugging screen for the connection address and port. |
+| USB debugging and a manufacturer-supported computer connection | **3**. Enable debugging and connect a data cable to the port specified by the manufacturer. |
+| This computer already has an authorized, connected ADB session | **4**. Continue to the device list. |
+
+5. Watch for an authorization request on the TV. Accept only the connection you just started.
+   Type **R** then **Enter** to refresh the computer list. Choose your TV by number.
+   If the device is unfamiliar, press **Enter** on an empty line to cancel.
+6. Recheck the device and requested access. Type **1** to confirm. Wait for the message to
+   open Raccord, then turn debugging off. Open **Apps → Raccord → Match frame rate**.
+   Enable **Start at boot** if you want to keep matching after a restart.
+
+To revoke access, finish any pending install and repeat the guide with **action 4** immediately
+after the language choice. The connection menu comes later.
 
 ## Manual commands
 
@@ -106,6 +125,20 @@ A protected surface, tunneled video, a menu preview or missing timestamps can pr
    A copy prepared on a different TV or computer uses a different key. Remove a copy only if
    you are happy to lose its data. Uninstalling a copy leaves the original intact.
 
+## Choose extra patches on the TV
+
+1. Open **Patched copies** and select Prime Video or Disney+. Choose **Morphe patches →
+   Install patch module**. Confirm in Android. This optional app has no tile of its own.
+2. Choose **TV Stream Patches**, **Add from GitHub** (a public `owner/repository`) or
+   **Import a .mpp file**. Only open a signed bundle from an author you trust. Check the
+   signing fingerprint before choosing **Trust and list**. Even listing loads code.
+3. Review the compatible entries. Select a patch, then **Save selection**. Its code will
+   run with access to the copy's permissions and data. Nothing is selected automatically.
+4. Choose **Back to copies**. Create, update or rebuild the copy and confirm installation.
+   To undo, select **Clear selection**, then rebuild and install that copy again.
+5. Update the module from the same screen after updating Raccord. Third-party bundles are
+   fetched only on request. Check each update yourself. See [module details](morphe/README.md).
+
 ## Prime Video and purchases
 
 In the official app, start with the Prime tab or select a channel you subscribe to.
@@ -123,12 +156,12 @@ on each device. Enter the PIN only on Amazon. Raccord cannot see its value or ve
 Choose **Settings and updates → Check now**. Review the release notes, allow installation if
 needed, and confirm the update in Android. Reopen Raccord. Automatic checks run on launch with
 a cooldown and periodically, subject to Android scheduling. You can turn them off.
-Only the updater makes network requests from Raccord. The players keep their own network access.
+Raccord also contacts GitHub when you request a module or bundle download. The players have their own network access.
 
 For older builds, install the current signed APK over the existing installation. Avoid deleting
 app data. The [release verification commands](SECURITY.md) identify the public signing key.
 
-## Optional Morphe bundle
+## Optional desktop Morphe bundle
 
 The Morphe signing fingerprint for this build is `ac4e 6ff9 9788 3c04`.
 **Match video frame rate** covers Prime Video and Disney+ for Android TV.

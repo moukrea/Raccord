@@ -23,6 +23,17 @@ left the unmarked title between them visible. The guest catalogue also showed sh
 on some Prime titles while signed out. The filter cannot determine what a specific
 account includes or prevent a purchase.
 
+## Extra TV patches
+
+On an isolated Android 11 emulator with ARM translation, Raccord fetched or imported
+[TV Stream Patches 1.3.2](https://github.com/semicoloncolonel/tv-stream-patches/releases/tag/v1.3.2)
+for the TV builds listed below. Both rebuilt copies retained all 20 APKs. The originals
+stayed installed. The Prime Video copy with **Force highest quality** reached its sign-in
+screen on a fresh install. The Disney+ copy with **Skip launch video** and **Hide rating prompt**
+reached its privacy screen. Clearing the Prime selection and rebuilding left the Disney+
+selections in place. These are installation and launch checks. Neither account playback
+quality nor suppression of a later rating request was verified.
+
 ## Local build and launcher checks
 
 For the 0.6 artwork, the desktop builder processed the following originals offline. Each
@@ -64,8 +75,10 @@ commit. See [the build guide](CONTRIBUTING.md) to repeat the checks.
 | Patched playback | Seven generated H.264 clips cover synchronous and asynchronous MediaCodec, boolean release and an explicit surface hint, from 23.976 to 59.94 fps. |
 | Prime menu | A synthetic grid checks masks, adjacent included titles, navigation and secure windows. With an idle full-size preview still attached, two aligned markers are required. Playing, buffering and paused sessions suspend the filter. |
 | Android TV 11 copies | A separate test manager accepts the synthetic signer only. It creates version 700, notices the updated original and installs 701 over the copy after confirmation. |
+| Optional module | A synthetic signed bundle exercises install confirmation, rejected checksum, explicit trust, package and version filtering, a DEX marker in the installed copy and removal on rebuild. |
+| Getting started | Offline English and French navigation at four widths, installer choices, clipboard fallback and timing comparisons for judder, micro-stutters, uneven pacing and a matched control. |
 | Raccord updater | An offline fixture starts at 0.0.1, displays release notes and exercises the Android confirmation, installation time and restart. |
-| Signed upgrade | Before publication, Android TV 11 and 14 install the previous public APK, upgrade to the signed candidate and open the ADB guide. |
+| Signed upgrade | Before publication, Android TV 11 and 14 install the previous public APK, upgrade to the signed candidate and open the ADB guide. Both install the matching optional module. |
 | Packaging | The portable archive and source ZIP are checked for consistency, permissions, signatures and unwanted binaries. The distribution job downloads every release asset again. |
 
 [The 0.6.0 trial](https://github.com/moukrea/Raccord/actions/runs/52761605748) installed

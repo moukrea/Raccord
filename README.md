@@ -18,9 +18,18 @@
   </picture>
 </p>
 
-**A slow camera pan should look smooth.** On a 60 Hz TV, a 24 fps film can spend three refreshes
-on one frame and two on the next. Raccord measures the video as it plays and asks Android for a
-refresh rate that gives each frame equal time. When playback stops, it releases the request.
+**Does the scenery hitch during a slow pan?** Raccord measures the video as it plays and
+asks Android for a refresh rate that gives each frame equal time. When playback stops, it
+releases the request. Pick a symptom to compare the two tracks in the interactive demo.
+
+| What you notice | One possible cause |
+| --- | --- |
+| [Judder](https://moukrea.github.io/Raccord/en/#demo-judder) · a pan seems to speed up and slow down | At 24 fps on 60 Hz, one frame lasts three refreshes, the next lasts two. |
+| [Micro-stutters](https://moukrea.github.io/Raccord/en/#demo-micro) · a single hitch every so often | A 23.976 fps film on 24 Hz can repeat a frame about every 42 seconds. |
+| [Uneven frame pacing](https://moukrea.github.io/Raccord/en/#demo-pacing) · credits scroll in uneven steps | At 25 fps on 60 Hz, five frames share twelve refreshes. At 50 Hz each lasts exactly two. |
+
+Matching can help with these timing mismatches. Network stalls, decoding delays and motion
+already present in the film have other causes.
 
 - **Keep the official apps.** Watch Prime Video, Netflix and Disney+ as usual after a one-time
   guided setup. Choose which players Raccord follows and whether to start at boot.
@@ -53,8 +62,11 @@ You need Android TV or Google TV running Android 8 or later. To switch, the TV o
 expose a compatible refresh rate at your current resolution. Some players and devices hide
 frame timing or ignore display requests. [What has been tested](VERIFICATION.md).
 
-**For the official apps**, install Google's [Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
-on a computer with `adb` on your PATH. Run the command for your computer.
+**[Follow the step-by-step guide](https://moukrea.github.io/Raccord/en/#install)** to keep all
+three official players. Grab the remote, leave the TV on and open the guide on your computer.
+Choose Windows, macOS or Linux. It shows where to click, what to paste and which TV screen to
+look for. With your consent the installer can fetch Google's connection tool (ADB).
+You can also start the installer directly with one of these commands.
 
 **macOS and Linux** — open a terminal and run
 
@@ -68,16 +80,19 @@ curl -fsSL https://github.com/moukrea/Raccord/releases/latest/download/install.s
 irm https://github.com/moukrea/Raccord/releases/latest/download/install.ps1 | iex
 ```
 
-The guide walks you through pairing and asks for the TV's full serial. Press Enter at the
-serial prompt to cancel. It installs Raccord, grants broad diagnostic access (`DUMP`) to read
-presentation timing, and allows a one-pixel, non-interactive overlay to request a display mode.
-Turn debugging off afterwards. [Review the commands or revoke access](GUIDE.md#manual-commands).
+Type **E** and press **Enter**. Choose **1** to install and match automatically. Follow the
+prompts on the TV and computer. Pick your TV by number and check the model before confirming.
+This installs Raccord, grants broad diagnostic access to read frame times and allows a
+transparent one-pixel overlay to request a display mode. Turn debugging off afterwards.
+To revoke both permissions, run the installer again and choose action **4**.
+[Review the commands](GUIDE.md#manual-commands).
 
-**Prefer a download?** Unzip the [complete pack](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
-and open `Start.html`. The guide works offline. You can put the `platform-tools` folder next to
-the setup scripts. For **copies only**, install [raccord.apk](https://github.com/moukrea/Raccord/releases/latest/download/raccord.apk)
-directly on the TV and open **Patched copies**. Copies use a different app identity. A service
-may refuse to start, sign in or play. Keep your originals installed.
+**For copies without ADB**, install [raccord.apk](https://github.com/moukrea/Raccord/releases/latest/download/raccord.apk)
+on the TV and follow the [Prime Video and Disney+ instructions](https://moukrea.github.io/Raccord/en/#copies).
+Keep your originals. A service may refuse to start, sign in or play with a copy.
+
+**For offline instructions**, extract the [complete pack](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
+and open `Start.html`.
 
 ## First steps
 
@@ -92,6 +107,14 @@ may refuse to start, sign in or play. Keep your originals installed.
 [Set up a copy](https://moukrea.github.io/Raccord/en/#copies) ·
 [Filter Prime offers](https://moukrea.github.io/Raccord/en/#prime) ·
 [Troubleshoot a display](https://moukrea.github.io/Raccord/en/#troubleshooting)
+
+## Optional Morphe patches
+
+Open **Patched copies**, choose Prime Video or Disney+, then **Morphe patches**. Install the
+module offered by Raccord. Browse **TV Stream Patches**, add a GitHub repository or open a
+signed `.mpp` file. Check the author before accepting. Added code runs with the player's
+permissions. Each selection applies to one player when you rebuild and install its copy.
+[Choose or remove a patch](https://moukrea.github.io/Raccord/en/#patches).
 
 ## Updates
 
@@ -110,7 +133,7 @@ choose **Rebuild copy**. This also refreshes the launcher tile. Confirm with the
 
 ## Uninstall
 
-Remove any local copies you no longer want first. Stop matching, then uninstall Raccord from
+Remove unwanted copies and the optional Morphe module. Stop matching, then uninstall Raccord from
 Android settings. The originals stay installed. Removing Raccord or clearing its storage
 deletes the local keys used to update copies.
 
@@ -138,5 +161,5 @@ See the [build and test guide](CONTRIBUTING.md), [compatibility reports](https:/
 and [security policy](SECURITY.md). Releases include [SHA-256 checksums](https://github.com/moukrea/Raccord/releases/latest/download/SHA256SUMS)
 and GitHub build attestations.
 
-Raccord and its Android extension use the [MIT license](LICENSE). The optional Morphe patch
-module uses [GPLv3](patches/LICENSE). See [NOTICE](NOTICE) and [patch notices](patches/NOTICE).
+Raccord and its Android extension use the [MIT license](LICENSE). The optional [patch bundle](patches/LICENSE)
+and [Morphe TV module](morphe/README.md) use GPLv3. See [NOTICE](NOTICE).

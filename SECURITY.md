@@ -12,7 +12,8 @@ logs and third-party APKs.
 | Identity | Value |
 | --- | --- |
 | Android package | `dev.cadence.companion` |
-| Android certificate, SHA-256 | `1b619fd425597e5c1c429dd13be44c0125a64ca0587d7a3e61a7349f59898682` |
+| Optional module package | `dev.cadence.addon` |
+| Android certificate for both APKs, SHA-256 | `1b619fd425597e5c1c429dd13be44c0125a64ca0587d7a3e61a7349f59898682` |
 | Morphe signing fingerprint | `ac4e 6ff9 9788 3c04` |
 
 Download the assets and `SHA256SUMS` from the same
@@ -22,6 +23,8 @@ manifest. Use the Android Build Tools and GitHub CLI to check the signer and pro
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
 apksigner verify --print-certs raccord.apk
+apksigner verify --print-certs raccord-morphe.apk
+gh attestation verify raccord-morphe.apk --repo moukrea/Raccord
 gh attestation verify raccord.apk --repo moukrea/Raccord
 gh attestation verify raccord.zip --repo moukrea/Raccord
 gh attestation verify SHA256SUMS --repo moukrea/Raccord
@@ -36,7 +39,8 @@ Test artifacts use temporary keys. Install public builds from GitHub Releases.
 - **Timing.** The observer has broad Android diagnostic access when you grant `DUMP`. It reads
   SurfaceFlinger timings on the TV. A transparent, non-interactive one-pixel overlay requests
   a refresh rate. [Revoke both permissions](GUIDE.md#manual-commands) when you no longer need them.
-- **Network.** The updater connects over HTTPS to the public GitHub releases API. GitHub sees
+- **Network.** Raccord contacts GitHub over HTTPS for app updates and user-requested module
+  and patch downloads. GitHub sees the requested project,
   the connection address and a generic client name. The manager sends no viewing history,
   app list, account details or signing keys. Disable automatic checks in **Settings and updates**.
   Manual checks and downloads still work. Opening a store or an Amazon link hands control to
@@ -47,5 +51,17 @@ Test artifacts use temporary keys. Install public builds from GitHub Releases.
 - **Copies.** Processing takes place on the TV. Each supported original and its splits must
   pass publisher checks. Copies have their own storage, network access and local Android
   Keystore identities. Removing Raccord or its data loses those keys. Keep the originals.
+- **Extra patches.** Install only modules with the Raccord certificate and the same app version.
+  The service has its own UID, no requested Android permissions and no access to the copy
+  signing keys. It checks signatures before presenting a source. Listing patches already
+  loads executable code in that service. Check the key with the author before trusting it.
+  The manager accepts DEX changes only. A selected patch can still read or change player
+  data and use the player's network access. No signature check guarantees good behavior.
+  Removing the module leaves installed copies unchanged. Clear the selection and rebuild
+  the copy, or remove that copy from the TV.
+- **Setup.** Start the installer only from a release you trust. The guided flow can fetch
+  [Platform-Tools](https://developer.android.com/tools/releases/platform-tools) from Google
+  after consent. It checks a pinned SHA-256 before extraction. Authorize only your own
+  computer, use a trusted network, then disable debugging on the TV.
 - **Purchases.** The offer filter is a display preference. Set up purchase restrictions with
   [Amazon](https://www.primevideo.com/settings/parental-controls). Never enter your PIN in Raccord.

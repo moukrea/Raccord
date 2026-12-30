@@ -18,6 +18,7 @@ ICONS = {
     "demo": "M3 5h18v14H3ZM10 8l6 4-6 4Z",
     "match": "M3 12h4l3-8 4 16 3-8h4",
     "copies": "M9 8h12v13H9zM15 5V3H3v12h3",
+    "patches": "M7 3v5m10-5v5M5 8h14v4a7 7 0 0 1-14 0ZM12 19v3",
     "prime": "M4 5h16M8 11h12M4 17h16M5 11H2m10-8v4m4 8v4",
     "updates": "M4 11a8 8 0 0 1 14-4l2 2m0-5v5h-5m5 4a8 8 0 0 1-14 4l-2-2m0 5v-5h5",
     "troubleshooting": "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3h.01",
@@ -80,9 +81,19 @@ def guide(language):
         chapters.append((key, group, t(*title), t(*heading), t(*intro), "".join(parts)))
 
     add("start", first, ("Start here", "Découvrir"),
-        ("Why does a slow pan judder?", "Pourquoi un panoramique saccade-t-il ?"),
-        ("A film at 24 frames per second can look uneven on a 60 Hz screen. Raccord follows the video and asks Android for a refresh rate that keeps each frame on screen for the same length of time.",
-         "Un film à 24 images par seconde peut saccader sur un écran à 60 Hz. Raccord suit la vidéo et demande à Android une fréquence qui laisse chaque image à l’écran aussi longtemps que la précédente."),
+        ("Why does a smooth pan hitch?", "Pourquoi un panoramique accroche-t-il ?"),
+        ("The film moves at one speed. Your screen refreshes at another. Raccord follows the video and asks Android for a compatible refresh rate. Here are three things to look for.",
+         "Le film avance à son rythme et la TV se rafraîchit au sien. Raccord suit la vidéo et demande à Android une fréquence compatible. Voici trois effets que tu peux repérer."),
+        '<div class="symptoms">' + ''.join(
+            f'<a href="#demo-{key}"><b>{t(en,fr)}{icon("right")}</b><span>{t(body,description)}</span></a>'
+            for key, en, fr, body, description in [
+                ("judder", "Judder", "Judder", "A film pan seems to speed up and slow down with every other frame.",
+                 "Un panoramique semble accélérer puis ralentir une image sur deux."),
+                ("micro", "Micro-stutters", "Micro-saccades", "Motion looks fine for a while, then catches for an instant.",
+                 "Tout paraît fluide, puis le mouvement accroche un court instant."),
+                ("pacing", "Uneven frame pacing", "Cadence irrégulière", "A scrolling title advances in uneven steps even at a constant frame rate.",
+                 "Un générique défile par pas inégaux malgré une cadence vidéo stable.")
+            ]) + '</div>',
         shot("home", "Raccord on Android TV. The test display offers only 60 Hz.", "Raccord sur Android TV. L’écran de test propose uniquement 60 Hz."),
         h("Which route suits you?", "Quel parcours choisir ?"),
         paragraph('For <b>Netflix, Prime Video and Disney+</b>, keep the official apps. '+link("#install", "Set up ADB once")+" on a computer. Then use your remote.",
@@ -92,38 +103,178 @@ def guide(language):
         note("You need Android TV 8 or later. Switching requires a compatible mode at your current resolution. The TV, box and receiver all matter.",
              "Il faut Android TV 8 ou plus récent. La bascule demande une fréquence compatible à la résolution actuelle. La TV, le boîtier et l’ampli entrent tous en jeu."))
 
-    setup = ('<div class="switches" data-os><button value="unix">macOS / Linux</button><button value="windows">Windows</button></div>')
-    for os_name, online, disk in [
-        ("unix", "curl -fsSL " + DOWNLOAD + "install.sh | sh", "bash setup-tv.sh --guide"),
-        ("windows", "irm " + DOWNLOAD + "install.ps1 | iex", r".\setup-tv.ps1")
-    ]:
-        shell = t("a terminal", "un terminal") if os_name == "unix" else "PowerShell"
-        setup += (f'<section data-platform="{os_name}"><h3>{t("Open ", "Ouvre ")}{shell}</h3>' +
-                  paragraph("If <code>adb</code> is on your PATH, start the guided installer.", "Si <code>adb</code> est dans le PATH, lance l’assistant.") +
-                  command(online) + paragraph("Already extracted the ZIP? Run this instead in the extracted folder.",
-                                             "Tu as déjà décompressé le ZIP ? Utilise cette commande dans le dossier extrait.") +
-                  command(disk) + '</section>')
-    add("install", first, ("Install", "Installation"),
-        ("Connect your TV once", "Connecter la TV une seule fois"),
-        ("The assistant installs Raccord on the TV you select. It helps you pair, authorize access and check the connection.",
-         "L’assistant installe Raccord sur la TV que tu sélectionnes. Il te guide pour l’association, les autorisations et la vérification de la connexion."),
-        h("1. Prepare your TV", "1. Prépare ta TV"),
-        paragraph("Open <b>Settings → System</b> or <b>Device preferences → About</b>. Select <b>Build</b> seven times. Under Developer options, turn on USB or wireless debugging. Use a private network you trust.",
-                  "Ouvre <b>Paramètres → Système</b> ou <b>Préférences relatives à l’appareil → À propos</b>. Appuie sept fois sur <b>Build</b>. Dans les options pour les développeurs, active le débogage USB ou réseau sur un réseau de confiance."),
-        h("2. On your computer", "2. Sur l’ordinateur"),
-        paragraph("Extract Google's "+link(SDK, "Platform-Tools")+". Put <code>adb</code> on your PATH, or extract "+link(DOWNLOAD+"raccord.zip","raccord.zip")+" and place the <code>platform-tools</code> folder next to the setup scripts.",
-                  "Décompresse les "+link(SDK,"Platform-Tools de Google")+". Ajoute <code>adb</code> au PATH, ou décompresse "+link(DOWNLOAD+"raccord.zip","raccord.zip")+" et mets le dossier <code>platform-tools</code> à côté des assistants."),
-        setup,
-        h("3. Follow the prompts", "3. Réponds à l’assistant"),
-        steps(("For USB, use a data cable and leave both address prompts blank. For wireless debugging, enter the pairing IP and port only if the TV shows a code. Enter that code on the computer.",
-               "En USB, utilise un câble de données et laisse les deux adresses vides. En réseau, indique l’adresse IP et le port d’association uniquement si la TV affiche un code. Saisis ce code sur l’ordinateur."),
-              ("Enter the connection IP and port shown by the TV. This port can differ from the pairing port. Approve only the connection from your computer.",
-               "Indique l’adresse IP et le port de connexion affichés par la TV. Ce port peut différer du port d’association. Accepte uniquement la demande de ton ordinateur."),
-              ("Type the <b>full serial</b> of the TV marked <code>device</code>. A blank entry cancels installation. After setup, turn off debugging. The two permissions stay in place.",
-               "Saisis <b>l’identifiant complet</b> de la TV marquée <code>device</code>. Une réponse vide annule l’installation. Une fois la procédure terminée, coupe le débogage. Les deux autorisations restent accordées.")),
-        shot("setup", "ADB setup and permissions shows both grants on the TV.", "Le guide ADB affiche les deux autorisations sur la TV."),
-        note("DUMP grants broad access to Android diagnostics. Display over apps lets a one-pixel window request a display mode. "+link("#privacy","Review and revoke access")+".",
-             "DUMP donne un accès étendu aux diagnostics Android. Une superposition d’un pixel permet de demander un mode d’écran. "+link("#privacy","Consulter et retirer les accès")+"."))
+    def choices(attr, pairs):
+        return f'<div class="switches" data-{attr}>' + "".join(
+            f'<button value="{value}">{text}</button>' for value, text in pairs) + '</div>'
+
+    def panel(title, *parts):
+        return f'<section data-stage><h2 tabindex="-1">{t(*title)}</h2>' + "".join(parts) + '</section>'
+
+    def example(title, *fields):
+        return ('<div class="sample"><small>' + t("Example only · use your TV’s numbers", "Exemple fictif · utilise les numéros de ta TV") +
+                '</small><b>' + t(*title) + '</b>' + ''.join('<div><span>' + t(*label) +
+                '</span><strong>' + value + '</strong></div>' for label, value in fields) + '</div>')
+
+    systems = choices("os", (("windows", "Windows"), ("mac", "macOS"), ("linux", "Linux")))
+    for name, shell, opening, paste, unpack in (
+        ("windows", "PowerShell",
+         ("Press the <kbd>Windows</kbd> key, type <b>PowerShell</b> and open <b>Windows PowerShell</b>. Use a normal window.",
+          "Appuie sur la touche <kbd>Windows</kbd>, tape <b>PowerShell</b> et ouvre <b>Windows PowerShell</b>. Une fenêtre normale suffit."),
+         ("Click inside the blue or black window. Press <kbd>Ctrl</kbd> + <kbd>V</kbd> or right-click. Press <kbd>Enter</kbd>.",
+          "Clique dans la fenêtre bleue ou noire. Appuie sur <kbd>Ctrl</kbd> + <kbd>V</kbd> ou fais un clic droit. Appuie sur <kbd>Entrée</kbd>."),
+         ("In Downloads, right-click the ZIP, select <b>Extract All</b>, then <b>Extract</b>. Open the folder containing <b>Start.html</b>. Click the address bar at the top, type <b>powershell</b>, press Enter and paste this line.",
+          "Dans Téléchargements, clic droit sur le ZIP, puis <b>Extraire tout</b> et <b>Extraire</b>. Dans le dossier qui contient <b>Start.html</b>, clique dans la barre d’adresse tout en haut, tape <b>powershell</b>, valide avec Entrée et colle cette ligne.")),
+        ("mac", "Terminal",
+         ("Press <kbd>⌘</kbd> + <kbd>Space</kbd>. Type <b>Terminal</b> in Spotlight and press Return. A small text window opens.",
+          "Appuie sur <kbd>⌘</kbd> + <kbd>Espace</kbd>. Dans Spotlight, tape <b>Terminal</b> et appuie sur Retour. Une petite fenêtre de texte s’ouvre."),
+         ("Click in Terminal, press <kbd>⌘</kbd> + <kbd>V</kbd>, then Return.",
+          "Clique dans Terminal, appuie sur <kbd>⌘</kbd> + <kbd>V</kbd>, puis sur Retour."),
+         ("Double-click the ZIP in Downloads. In Finder, open the folder containing <b>Start.html</b>. In Terminal, type <code>cd</code>, add a space, drag the folder from Finder into Terminal and press Return. Paste this line.",
+          "Double-clique sur le ZIP dans Téléchargements. Repère le dossier qui contient <b>Start.html</b> dans le Finder. Dans Terminal, tape <code>cd</code>, ajoute une espace, fais glisser ce dossier dans Terminal et appuie sur Retour. Colle cette ligne.")),
+        ("linux", "Terminal",
+         ("Open the applications menu and search for <b>Terminal</b>. On many desktops <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> opens it directly.",
+          "Dans le menu des applications, cherche <b>Terminal</b>. Sur de nombreux bureaux, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> l’ouvre directement."),
+         ("Click in Terminal and press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd>, then Enter.",
+          "Clique dans Terminal et appuie sur <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>V</kbd>, puis sur Entrée."),
+         ("In Downloads, right-click the ZIP and choose <b>Extract here</b>. Open the folder containing <b>Start.html</b>. Right-click empty space and choose <b>Open in Terminal</b>. Paste this line.",
+          "Dans Téléchargements, clic droit sur le ZIP puis <b>Extraire ici</b>. Ouvre le dossier qui contient <b>Start.html</b>. Clic droit dans une zone vide, puis <b>Ouvrir dans un terminal</b>. Colle cette ligne."))):
+        online = ("irm " + DOWNLOAD + "install.ps1 | iex" if name == "windows"
+                  else "curl -fsSL " + DOWNLOAD + "install.sh | sh")
+        disk = r".\setup-tv.ps1" if name == "windows" else "bash setup-tv.sh --guide"
+        systems += (f'<section data-platform="{name}">' +
+                    steps(opening, ("Use <b>Copy</b> below. This line downloads and runs Raccord’s installer from GitHub. Only run it if you trust the project.",
+                                    "Clique sur <b>Copier</b> ci-dessous. Cette ligne télécharge et lance l’assistant de Raccord depuis GitHub. Fais-le uniquement si tu fais confiance au projet.")) +
+                    command(online) + paragraph(*paste) +
+                    f'<details><summary>{t("Using the ZIP in ", "Avec le ZIP dans ")}{shell}{icon("right")}</summary>' +
+                    paragraph("Download " + link(DOWNLOAD+"raccord.zip", "raccord.zip") + " if needed. " + unpack[0],
+                              "Si besoin, télécharge " + link(DOWNLOAD+"raccord.zip", "raccord.zip") + ". " + unpack[1]) +
+                    command(disk) + paragraph("Offline? Put Google’s extracted <code>platform-tools</code> folder beside <b>Start.html</b> before running this line.",
+                                              "Sans Internet, place au préalable le dossier <code>platform-tools</code> extrait du ZIP de Google à côté de <b>Start.html</b>.") +
+                    '</details></section>')
+
+    channels = choices("channel", (("network", t("1 · Network / SHIELD", "1 · Réseau / SHIELD")),
+                                     ("wireless", t("2 · Pairing code", "2 · Code d’association")),
+                                     ("usb", "3 · USB"), ("ready", t("4 · Connected", "4 · Déjà connecté"))))
+    ip_port = ("IP address & port", "Adresse IP et port")
+    channels += ('<section data-route="network">' +
+        steps(("On the computer, type <b>1</b> and press Enter. On the TV, turn on <b>Network debugging</b>. Only do this on your trusted home network.",
+               "Sur l’ordinateur, tape <b>1</b> et valide. Sur la TV, active <b>Débogage réseau</b>. Fais-le uniquement sur ton réseau privé à la maison."),
+              ("Find the four groups of digits below the switch. If they are missing, go to <b>Settings → Network & Internet</b> and select your active network. Look for <b>IP address</b>.",
+               "Repère les quatre groupes de chiffres sous l’interrupteur. S’ils manquent, ouvre <b>Paramètres → Réseau et Internet</b>, puis ton réseau actuel. Cherche <b>Adresse IP</b>.")) +
+        example(("Network debugging", "Débogage réseau"), (ip_port, '192.0.2.8<em>:5555</em>')) +
+        paragraph("Type your TV’s address in the computer window and press Enter. Include the colon and number if shown. With an address alone the installer adds <b>5555</b>, the usual network port. No pairing code is needed on this route.",
+                  "Recopie l’adresse de ta TV dans la fenêtre de l’ordinateur et valide. Si elle inclut les deux-points et un nombre, recopie-les aussi. Sinon l’assistant ajoute <b>5555</b>, le port habituel. Pas de code à saisir ici.") +
+        '</section><section data-route="wireless">' +
+        steps(("Type <b>2</b> on the computer. Open <b>Wireless debugging</b> on the TV, enable it for your home Wi-Fi, then select <b>Pair device with pairing code</b>. Keep the box open.",
+               "Tape <b>2</b> sur l’ordinateur. Ouvre <b>Débogage sans fil</b> sur la TV, active-le pour ton Wi-Fi privé, puis choisis <b>Associer avec un code</b>. Garde cette fenêtre ouverte."),
+              ("Type the <b>IP address and port</b> in that box on the computer. Press Enter. At <b>Enter pairing code</b>, type the six digits on the TV and press Enter. Never share them or enter them on a website.",
+               "Recopie sur l’ordinateur <b>l’adresse IP et le port</b> de cette fenêtre, puis valide. À <b>Enter pairing code</b>, tape les six chiffres de la TV et valide. Garde ce code privé. Ne le saisis jamais sur un site.")) +
+        example(("Pairing window", "Fenêtre d’association"), (ip_port, '192.0.2.8<em>:38000</em>'),
+                (("Pairing code", "Code d’association"), '••• •••')) +
+        paragraph("<b>Now go back one screen.</b> After pairing, look at the main Wireless debugging page. Type the address again, this time with the <b>connection port</b>. It’s the number after the colon. It changes.",
+                  "<b>Reviens maintenant à l’écran précédent.</b> Après l’association, regarde la page Débogage sans fil. Recopie l’adresse avec le <b>port de connexion</b>. C’est le nombre après les deux-points. Il change.") +
+        example(("Wireless debugging", "Débogage sans fil"), (ip_port, '192.0.2.8<em>:39000</em>')) +
+        faq(t("The code expired", "Le code a expiré"),
+            t("Open a new pairing window on the TV and restart the installer. Both the code and the port can change.",
+              "Ouvre une nouvelle fenêtre d’association sur la TV et relance l’assistant. Le code et le port peuvent changer.")) +
+        '</section><section data-route="usb">' +
+        paragraph("Type <b>3</b> and enable <b>USB debugging</b>. Check the manufacturer’s instructions for a port and a data cable that connect this TV or box to a computer. Many TV ports only accept accessories. A charging cable alone won’t work.",
+                  "Tape <b>3</b> et active <b>Débogage USB</b>. Utilise le port et le câble de données indiqués par le fabricant pour relier ce modèle à un ordinateur. Beaucoup de TV ne gèrent que les accessoires. Un câble de charge seul ne suffit pas.") +
+        paragraph("Connect the cable and look at the TV. If Windows needs a driver, use the device maker’s support site. If your TV only has accessory ports, use the network options when available.",
+                  "Branche le câble et regarde la TV. Si Windows demande un pilote, utilise le site du fabricant. Si la TV n’a que des ports pour accessoires, utilise une des options réseau disponibles.") +
+        '</section><section data-route="ready">' +
+        paragraph("Choose <b>4</b> only if the computer already sees the TV in ADB. Pairing alone is not a connection. With a pairing code, use option 2 if the TV is missing.",
+                  "Choisis <b>4</b> uniquement si l’ordinateur voit déjà la TV dans ADB. L’association seule ne suffit pas pour se connecter. Si ta TV utilise un code et reste absente, reprends l’option 2.") +
+        '</section>')
+
+    def check(en, fr):
+        return '<p class="checkpoint">' + icon("right") + t(en, fr) + '</p>'
+
+    stages = [
+        panel(("Start on your computer", "Sur ton ordinateur"),
+              paragraph("Which computer are you using? If you’re reading on a phone, open <b>moukrea.github.io/Raccord/</b> on the computer, then choose <b>Installation</b>.",
+                        "Quel ordinateur utilises-tu ? Si tu lis ce guide sur téléphone, ouvre <b>moukrea.github.io/Raccord/</b> sur l’ordinateur, puis choisis <b>Installation</b>."),
+              systems,
+              check("You should see “Raccord · Android TV” and a language prompt. Leave that window open.",
+                    "Tu dois voir « Raccord · Android TV » et un choix de langue. Garde la fenêtre ouverte."),
+              faq(t("The command is blocked", "La commande est bloquée"),
+                  t("Check the computer has Internet access and that the whole line was copied. If your organization blocks scripts, keep its security settings and use an authorized computer or the local copy route.",
+                    "Vérifie la connexion Internet et que toute la ligne est collée. Si ton organisation bloque les scripts, garde ses réglages de sécurité et utilise un ordinateur autorisé ou les copies locales."))),
+        panel(("Tell the installer what to do", "Choisis ce que fera l’assistant"),
+              steps(("Choose <b>E</b> for English or <b>F</b> for French. Press Enter after each answer.",
+                     "Tape <b>F</b> pour le français. Valide chaque réponse avec la touche Entrée."),
+                    ("Choose <b>1 · Install and match automatically</b> for the three official apps. You can also choose 2 to measure only, 3 to install without new permissions, or 4 to remove the permissions.",
+                     "Choisis <b>1 · Installer et adapter automatiquement</b> pour les trois applis officielles. Le choix 2 mesure seulement, le 3 installe sans nouvelle autorisation et le 4 retire les autorisations."),
+                    ("If asked, read the "+link("https://developer.android.com/studio/terms","Android SDK terms")+". Type <b>1</b> only if you accept. The installer downloads "+link(SDK, "Google’s connection tool (ADB)")+" and verifies the file. If you already have ADB, this question is skipped.",
+                     "Si l’assistant le demande, lis les "+link("https://developer.android.com/studio/terms","conditions du SDK Android")+". Tape <b>1</b> si tu acceptes. L’assistant télécharge et vérifie "+link(SDK,"l’outil de connexion de Google (ADB)")+". La question n’apparaît pas si tu as déjà ADB.")),
+              check("When the connection choices appear, pick up the TV remote. Leave the installer waiting.",
+                    "Quand les choix de connexion apparaissent, laisse l’assistant ouvert. Prends la télécommande.")),
+        panel(("Reveal the TV’s developer menu", "Fais apparaître le menu caché de la TV"),
+              steps(("Press <b>Home</b> on the remote. Open the gear at the top right. On Google TV, select your profile and <b>All settings</b> if needed.",
+                     "Appuie sur <b>Accueil</b> sur la télécommande. Ouvre la roue dentée en haut à droite. Sur Google TV, passe si besoin par ton profil puis <b>Tous les paramètres</b>."),
+                    ("On a SHIELD, choose <b>Device Preferences → About</b>. On many other TVs, choose <b>System → About</b>. Scroll down to <b>Build</b> or <b>Android TV OS build</b>.",
+                     "Sur SHIELD, choisis <b>Préférences relatives à l’appareil → À propos</b>. Sur beaucoup d’autres TV, ouvre <b>Système → À propos</b>. Descends jusqu’à <b>Build</b> ou <b>Build de l’OS Android TV</b>."),
+                    ("Leave that line highlighted. Press the centre <b>OK</b> button <b>seven times</b>. If a message says you’re already a developer, you’re done.",
+                     "Laisse cette ligne sélectionnée. Appuie <b>sept fois</b> sur le bouton central <b>OK</b>. Si la TV dit que tu es déjà développeur, c’est bon.")),
+              '<div class="build-example"><span><small>'+t("About", "À propos")+'</small>Build</span><strong>OK × 7</strong></div>',
+              check("Press Back once. Scroll down in System or Device Preferences and open Developer options.",
+                    "Appuie une fois sur Retour. Dans Système ou Préférences relatives à l’appareil, descends jusqu’à Options pour les développeurs et ouvre ce menu."),
+              faq(t("I don’t see the menu", "Je ne vois pas ce menu"),
+                  t("Reopen Settings. Check that the TV confirmed developer mode, and look near the bottom of Device Preferences. Some managed profiles and devices hide this option. Use the main TV profile if you own the device.",
+                    "Rouvre les paramètres. Vérifie que la TV a confirmé le mode développeur et regarde tout en bas des préférences. Certains profils ou appareils masquent cette option. Sur ta TV, utilise le profil principal."))),
+        panel(("Choose the connection shown on the TV", "Choisis selon ce que la TV affiche"),
+              paragraph("Match the menu name to a button below. Type the same number in the installer. For network routes, put the TV and computer on your home network. Avoid guest Wi-Fi.",
+                        "Repère le nom du menu et choisis le bouton correspondant ci-dessous. Tape le même numéro dans l’assistant. En réseau, utilise ta box Internet pour les deux appareils. Évite le Wi-Fi invité."),
+              channels,
+              check("ADB now tries to connect. Watch the TV for a request from your computer.",
+                    "ADB essaie maintenant de se connecter. Regarde si une demande apparaît sur la TV."),
+              faq(t("Only USB debugging is listed", "Je vois uniquement Débogage USB"),
+                  t("Wireless pairing is generally available on Android TV 13 and later. Some older devices offer a separate Network debugging switch. Check your manufacturer’s instructions before using a cable. "+link("https://developer.android.com/tools/adb","Android’s connection guide"),
+                    "L’association sans fil est généralement disponible à partir d’Android TV 13. Certains appareils plus anciens ont un réglage Débogage réseau. Avant d’utiliser un câble, vérifie la notice du fabricant. "+link("https://developer.android.com/tools/adb","Guide de connexion Android")))),
+        panel(("Confirm the right TV", "Vérifie que c’est la bonne TV"),
+              steps(("If asked to allow debugging, confirm on the TV only if you just started this connection. The prompt may say <b>USB debugging</b> even over the network. A permanent authorization is optional.",
+                     "Si la TV demande d’autoriser le débogage, confirme seulement si tu viens de lancer cette connexion. Le message peut parler de <b>débogage USB</b> même en réseau. Tu peux laisser décochée l’autorisation permanente."),
+                    ("Back on the computer, type <b>R</b> then Enter to refresh. Look for your TV’s name or the exact address you typed. Enter its <b>list number</b>. Press Enter without typing anything to cancel if you’re unsure.",
+                     "Sur l’ordinateur, tape <b>R</b> puis Entrée pour actualiser. Repère le nom de ta TV ou l’adresse que tu as tapée. Saisis son <b>numéro dans la liste</b>. Au moindre doute, valide une ligne vide pour annuler."),
+                    ("Check the address one last time. Option 1 installs Raccord, grants broad Android diagnostic access (<b>DUMP</b>) to read video timing, and permits a one-pixel overlay to request a refresh rate. Type <b>1</b> to confirm.",
+                     "Revérifie l’adresse. Le choix 1 installe Raccord, donne un accès étendu aux diagnostics Android (<b>DUMP</b>) pour lire la cadence et autorise une fenêtre d’un pixel à demander une fréquence. Tape <b>1</b> pour confirmer.")),
+              check("Wait for the instruction to open Raccord. “Success” alone only confirms installation.",
+                    "Attends le message qui demande d’ouvrir Raccord. « Success » confirme seulement l’installation."),
+              faq(t("The TV isn’t on the list", "Ma TV n’est pas dans la liste"),
+                  t("“Unauthorized” means the TV still needs your approval. For “offline”, wake it, reconnect and press R. If the address changed, cancel, restart and use the new connection port. Never select a different device to try it.",
+                    "« Unauthorized » signifie que la TV attend ton accord. Pour « offline », réveille-la, reconnecte-la puis tape R. Si l’adresse a changé, annule et relance avec le nouveau port de connexion. Ne choisis jamais un autre appareil pour essayer."))),
+        panel(("Start matching with the remote", "Passe à la télécommande"),
+              steps(("Switch off the debugging option you enabled. You can disconnect the computer. On the TV, press <b>Home → Apps → Raccord</b>. Reopen it if it closed during installation.",
+                     "Désactive l’option de débogage que tu as activée. Tu peux déconnecter l’ordinateur. Sur la TV, ouvre <b>Accueil → Applications → Raccord</b>. Relance l’appli si elle s’est fermée pendant l’installation."),
+                    ("Choose <b>Match frame rate</b>. To check your permissions, open <b>ADB setup and permissions</b>. If only Display over apps is missing, select <b>Allow display overlay</b> and turn on Raccord.",
+                     "Choisis <b>Adapter automatiquement</b>. Pour vérifier les autorisations, ouvre <b>Guide ADB et autorisations</b>. Si seule la superposition manque, choisis <b>Autoriser la superposition</b> puis active Raccord."),
+                    ("Play a film in the official app. Check the TV or receiver’s signal info during playback. A short black screen can occur at the change.",
+                     "Lance un film dans l’appli officielle. Pendant la lecture, consulte les informations du signal sur la TV ou l’ampli. Un écran noir très bref peut accompagner la bascule.")),
+              check("If the screen already matches, it stays as it is. Raccord needs usable timings and a compatible mode.",
+                    "Si l’écran est déjà à la bonne fréquence, il y reste. Raccord a besoin de mesures exploitables et d’un mode compatible."),
+              paragraph(link("#match","Check a real video")+" · "+link("#troubleshooting","Troubleshoot")+" · "+link("#privacy","Remove access"),
+                        link("#match","Vérifier sur une vidéo")+" · "+link("#troubleshooting","Dépannage")+" · "+link("#privacy","Retirer les autorisations")))
+    ]
+    install = ('<div id="walkthrough"><div class="steps-bar" hidden><div class="stage-links">' +
+               ''.join(f'<button value="{i}" aria-label="{i+1} · {t(*label)}">{i+1}<span>{t(*label)}</span></button>'
+                       for i, label in enumerate([("Computer","Ordinateur"),("Installer","Assistant"),("TV","TV"),
+                                                   ("Connect","Connexion"),("Confirm","Accord"),("Play","Lecture")])) +
+               '</div><button id="expand">' + t("All steps","Tout voir") + '</button></div>' +
+               ''.join(stages) + '<div class="stage-nav" hidden><button id="previous">' +
+               icon("left") + t("Previous", "Retour") + '</button><button id="advance">' +
+               t("Next step", "Continuer") + icon("right") + '</button></div></div>')
+    add("install", first, ("Installation", "Installation"),
+        ("Set up the official apps", "Configurer les applications officielles"),
+        ("Keep Netflix, Prime Video and Disney+ from Google Play. Have a computer with internet access, the remote and your TV ready. The installer can get Google’s connection tool for you.",
+         "Garde Netflix, Prime Video et Disney+ du Play Store. Prépare un ordinateur connecté à Internet, ta télécommande et ta TV. L’assistant peut télécharger l’outil de connexion de Google pour toi."),
+        install, h("Already on the TV?", "Raccord est déjà sur ta TV ?"),
+        paragraph("The same installer sets the permissions. Open <b>ADB setup and permissions</b> in Raccord to follow along. "+link("#copies","For copies only, skip the computer setup")+".",
+                  "Le même assistant donne les autorisations. Dans Raccord, ouvre <b>Guide ADB et autorisations</b> pour suivre les étapes. "+link("#copies","Pour les copies seules, passe directement au guide sans ADB")+"."),
+        '<details class="tour"><summary>'+t("See the four TV screens", "Voir les quatre écrans de la TV")+icon("right")+'</summary>'+
+        shot("setup", "Scan the QR code or open the guide on your computer.", "Scanne le QR code ou ouvre le guide sur ton ordinateur.")+
+        shot("setup-2", "Find the developer menu.", "Trouve le menu développeur.")+
+        shot("setup-3", "Match the connection to the number in the installer.", "Choisis le numéro correspondant au mode de connexion.")+
+        shot("setup-4", "Raccord checks each permission on the TV.", "Raccord vérifie chaque autorisation sur la TV.")+'</details>')
 
     add("match", daily, ("Match frame rate", "Adapter la fréquence"),
         ("Check a title, then let Raccord follow it", "Mesurer un programme puis activer le suivi"),
@@ -148,16 +299,59 @@ def guide(language):
         ("Prime Video and Disney+ can run as separate, locally signed copies. They request a refresh rate from their own window. Netflix uses the official app with the ADB setup.",
          "Prime Video et Disney+ peuvent avoir une copie signée localement. Chaque copie demande une fréquence depuis sa propre fenêtre. Netflix utilise l’original avec la configuration ADB."),
         shot("copies", "Raccord checks for the original Android TV versions before offering to build.", "Raccord vérifie la présence des versions Android TV officielles avant de proposer la création."),
-        steps(("Install the official player from Google Play on the TV. If needed, transfer "+link(DOWNLOAD+"raccord.apk", "raccord.apk")+" to the TV and install it. ADB is optional for this route.",
-               "Installe l’application officielle depuis Google Play sur la TV. Au besoin, transfère "+link(DOWNLOAD+"raccord.apk", "raccord.apk")+" sur la TV et installe-le. ADB est facultatif pour ce parcours."),
+        h("Install Raccord without ADB", "Installer Raccord sans ADB"),
+        steps(("On the TV, install the official player from Google Play. If Raccord is already installed, go to the next section.",
+               "Sur la TV, installe le lecteur officiel depuis Google Play. Si tu as déjà Raccord, passe au paragraphe suivant."),
+              ("Download "+link(DOWNLOAD+"raccord.apk", "raccord.apk")+" with a TV browser, or copy that file to a USB drive, plug it into the TV and open the drive with a file manager you trust.",
+               "Télécharge "+link(DOWNLOAD+"raccord.apk", "raccord.apk")+" avec un navigateur sur la TV. Tu peux aussi copier ce fichier sur une clé USB, la brancher à la TV et l’ouvrir avec un gestionnaire de fichiers de confiance."),
+              ("Select <b>raccord.apk</b>. If Android blocks the installation, open <b>Settings</b> from that message, allow the browser or file manager to install unknown apps, go back and choose <b>Install</b>. Turn that permission off again afterwards.",
+               "Ouvre <b>raccord.apk</b>. Si Android bloque l’installation, choisis <b>Paramètres</b> dans le message et autorise ce navigateur ou ce gestionnaire à installer des applications inconnues. Reviens en arrière, choisis <b>Installer</b> puis retire cette autorisation.")),
+        h("Create your first copy", "Créer ta première copie"),
+        steps(
               ("Open <b>Patched copies</b> and choose the player. Select <b>Create copy → Prepare</b>. Raccord verifies the publisher and builds on the TV.",
                "Ouvre <b>Copies patchées</b> et sélectionne le lecteur. Choisis <b>Créer la copie → Préparer</b>. Raccord vérifie l’éditeur et prépare la copie sur la TV."),
               ("Allow Raccord to install apps if requested. Return, select <b>Install copy</b> and confirm in Android. The copy has separate storage. Sign-in or playback may fail.",
                "Si nécessaire, autorise Raccord à installer des applications. Reviens, sélectionne <b>Installer la copie</b> et confirme dans Android. Le stockage est séparé. La connexion ou la lecture peuvent échouer."),
               ("Look for the white Raccord mark under the service logo. A neutral tile with the player's name replaces unsupported banners. The copy has its own frame rate switch.",
                "Repère la signature blanche Raccord sous le logo du service. Une tuile neutre au nom du lecteur remplace les bannières incompatibles. La copie a son propre interrupteur d’adaptation.")),
+        paragraph("For extra features, "+link("#patches","choose optional Morphe patches")+" before preparing the copy. You can also add them later.",
+                  "Pour ajouter des fonctions, "+link("#patches","choisis des patchs Morphe facultatifs")+" avant de préparer la copie. Tu peux aussi les ajouter plus tard."),
         note("Keep Raccord's data. Removing it also removes the keys needed for "+link("#updates","copy updates")+".",
              "Conserve les données de Raccord. Les effacer supprime aussi les clés nécessaires aux "+link("#updates","mises à jour des copies")+"."))
+    upstream = "https://github.com/semicoloncolonel/tv-stream-patches/releases/tag/v1.3.2"
+    add("patches", daily, ("Morphe patches", "Patchs Morphe"),
+        ("Add a feature to a copy", "Ajouter une fonction à une copie"),
+        ("A patch changes part of a player’s code. Try skipping the opening animation on Disney+, for example. Frame rate matching and the Prime offer filter already work without the extra module.",
+         "Un patch modifie une partie du code du lecteur. Tu peux par exemple passer l’animation de démarrage de Disney+. L’adaptation de la fréquence et le filtre Prime fonctionnent déjà sans le module supplémentaire."),
+        note("Only use authors you trust. Even listing the available options loads code in the module. A patch you install runs inside the player with access to its data and permissions. A signature identifies a key. It cannot tell you whether code is safe.",
+             "Choisis des auteurs de confiance. Afficher les options charge déjà du code dans le module. Une fois installé, un patch s’exécute dans le lecteur avec accès à ses données et à ses autorisations. Une signature identifie une clé sans garantir la sécurité du code."),
+        h("Install the module once", "Installer le module"),
+        steps(("Open <b>Patched copies</b>. Pick the official Prime Video or Disney+ player installed from Google Play. Open <b>Morphe patches</b>. For Netflix, use the "+link("#install","official app setup")+".",
+               "Ouvre <b>Copies patchées</b>. Choisis Prime Video ou Disney+ installé depuis Google Play. Ouvre <b>Patchs Morphe</b>. Pour Netflix, suis "+link("#install","le parcours de l’application officielle")+"."),
+              ("Choose <b>Install patch module</b> or <b>Update patch module</b>. Allow Raccord to install apps if asked. Confirm the download and installation on the TV.",
+               "Choisis <b>Installer le module</b> ou <b>Mettre à jour le module</b>. Si Android le demande, autorise Raccord à installer des applications. Confirme le téléchargement et l’installation sur la TV."),
+              ("Return to <b>Morphe patches</b>. Look for three source buttons. The module has no separate launcher tile. Its version and signature must match Raccord.",
+               "Reviens dans <b>Patchs Morphe</b>. Trois choix de source apparaissent. Le module n’a pas de tuile sur l’accueil. Sa version et sa signature doivent correspondre à celles de Raccord.")),
+        h("Pick one source", "Choisir une source"),
+        paragraph("<b>TV Stream Patches</b> fetches "+link(upstream,"version 1.3.2 from semicoloncolonel")+". On supported Disney+ versions you can skip the launch video or hide rating requests. Prime Video has an experimental quality setting. Forcing a format your device cannot decode can interrupt playback.",
+                  "<b>TV Stream Patches</b> récupère "+link(upstream,"la version 1.3.2 de semicoloncolonel")+". Sur les versions compatibles de Disney+, tu peux passer la vidéo de démarrage ou masquer la demande de note. Sur Prime Video, le réglage de qualité est expérimental. Forcer un format incompatible avec ton appareil peut interrompre la lecture."),
+        paragraph("<b>Add from GitHub</b> accepts a public project in the form <code>owner/repository</code>. Its latest stable release needs a single signed <code>.mpp</code> file with a GitHub checksum.",
+                  "<b>Ajouter depuis GitHub</b> accepte un projet public au format <code>auteur/dépôt</code>. La dernière version stable doit proposer un seul fichier <code>.mpp</code> signé avec une empreinte de téléchargement fournie par GitHub."),
+        paragraph("<b>Import a .mpp file</b> opens the Android file picker. Choose the signed bundle on the TV or a USB drive. If your TV lacks a file picker, try the GitHub option. The limit is 24 MiB per file and four sources per player.",
+                  "<b>Importer un fichier .mpp</b> ouvre le sélecteur de fichiers Android. Choisis le fichier signé sur la TV ou sur une clé USB. Si ta TV n’a pas de sélecteur, essaie GitHub. Tu peux enregistrer quatre sources par lecteur, jusqu’à 24 Mio par fichier."),
+        h("Check the author and install", "Vérifier l’auteur et installer"),
+        steps(("Compare the signing fingerprint with one obtained from the author. For the suggested version it is <code>4c2b a5d2 28d4 532f</code>. If in doubt, cancel. Otherwise choose <b>Trust and list</b>.",
+               "Compare l’empreinte de signature à celle communiquée par l’auteur. Pour la version proposée, elle vaut <code>4c2b a5d2 28d4 532f</code>. En cas de doute, annule. Sinon, choisis <b>Accepter et afficher</b>."),
+              ("Open a patch, read the description and dependencies, choose <b>Select patch</b> and then <b>Save selection</b>. Check the list on the right. Nothing is selected by default.",
+               "Ouvre un patch et lis sa description et ses dépendances. Choisis <b>Sélectionner le patch</b> puis <b>Enregistrer la sélection</b>. Vérifie la liste à droite. Rien n’est coché par défaut."),
+              ("Choose <b>Back to copies</b>, then create, update or rebuild the copy. Choose <b>Prepare → Install copy</b> and confirm in Android. Launch the tile with the small white Raccord mark.",
+               "Choisis <b>Retour aux copies</b>, puis crée, mets à jour ou recrée la copie. Choisis <b>Préparer → Installer la copie</b> et confirme dans Android. Ouvre la tuile avec la petite signature blanche Raccord.")),
+        faq(t("I can’t see a patch", "Mon patch n’apparaît pas"),
+            t("Only compatible code patches for this TV package and version are listed. Resource or manifest changes and patches requiring manual options are unsupported. An update from Google Play can change compatibility.",
+              "Seuls les patchs de code compatibles avec ce paquet TV et cette version apparaissent. Les modifications de ressources ou du manifeste et les options à régler manuellement ne sont pas prises en charge. Une mise à jour du Play Store peut changer la compatibilité.")),
+        faq(t("How do I remove or update a patch?", "Comment retirer ou mettre à jour un patch ?"),
+            t("Open <b>Saved sources</b> to change one selection or remove a source. To start over, choose <b>Clear selection</b>. Rebuild and install the copy each time. Removing the module alone leaves installed copies unchanged. To review a newer release, add the GitHub project again or import the new file yourself.",
+              "Dans <b>Sources enregistrées</b>, modifie un choix ou supprime une source. Pour tout retirer, utilise <b>Tout désélectionner</b>. Recrée et installe la copie dans les deux cas. Retirer le module seul laisse les copies installées intactes. Pour examiner une nouvelle version, ajoute à nouveau le dépôt GitHub ou importe le nouveau fichier.")))
     add("prime", daily, ("Prime Video", "Prime Video"),
         ("See fewer offers on Prime Video", "Limiter les offres sur Prime Video"),
         ("Use the Prime tab in the official app, or select a channel you subscribe to. In a managed copy, you can also hide recognized offer tiles.",
@@ -202,8 +396,8 @@ def guide(language):
             t("A receiver or TV may briefly lose the signal during a mode change. If it persists, stop matching and use Observe without switching until you have checked your display chain.",
               "Une TV ou un ampli peut brièvement perdre le signal pendant une bascule. Si le problème dure, arrête l’adaptation et utilise l’observation le temps de vérifier la chaîne d’affichage.")),
         faq(t("ADB says unauthorized or offline", "ADB indique unauthorized ou offline"),
-            t("Unlock the TV and check its authorization dialog. Use the connection port after pairing. Do not select a different device. Leave the serial field blank to cancel.",
-              "Déverrouille la TV et vérifie la demande d’autorisation. Utilise le port de connexion après l’association. Ne sélectionne pas un autre appareil. Laisse l’identifiant vide pour annuler.")),
+            t("Wake the TV and accept the connection you just started. After pairing, use the connection port. Press R and Enter to refresh the list or Enter on an empty line to cancel.",
+              "Réveille la TV et accepte la connexion que tu viens de lancer. Après l’association, utilise le port de connexion. Tape R puis Entrée pour actualiser la liste ou valide une ligne vide pour annuler.")),
         faq(t("A copy refuses to open", "La copie refuse de démarrer"),
             t("Check the original online first. Local copies have their own package name, data and signature. A service can refuse them. Use the original with ADB tracking if available.",
               "Teste d’abord l’original en ligne. Les copies ont leur propre paquet, leurs données et leur signature. Un service peut les refuser. Utilise alors le suivi ADB sur l’original si possible.")),
@@ -220,40 +414,61 @@ def guide(language):
         paragraph("DUMP grants broad diagnostic access. Raccord reads layer names and timings locally. The one-pixel overlay accepts no remote input. Select <b>Stop matching</b> or <b>Stop observing</b> to stop the service.",
                   "DUMP donne un accès étendu aux diagnostics. Raccord lit les noms de couches et les horodatages sur la TV. La superposition d’un pixel ne capte aucune touche. Choisis <b>Arrêter l’adaptation</b> ou <b>Arrêter l’observation</b> pour couper le service."),
         h("Revoke both ADB permissions", "Retirer les deux accès ADB"),
-        paragraph("Finish pending installs. Reconnect your TV, replace SERIAL with its exact authorized identifier and run the command in the extracted ZIP folder.",
-                  "Termine les installations en cours. Reconnecte la TV, remplace SERIAL par son identifiant autorisé complet et lance la commande dans le dossier décompressé."),
-        '<h3>macOS / Linux</h3>' + command("bash setup-tv.sh SERIAL --revoke") +
-        '<h3>Windows PowerShell</h3>' + command(r".\setup-tv.ps1 -Serial SERIAL -Mode revoke"),
+        paragraph("Finish any installs. Restart the "+link("#install","installer")+". Choose action <b>4</b> immediately after choosing your language. Reconnect the TV, check the device and confirm. Turn debugging off afterwards.",
+                  "Termine les installations. Relance "+link("#install","l’assistant")+". Choisis l’action <b>4</b> juste après le choix de la langue. Reconnecte la TV, vérifie l’appareil et confirme. Désactive ensuite le débogage."),
         h("Network and storage", "Réseau et stockage"),
-        paragraph("Only Raccord's updater contacts GitHub. Timing, settings and copy keys stay on your TV. Turn off automatic checks in Settings and updates. Players and their copies keep their own network access.",
-                  "Seul le module de mise à jour de Raccord contacte GitHub. Les mesures, préférences et clés restent sur la TV. Désactive la recherche automatique dans Réglages et mises à jour. Les lecteurs et leurs copies gardent leur accès réseau."),
+        paragraph("Raccord contacts GitHub for updates and when you ask for a module or patch download. Timing, settings and copy keys stay on your TV. You can disable automatic checks in Settings and updates. Players and their copies have their own network access.",
+                  "Raccord contacte GitHub pour les mises à jour et quand tu demandes le téléchargement du module ou d’un patch. Les mesures, préférences et clés restent sur la TV. Tu peux désactiver la recherche automatique dans Réglages et mises à jour. Les lecteurs et leurs copies gardent leur accès réseau."),
         note("To uninstall, remove unwanted copies first, then Raccord from Android settings. Removing Raccord or clearing its storage deletes the keys for updating local copies. Originals stay installed.",
              "Pour désinstaller, enlève d’abord les copies inutiles puis Raccord via Android. Supprimer Raccord ou effacer son stockage détruit les clés de mise à jour des copies. Les originaux restent installés."))
 
-    rate = t("fps", "i/s")
-    choices = "".join(f'<button value="{v}">{t(v, v.replace(".", ","))} {rate}</button>' for v in ("23.976", "24", "25", "30"))
+    modes = [
+        ("judder", "Judder", "Judder", "24 → 60 Hz"),
+        ("micro", "Micro-stutters", "Micro-saccades", t("23.976 → 24 Hz", "23,976 → 24 Hz")),
+        ("pacing", "Uneven frame pacing", "Cadence irrégulière", "25 → 60 Hz"),
+        ("control", "Already matched", "Déjà adapté", "30 → 60 Hz")
+    ]
+    selectors = ''.join(f'<button value="{key}"><strong>{t(en, fr)}</strong><span>{rate}</span></button>'
+                        for key, en, fr, rate in modes)
+    def track(key, en, fr):
+        return f'''<section class="track {key}">
+<div class="readout"><b>{t(en, fr)} <span data-hz></span></b><span data-reading></span></div>
+<div class="panorama"><canvas role="img" aria-label="{t(en,fr)}"></canvas></div>
+<div class="tape" aria-hidden="true"></div></section>'''
     demo = f'''<section id="timing">
-<div class="switches" data-rates aria-label="{t("Video rate","Cadence de la vidéo")}">{choices}</div>
-<div class="lanes">
-<div class="track"><div><b>60 Hz</b><span id="cycles"></span></div><div class="tape"></div></div>
-<div class="track"><div><b id="mode"></b><span id="equal"></span></div><div class="tape"></div></div>
+<div class="scenes" data-scene role="group" aria-label="{t("Example","Exemple")}">{selectors}</div>
+<div class="playback">
+<button id="run" aria-pressed="false">{icon("play")}<span>{t("Play","Lire")}</span></button>
+<button id="step">{t("Step","Un pas")}{icon("right")}</button>
+<div class="switches" data-speed><button value="slow">{t("Slow","Ralenti")} ×⅛</button>
+<button value="real">{t("Real time","Temps réel")}</button></div>
 </div>
+{track("fixed","Fixed","Fixe")}
+{track("matched","Matched","Adapté")}
+<div class="scrub"><input id="scrub" type="range" min="0" max="10000" value="0" step="1" aria-label="{t("Time in the example","Position dans l’exemple")}">
+<span id="clock"></span></div>
+<div class="replay"><span id="window"></span><button id="event">{t("Show the hitch","Voir l’accroc")}</button></div>
 <p id="explain" aria-live="polite"></p>
-<div class="playback"><button id="run">{icon("play")}<span>{t("Play slowly", "Lire au ralenti")}</span></button>
-<button id="step">{t("Next frame", "Image suivante")}{icon("right")}</button></div>
+<noscript>{t("Enable JavaScript for the moving comparison. The timings are explained below.", "Active JavaScript pour voir la comparaison animée. Les durées sont expliquées ci-dessous.")}</noscript>
 </section>'''
     add("demo", first, ("Timing demo", "Démonstration"),
-        ("Why the refresh rate matters", "Pourquoi adapter la fréquence ?"),
-        ("Each block is one video frame. Its width shows how long it stays on screen. Choose a rate, then step through six frames or play them slowly.",
-         "Un bloc représente une image. Sa largeur montre combien de temps elle reste affichée. Choisis une cadence, puis avance image par image ou lance le ralenti."),
+        ("See the difference in motion", "Voir la différence en mouvement"),
+        ("Watch the train windows cross the centre line. Both views show the same film at the same instant. Press Play, then pause or step to the next change in either view.",
+         "Regarde les fenêtres du train franchir le repère central. Les deux vues montrent le même film au même instant. Lance la lecture, puis avance d’un pas pour voir le prochain changement sur l’une ou l’autre ligne."),
         demo,
-        note("A timing illustration over six frames. It neither measures nor changes your screen. The exact starting phase may differ on a TV.",
-             "Illustration sur six images. Elle ne mesure et ne change rien sur ton écran. La première image peut tomber sur un autre cycle de rafraîchissement sur la TV."),
-        h("Why 23.976 is different", "Pourquoi 23,976 est différent"),
-        paragraph("23.976 is shorthand for 24,000 / 1,001 frames per second. At exactly 24 Hz, the difference accumulates to one frame in roughly 42 seconds. Raccord waits for stable timing before requesting a mode.",
-                  "23,976 désigne la cadence de 24 000 / 1 001 images par seconde. À 24 Hz pile, l’écart atteint une image en environ 42 secondes. Raccord attend une mesure stable avant de demander un mode."),
-        paragraph(link("#match","Check the signal on your TV")+" or "+link("#install","set up matching")+".",
-                  link("#match","Vérifie le signal sur la TV")+" ou "+link("#install","configure l’adaptation")+"."))
+        h("How to read the two strips", "Comment lire les deux bandes ?"),
+        paragraph("Each block is one source frame. Its width is the time the frame stays visible. The vertical line below each scene marks the same instant. A long block makes a moving object hang. A short one hurries it along.",
+                  "Chaque bloc représente une image de la vidéo. Sa largeur donne sa durée à l’écran. Le trait sur les deux bandes indique le même instant. Un bloc long retient le mouvement. Un bloc court l’accélère."),
+        paragraph("<b>Judder.</b> At 24 fps and 60 Hz, a pan takes a long step, then a short one. Three refreshes last 50 ms, two last 33.3 ms. At 24 Hz each frame lasts 41.7 ms.",
+                  "<b>Judder.</b> À 24 i/s sur un écran à 60 Hz, le panoramique avance par à-coups réguliers. Trois balayages durent 50 ms, deux en durent 33,3. À 24 Hz, chaque image dure 41,7 ms."),
+        paragraph("<b>Micro-stutters.</b> 23.976 fps is short for 24,000 / 1,001. At 24 Hz, a player keeping the source clock may hold a frame for 83.3 ms about every 41.7 seconds. Some players adjust playback speed instead.",
+                  "<b>Micro-saccades (micro-stutters).</b> 23,976 i/s désigne 24 000 / 1 001. À 24 Hz, un lecteur qui respecte cette horloge peut retenir une image pendant 83,3 ms environ toutes les 41,7 secondes. Certains lecteurs ajustent la vitesse de lecture."),
+        paragraph("<b>Uneven frame pacing.</b> Frame durations can vary in other patterns too. At 25 fps on 60 Hz, five frames share twelve refreshes. At 50 Hz each lasts exactly 40 ms. Judder is one visible result of uneven pacing.",
+                  "<b>Cadence irrégulière (uneven frame pacing).</b> Les durées peuvent aussi varier selon d’autres motifs. À 25 i/s sur 60 Hz, cinq images se partagent douze balayages. À 50 Hz, chacune dure 40 ms. Le judder est un effet visible de cette irrégularité."),
+        note("Simulation only. Your browser adds its own timing. This page cannot measure or change HDMI. Raccord requests a mode the TV already supports. Natural film motion, network stalls, missed decoding deadlines and camera shake remain.",
+             "Simulation. Le navigateur ajoute son propre rythme. Cette page ne mesure ni ne change le signal HDMI. Raccord demande une fréquence que la TV sait afficher. Le mouvement d’origine du film, les soucis de réseau, les retards de décodage et les secousses de caméra restent visibles."),
+        paragraph(link("#match","Check the signal on your TV")+" · "+link("#install","Set up matching")+" · "+link("https://developer.android.com/media/optimize/performance/frame-rate","Frame rate on Android"),
+                  link("#match","Vérifier sur ta TV")+" · "+link("#install","Configurer l’adaptation")+" · "+link("https://developer.android.com/media/optimize/performance/frame-rate","La cadence sur Android")))
     chapters.insert(2, chapters.pop())  # Keep the demo next to setup in both navigation lists.
     nav, pages = [], []
     for group in (first, daily, help_group):
@@ -287,6 +502,7 @@ def guide(language):
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <script>try{{const theme=localStorage.getItem('raccord-theme');if(['dark','light'].includes(theme))document.documentElement.dataset.theme=theme}}catch{{}}</script>
 <link rel="stylesheet" href="../guide.css">
+<script defer src="../motion.js"></script>
 <script defer src="../guide.js"></script>
 </head>
 <body>

@@ -42,16 +42,49 @@
   function select(buttons, value) {
     for (const b of buttons) b.setAttribute("aria-pressed", String(b.value === value));
   }
+  // Everything, including the example addresses, stays on this page.
   const platforms = all("[data-os] button");
-  function choosePlatform(value) {
-    if (!platforms.some(b => b.value === value)) value = "unix";
-    select(platforms, value);
-    for (const panel of all("[data-platform]")) panel.hidden = panel.dataset.platform !== value;
+  const routes = all("[data-channel] button");
+  const stages = all("[data-stage]");
+  const progress = all(".stage-links button");
+  const walk = $("#walkthrough");
+  let stage = 0;
+  let expanded = false;
+  function showOption(buttons, selector, property, key, initial) {
+    function choose(value) {
+      if (!buttons.some(b => b.value === value)) value = initial;
+      select(buttons, value);
+      for (const panel of all(selector)) panel.hidden = panel.dataset[property] !== value;
+    }
+    choose(read(key));
+    for (const b of buttons) b.onclick = () => { choose(b.value); save(key, b.value); };
   }
-  choosePlatform(read("os") || (/Win/.test(navigator.platform) ? "windows" : "unix"));
-  for (const button of platforms) {
-    button.onclick = () => { choosePlatform(button.value); save("os", button.value); };
+  showOption(platforms, "[data-platform]", "platform", "os",
+    /Mac/.test(navigator.platform) ? "mac" : /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent) ? "linux" : "windows");
+  showOption(routes, "[data-route]", "route", "connection", "network");
+  function displayStep(number, focus = true) {
+    stage = Math.max(0, Math.min(number, stages.length - 1));
+    stages.forEach((s, i) => s.hidden = !expanded && i !== stage);
+    progress.forEach((b, i) => {
+      if (i === stage) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+    });
+    $("#expand").textContent = expanded ? t("One step", "Par étape") : t("All steps", "Tout voir");
+    $("#expand").setAttribute("aria-pressed", String(expanded));
+    $(".stage-nav").hidden = expanded;
+    $("#previous").hidden = !stage;
+    $("#advance").hidden = stage === stages.length - 1;
+    if (focus) {
+      stages[stage].querySelector("h2").focus({preventScroll: true});
+      walk.scrollIntoView({block: "start"});
+    }
   }
+  $(".steps-bar").hidden = false;
+  progress.forEach((button, i) => button.onclick = () => { expanded = false; displayStep(i); });
+  $("#advance").onclick = () => displayStep(stage + 1);
+  $("#previous").onclick = () => displayStep(stage - 1);
+  $("#expand").onclick = () => { expanded = !expanded; displayStep(stage); };
+  displayStep(0, false);
   for (const button of all("[data-copy]")) {
     button.onclick = async () => {
       const code = button.parentNode.querySelector("code");
@@ -73,84 +106,7 @@
     };
   }
 
-  // Timing demo. Six source frames at two refresh rates, slowed for inspection.
-  const rateButtons = all("[data-rates] button");
-  const lanes = all(".tape");
-  const run = $("#run");
-  const step = $("#step");
-  const format = number => number.toLocaleString(root.lang, {maximumFractionDigits: 3});
-  let durations = [];
-  let frame = 0;
-  let playing = false;
-  let timer = 0;
-  const active = (lane, i) => Array.from(lane.children).forEach((cell, j) => cell.classList.toggle("active", j === i));
-  function pause() {
-    playing = false;
-    cancelAnimationFrame(timer);
-    run.querySelector("span").textContent = t("Play slowly", "Lire au ralenti");
-    run.setAttribute("aria-pressed", "false");
-    run.querySelector("path").setAttribute("d", "M6 3v18l15-9z");
-  }
-  function showRate(value) {
-    pause();
-    frame = 0;
-    select(rateButtons, value);
-    const fps = value === "23.976" ? 24000 / 1001 : Number(value);
-    const multiplier = {"23.976": 5, "24": 1, "25": 2, "30": 2}[value];
-    const mode = fps * multiplier;
-    const counts = Array.from({length: 6}, (_, i) =>
-      Math.round((i + 1) * 60 / fps) - Math.round(i * 60 / fps));
-    $("#cycles").textContent = counts.join(" · ") + t(" refreshes", " cycles");
-    $("#mode").textContent = format(mode) + " Hz";
-    $("#equal").textContent = format(1000 / fps) + t(" ms per frame", " ms par image");
-    $("#explain").textContent = value === "30"
-      ? t("At 30 fps each frame already lasts exactly two refreshes at 60 Hz. No switch is needed.",
-          "À 30 i/s, chaque image dure déjà deux cycles à 60 Hz. Aucune bascule n’est nécessaire.")
-      : t("At 60 Hz, each frame lasts either 33.3 or 50 ms. At " + format(mode) + " Hz every frame lasts " + format(1000 / fps) + " ms.",
-          "À 60 Hz, chaque image dure 33,3 ou 50 ms. À " + format(mode) + " Hz, toutes les images durent " + format(1000 / fps) + " ms.");
-    durations = [counts.map(n => n / 60), counts.map(() => 1 / fps)];
-    lanes.forEach((lane, i) => {
-      lane.replaceChildren();
-      durations[i].forEach((seconds, index) => {
-        const block = document.createElement("span");
-        block.textContent = index + 1;
-        block.style.flex = seconds * 1000 + " 1 0";
-        block.title = format(seconds * 1000) + " ms";
-        lane.append(block);
-      });
-      active(lane, 0);
-    });
-  }
-  run.onclick = () => {
-    if (playing) { pause(); return; }
-    run.querySelector("span").textContent = t("Pause", "Pause");
-    run.querySelector("path").setAttribute("d", "M7 4v16M17 4v16");
-    playing = true;
-    run.setAttribute("aria-pressed", "true");
-    const start = performance.now();
-    function draw(now) {
-      if (!playing) return;
-      const elapsed = Math.max(0, now - start) / 16000;
-      for (let lane = 0; lane < lanes.length; lane++) {
-        const row = durations[lane];
-        let time = elapsed % row.reduce((sum, d) => sum + d, 0);
-        let index = 0;
-        while (index < row.length - 1 && time >= row[index]) time -= row[index++];
-        active(lanes[lane], index);
-        if (lane === 1) frame = index;
-      }
-      timer = requestAnimationFrame(draw);
-    }
-    timer = requestAnimationFrame(draw);
-  };
-  step.onclick = () => {
-    pause();
-    frame = (frame + 1) % 6;
-    lanes.forEach(lane => active(lane, frame));
-  };
-  for (const b of rateButtons) b.onclick = () => showRate(b.value);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-  showRate("24");
+  const demo = createRaccordDemo({$, all, t, select, language: root.lang});
 
   const menu = $("#menu");
   const chapters = $("#chapters");
@@ -199,8 +155,9 @@
   locale.onclick = () => save("language", locale.lang);
   function route() {
     const id = location.hash.slice(1);
-    const page = pages.find(a => a.id === id) || pages[0];
-    pause();
+    const scene = /^demo-(judder|micro|pacing|control)$/.exec(id);
+    const page = pages.find(a => a.id === (scene ? "demo" : id)) || pages[0];
+    demo.pause();
     reset();
     for (const item of pages) item.hidden = item !== page;
     for (const link of [...links, ...all("#modes a")]) {
@@ -208,7 +165,8 @@
       if (link.hash === "#" + selected) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
-    locale.hash = "#" + page.id;
+    locale.hash = "#" + (scene ? id : page.id);
+    if (page.id === "demo") demo.show(scene?.[1] || "judder");
     document.title = page.dataset.title + " · Raccord";
     page.focus({preventScroll: true});
     window.scrollTo(0, 0);
