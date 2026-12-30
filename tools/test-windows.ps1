@@ -34,8 +34,16 @@ public static class AdbRecorder {
 function Test-RaccordStep {
     param([string] $Runtime, [string] $Mode, [bool] $ShouldWork, [string] $Require, [string] $Forbid)
     [IO.File]::WriteAllText($Record, '')
-    & $Runtime -NoLogo -NoProfile -NonInteractive -File $Script -Serial emulator-5566 -Mode $Mode *> $null
-    if (($LASTEXITCODE -eq 0) -ne $ShouldWork) { throw "$Runtime $Mode returned $LASTEXITCODE" }
+    # In 5.1 a redirected stderr becomes a terminating NativeCommandError for expected failures.
+    # Let the child own stderr, then assert the process exit status and the recorded calls.
+    $Arguments = '-NoLogo -NoProfile -NonInteractive -File "' + $Script + '" -Serial emulator-5566 -Mode ' + $Mode
+    $Diagnostics = Join-Path $Work 'stderr.txt'
+    $Child = Start-Process -FilePath $Runtime -ArgumentList $Arguments -PassThru -NoNewWindow -Wait `
+        -RedirectStandardOutput (Join-Path $Work 'stdout.txt') -RedirectStandardError $Diagnostics
+    if (($Child.ExitCode -eq 0) -ne $ShouldWork) {
+        Get-Content -LiteralPath $Diagnostics
+        throw "$Runtime $Mode returned $($Child.ExitCode)"
+    }
     $Commands = [IO.File]::ReadAllText($Record)
     if ($Require -and $Commands -notmatch $Require) { throw "$Runtime $Mode missing command" }
     if ($Forbid -and $Commands -match $Forbid) { throw "$Runtime $Mode unexpected command" }

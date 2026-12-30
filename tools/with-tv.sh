@@ -25,7 +25,15 @@ finish() {
 }
 trap finish EXIT
 if [[ ! -s "$sdk/system-images/android-30/android-tv/x86/system.img" ]]; then
-    sdkmanager --sdk_root="$sdk" --install "$image"
+    if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+        # The hosted SDK does not pre-install this TV system image or its matching license.
+        # Only the single SDK component used in the test lab is requested.
+        sdkmanager --sdk_root="$sdk" --install "$image" <<<y
+    else
+        sdkmanager --sdk_root="$sdk" --install "$image"
+    fi
+    [[ -s "$sdk/system-images/android-30/android-tv/x86/system.img" ]] ||
+        { echo "Android TV system image missing" >&2; exit 1; }
 fi
 adb -P "$TEST_ADB_PORT" start-server
 if device get-state >/dev/null 2>&1; then echo "Reserved emulator already in use" >&2; exit 2; fi
