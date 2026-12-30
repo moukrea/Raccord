@@ -19,7 +19,8 @@ SECTIONS = ("Ruptures de compatibilité", "Nouveautés", "Corrections", "Perform
 SHIPPED = ("companion/src", "extensions", "patches", "shared", "gradle", "gradle.properties",
            "gradlew", "build.gradle.kts", "settings.gradle.kts", "scripts", "morphe-signing.pub",
            "LICENSE", "NOTICE", "Demarrer.html", "GUIDE.md", "docs/*.png",
-           ":(exclude)companion/src/profiles", ":(exclude)scripts/test-*")
+           ":(exclude)companion/src/profiles", ":(exclude)scripts/test-*",
+           ":(exclude)scripts/test.sh", ":(exclude)scripts/fixture.sh", ":(exclude)scripts/copy-fixtures.sh")
 
 
 def git(*args):

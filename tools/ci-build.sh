@@ -21,6 +21,7 @@ trap 'cp .work/check/original.pub morphe-signing.pub' EXIT
 cp .work/check/trial.pub morphe-signing.pub
 scripts/fixture.sh
 scripts/copy-fixtures.sh
+scripts/companion.sh copy-lab
 scripts/test-copy-builder.sh
 scripts/test-morphe.sh
 scripts/test-guards.sh
@@ -32,4 +33,6 @@ for id in com.amazon.amazonvideo.livingroom com.disney.disneyplus com.netflix.ni
     cp ".work/copy-test/$id-700.apk" out/lab/
     if [[ $id != com.netflix.ninja ]]; then cp ".work/patched/$id.apk" out/lab/; fi
 done
+cp .work/copy-test/lab.apk out/lab/manager-lab.apk
+cp .work/copy-test/com.amazon.amazonvideo.livingroom-701.apk out/lab/
 cp dist/raccord.zip out/lab/

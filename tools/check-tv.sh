@@ -7,9 +7,11 @@ device() { adb -P "$TEST_ADB_PORT" -s "$TEST_AVD_SERIAL" "$@"; }
 [[ $(device shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]] || exit 2
 [[ $(device emu avd name | head -n1 | tr -d '\r') == cadencetv ]] || exit 2
 mkdir -p .work/patched
-unzip -q out/lab/raccord.zip -d dist
-(cd dist && sha256sum --quiet -c SHA256SUMS)
-chmod +x dist/setup-tv.sh
+pack=$(mktemp -d "$PWD/.work/test-pack.XXXXXXXX")
+trap 'rm -rf -- "$pack"' EXIT
+unzip -q out/lab/raccord.zip -d "$pack"
+(cd "$pack" && sha256sum --quiet -c SHA256SUMS)
+chmod +x "$pack/setup-tv.sh"
 cp out/lab/com.amazon.amazonvideo.livingroom.apk out/lab/com.disney.disneyplus.apk .work/patched/
 scripts/test-window.sh
 scripts/test-catalogue.sh
@@ -17,7 +19,7 @@ for id in com.amazon.amazonvideo.livingroom com.disney.disneyplus com.netflix.ni
     [[ -z $(device shell pm path "$id" || true) ]] || exit 2
     device install "out/lab/$id-700.apk"
 done
-export TEST_SETUP="$PWD/dist/setup-tv.sh"
+export TEST_SETUP="$pack/setup-tv.sh"
 scripts/test-companion.sh
 scripts/test-automatic.sh
 for id in com.amazon.amazonvideo.livingroom com.disney.disneyplus; do

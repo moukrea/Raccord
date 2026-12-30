@@ -61,7 +61,7 @@ jobs:
 
   mac:
     name: Assistant macOS
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -134,8 +134,12 @@ jobs:
           retention-days: 7
 
   tv:
-    name: Android TV 11 · installation et lecture
+    name: Android TV 11 · ${{ matrix.suite }}
     needs: candidate
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [lecture, copies]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -152,17 +156,22 @@ jobs:
           path: out/lab
       - name: Installer et essayer les lecteurs de laboratoire sur une TV jetable
         env:
+          SUITE: ${{ matrix.suite }}
           VERSION: ${{ inputs.version }}
           CODE: ${{ inputs.code }}
           BUNDLE: ${{ inputs.bundle }}
         run: |
           if [[ -n "$VERSION" ]]; then python3 tools/release.py stamp "$VERSION" "$CODE" "$BUNDLE"; fi
           tools/android-sdk.sh tv
-          tools/with-tv.sh tools/check-tv.sh
+          if [[ $SUITE == copies ]]; then
+            tools/with-tv.sh python3 -u tools/check-copies.py
+          else
+            tools/with-tv.sh tools/check-tv.sh
+          fi
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: diagnostic-tv
+          name: diagnostic-tv-${{ matrix.suite }}
           include-hidden-files: true
           path: |
             .work/runs/*.log
@@ -170,6 +179,8 @@ jobs:
             .work/catalogue/*.log
             .work/catalogue/*.png
             .work/window/*.log
+            .work/copies/*.png
+            .work/copy-test/runs/*.log
             .work/copy-test/automatic/*.log
             .work/copy-test/automatic/*.png
           retention-days: 3

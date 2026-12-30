@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Exercise the TV copy builder, update alert and package installer using test fixtures only."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+MANAGER = "dev.cadence.companion"
+ORIGINAL = "com.amazon.amazonvideo.livingroom"
+COPY = "dev.cadence.alt.prime"
+SECOND = "com.disney.disneyplus"
+OUT = Path(".work/copies")
+FIXTURES = Path("out/lab")
+INSTALLERS = {"com.google.android.packageinstaller", "com.android.packageinstaller"}
+
+
+def adb(*args, check=True):
+    return subprocess.run(["adb", "-P", "5049", "-s", "emulator-5576", *args],
+                          check=check, stdout=subprocess.PIPE, timeout=120).stdout
+
+
+def shell(*args, **kwargs):
+    return adb("shell", *args, **kwargs).decode(errors="replace").strip()
+
+
+def screen(name):
+    (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def wait_for(predicate, description, timeout=80):
+    until = time.monotonic() + timeout
+    while time.monotonic() < until:
+        result = predicate()
+        if result:
+            return result
+        time.sleep(1)
+    raise RuntimeError(f"Timeout waiting for {description}")
+
+
+def control(pattern, *, click=True, installer=False):
+    # This file exists only in the temporary QEMU image. No dump from a real Android session.
+    def match():
+        raw = shell("uiautomator dump /sdcard/raccord-test.xml >/dev/null && cat /sdcard/raccord-test.xml",
+                    check=False)
+        if "<hierarchy" not in raw or "</hierarchy>" not in raw:
+            return None
+        raw = raw[raw.index("<hierarchy"):raw.rindex("</hierarchy>") + len("</hierarchy>")]
+        nodes = [node.attrib for node in ET.fromstring(raw).iter("node")]
+        if installer and not any(node["text"] == "Cadence · Test local" for node in nodes):
+            return None
+        for node in nodes:
+            if node["enabled"] != "true" or not re.fullmatch(pattern, node["text"], re.I):
+                continue
+            if node["package"] not in (INSTALLERS if installer else {MANAGER}):
+                raise RuntimeError("Unexpected foreground application")
+            return node
+        return None
+
+    node = wait_for(match, pattern)
+    print("TV ·", node["text"], flush=True)
+    if click:
+        left, top, right, bottom = map(int, re.findall(r"[0-9]+", node["bounds"]))
+        shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+        time.sleep(1)
+
+
+def open_copies():
+    shell("am", "start", "-W", "-S", "-n", MANAGER + "/.Dashboard")
+    control("Copies patchées.*")
+
+
+def install_copy(code):
+    control("Créer la copie" if code == 700 else "Mettre à jour la copie")
+    control("Préparer")
+    control("Installer la copie")
+    control("Install|Installer|Update|Mettre à jour", installer=True)
+
+    def metadata():
+        info = shell("dumpsys", "package", COPY)
+        if f"versionCode={code} " not in info:
+            return None
+        return re.search(r"firstInstallTime=(.+)", info)[1]
+
+    return wait_for(metadata, f"installation {code}")
+
+
+def alert():
+    active = shell("dumpsys", "notification").split("Ranking Config:", 1)[0]
+    return re.search(r"NotificationRecord\(.*pkg=dev[.]cadence[.]companion .*id=7300\b", active)
+
+
+def main():
+    if (os.getenv("TEST_ADB_PORT") != "5049" or os.getenv("TEST_AVD_SERIAL") != "emulator-5576"
+            or shell("getprop", "ro.kernel.qemu") != "1"
+            or adb("emu", "avd", "name").splitlines()[0] != b"cadencetv"
+            or shell("getprop", "ro.build.version.sdk") != "30"):
+        raise SystemExit("A disposable Android TV 11 AVD is required")
+    if any(shell("pm", "path", app, check=False) for app in (MANAGER, ORIGINAL, COPY, SECOND)):
+        raise SystemExit("Refusing to replace an installed package")
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name in ("manager-lab.apk", ORIGINAL + "-700.apk", SECOND + "-700.apk"):
+        if b"Success" not in adb("install", FIXTURES / name):
+            raise RuntimeError(f"Unable to install {name}")
+    if not re.search(r"versionName=[0-9.]+-lab\s", shell("dumpsys", "package", MANAGER)):
+        raise SystemExit("Test edition required")
+    shell("appops", "set", MANAGER, "REQUEST_INSTALL_PACKAGES", "allow")
+    try:
+        open_copies()
+        control("Activer les alertes")
+        first = install_copy(700)
+        open_copies()
+        control("Recréer la copie", click=False)
+        screen("copies")
+        if alert():
+            raise RuntimeError("Unexpected update alert for an up-to-date copy")
+        adb("install", "-r", FIXTURES / (ORIGINAL + "-701.apk"))
+        wait_for(alert, "update notification")
+        control("Mettre à jour la copie", click=False)
+        screen("mise-a-jour")
+        if first != install_copy(701):
+            raise RuntimeError("The Android install date changed")
+        wait_for(lambda: not alert(), "notification dismissal")
+        print("PASS · copie créée sur la TV, alerte, mise à jour 700 → 701 et retrait de l’alerte")
+    except Exception:
+        screen("error")
+        raise
+    finally:
+        shell("appops", "set", MANAGER, "REQUEST_INSTALL_PACKAGES", "deny")
+    # Exercise the installed update with the settings provider and the original still present.
+    subprocess.run(["scripts/test-emulator.sh", "--copy", COPY], check=True, timeout=600)
+
+
+if __name__ == "__main__":
+    main()

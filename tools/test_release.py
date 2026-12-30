@@ -52,6 +52,9 @@ class History(unittest.TestCase):
     def test_exclude_ci_and_keep_notes(self):
         self.commit("docs: guide de contribution", "CONTRIBUTING.md")
         self.commit("test: essai", "scripts/test-emulator.sh")
+        self.commit("test: vérifications locales", "scripts/test.sh")
+        self.commit("test: lecteur de démonstration", "scripts/fixture.sh")
+        self.commit("test: gestionnaire de démonstration", "scripts/copy-fixtures.sh")
         self.commit("ci: actions", ".github/workflows/ci.yml")
         self.assertFalse(release.plan().publish)
         self.assertTrue(release.plan(force=True).publish)
