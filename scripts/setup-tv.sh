@@ -4,14 +4,14 @@ set -euo pipefail
 
 usage() {
     cat <<'HELP'
-Utilisation
-  bash setup-tv.sh --guide             Guide pas à pas pour le mode automatique.
-  bash setup-tv.sh SERIAL --install    Installe uniquement Raccord, sans accorder d’accès.
-  bash setup-tv.sh SERIAL --observe    Installe Raccord et accorde DUMP.
-  bash setup-tv.sh SERIAL --auto       Installe Raccord et accorde DUMP et la superposition.
-  bash setup-tv.sh SERIAL --revoke     Arrête le suivi et retire les deux accès ADB.
-Remplacer SERIAL par l’identifiant ADB complet de la TV déjà autorisée.
-Le script ne modifie que dev.cadence.companion. Les copies se préparent dans l’application.
+Usage
+  bash setup-tv.sh --guide             Guided setup for automatic matching.
+  bash setup-tv.sh SERIAL --install    Install Raccord only.
+  bash setup-tv.sh SERIAL --observe    Install Raccord and grant DUMP.
+  bash setup-tv.sh SERIAL --auto       Install Raccord and allow DUMP and display over apps.
+  bash setup-tv.sh SERIAL --revoke     Stop tracking and revoke both ADB grants.
+Use the exact ADB serial of a TV you have already authorized.
+Only dev.cadence.companion is changed. Prepare copies in the TV app.
 HELP
 }
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then usage; exit 0; fi
@@ -19,30 +19,30 @@ here=$(cd "$(dirname "$0")" && pwd)
 if [[ -x $here/platform-tools/adb ]]; then export PATH="$here/platform-tools:$PATH"; fi
 if [[ ${1:-} == --guide && $# == 1 ]]; then
     command -v adb >/dev/null || {
-        echo "Télécharge Android SDK Platform-Tools sur https://developer.android.com/tools/releases/platform-tools"
-        echo "Place le dossier platform-tools près de ce script, puis relance le guide."
+        echo "Get Android SDK Platform-Tools from https://developer.android.com/tools/releases/platform-tools"
+        echo "Place the platform-tools folder next to this script and run the guide again."
         exit 1
     }
-    echo "1/4  Sur ta TV, ouvre Paramètres, Système, À propos. Appuie 7 fois sur Build."
-    echo "     Dans Options pour les développeurs, active le débogage USB ou réseau sur un réseau de confiance."
-    echo "2/4  Branche le câble de données ou indique l’adresse exacte montrée par ta TV."
-    read -r -p "Adresse IP:port d’association, ou Entrée si aucun code n’est proposé > " pair
+    echo "1/4  On the TV, open Settings > System > About. Press Build seven times."
+    echo "     Under Developer options, enable USB or wireless debugging on a trusted network."
+    echo "2/4  Connect a USB data cable or use the exact addresses displayed by your TV."
+    read -r -p "Pairing IP:port, or press Enter if no code is shown > " pair
     if [[ -n $pair ]]; then
-        [[ $pair =~ ^[a-zA-Z0-9._-]+:[0-9]{1,5}$ && $pair != -* ]] || { echo "Adresse invalide."; exit 2; }
+        [[ $pair =~ ^[a-zA-Z0-9._-]+:[0-9]{1,5}$ && $pair != -* ]] || { echo "Invalid address."; exit 2; }
         adb -P "${ANDROID_ADB_SERVER_PORT:-5037}" pair "$pair"
     fi
-    read -r -p "Adresse IP:port de connexion, ou Entrée pour USB ou TV déjà connectée > " address
+    read -r -p "Connection IP:port, or press Enter for USB or an existing connection > " address
     if [[ -n $address ]]; then
-        [[ $address =~ ^[a-zA-Z0-9._-]+:[0-9]{1,5}$ && $address != -* ]] || { echo "Adresse invalide."; exit 2; }
+        [[ $address =~ ^[a-zA-Z0-9._-]+:[0-9]{1,5}$ && $address != -* ]] || { echo "Invalid address."; exit 2; }
         adb -P "${ANDROID_ADB_SERVER_PORT:-5037}" connect "$address"
     fi
-    echo "3/4  Accepte uniquement la demande de ton ordinateur sur la TV."
+    echo "3/4  On your TV, approve only the prompt from this computer."
     adb -P "${ANDROID_ADB_SERVER_PORT:-5037}" devices
-    echo "     Le mode automatique installe Raccord puis accorde DUMP (diagnostics étendus)"
-    echo "     et SYSTEM_ALERT_WINDOW (superposition de 1 pixel). Aucun autre APK ne sera installé."
-    read -r -p "Saisis l’identifiant complet de la TV marquée device, ou Entrée pour annuler > " chosen
-    [[ -n $chosen ]] || { echo "Installation annulée."; exit 0; }
-    echo "4/4  Vérification de la TV et installation de Raccord"
+    echo "     Automatic matching installs Raccord and grants DUMP (broad diagnostic access)"
+    echo "     and SYSTEM_ALERT_WINDOW (a one-pixel overlay). No other apps are installed."
+    read -r -p "Type the full serial of the TV marked device, or press Enter to cancel > " chosen
+    [[ -n $chosen ]] || { echo "Setup cancelled."; exit 0; }
+    echo "4/4  Checking the TV and installing Raccord"
     set -- "$chosen" --auto
 fi
 if [[ $# != 2 || -z $1 || $1 == -* || $1 == SERIAL ]]; then usage >&2; exit 2; fi
@@ -59,46 +59,46 @@ if [[ ! -f $apk && -f $here/../companion/build/$file ]]; then
     apk="$here/../companion/build/$file"
 fi
 if [[ $action != --revoke ]]; then
-    [[ -s "$apk" ]] || { echo "$file introuvable." >&2; exit 1; }
+    [[ -s "$apk" ]] || { echo "$file is missing." >&2; exit 1; }
     if [[ -f $here/SHA256SUMS ]]; then
         expected=$(awk -v file="$file" '$2==file{print $1}' "$here/SHA256SUMS")
-        [[ ${#expected} == 64 ]] || { echo "Empreinte de l’APK absente." >&2; exit 1; }
+        [[ ${#expected} == 64 ]] || { echo "Missing APK checksum." >&2; exit 1; }
         if command -v sha256sum >/dev/null; then actual=$(sha256sum "$apk")
         else actual=$(shasum -a 256 "$apk"); fi
-        [[ ${actual%% *} == "$expected" ]] || { echo "Empreinte de l’APK incorrecte." >&2; exit 1; }
+        [[ ${actual%% *} == "$expected" ]] || { echo "APK checksum mismatch." >&2; exit 1; }
     fi
 fi
-command -v adb >/dev/null || { echo "Installer Android SDK Platform-Tools et ajouter adb au PATH." >&2; exit 1; }
+command -v adb >/dev/null || { echo "Install Android SDK Platform-Tools and put adb on your PATH." >&2; exit 1; }
 tv_device() { adb -P "${ANDROID_ADB_SERVER_PORT:-5037}" -s "$serial" "$@"; }
-[[ $(tv_device get-state | tr -d '\r') == device ]] || { echo "TV absente ou non autorisée." >&2; exit 1; }
-[[ $(tv_device get-serialno | tr -d '\r') == "$serial" ]] || { echo "Identifiant ADB inexact." >&2; exit 1; }
+[[ $(tv_device get-state | tr -d '\r') == device ]] || { echo "TV missing or unauthorized." >&2; exit 1; }
+[[ $(tv_device get-serialno | tr -d '\r') == "$serial" ]] || { echo "Unexpected ADB serial." >&2; exit 1; }
 user=$(tv_device shell am get-current-user | tr -d '\r')
-[[ $user =~ ^[0-9]+$ ]] || { echo "Profil Android inconnu." >&2; exit 1; }
+[[ $user =~ ^[0-9]+$ ]] || { echo "Unknown Android user." >&2; exit 1; }
 if [[ $action == --revoke ]]; then
     # The profiles edition has no DUMP declaration. Android can reject a pm revoke in
     # that case, even if an old app-op remains from an earlier measurement install.
     report=$(tv_device shell dumpsys package "$pkg" | tr -d '\r')
     if ! grep -Fq "Package [$pkg]" <<< "$report"; then
-        echo "Raccord introuvable. Aucun accès modifié." >&2
+        echo "Raccord was not found. No permissions changed." >&2
         exit 1
     fi
     if ! grep -Eq '^[[:space:]]*android\.permission\.DUMP(:|[[:space:]]|$)' <<< "$report"; then
         tv_device shell appops set --user "$user" "$pkg" SYSTEM_ALERT_WINDOW deny
-        echo "L’édition installée ne demande pas DUMP. Superposition classique retirée."
-        echo "Pour arrêter les profils, utilise Désactiver les profils dans l’ancienne édition."
+        echo "Removed the overlay grant. The installed edition does not request DUMP."
+        echo "To stop fixed profiles, turn them off in the legacy app."
         exit 0
     fi
     tv_device shell am force-stop --user "$user" "$pkg"
     tv_device shell appops set --user "$user" "$pkg" SYSTEM_ALERT_WINDOW deny
     tv_device shell pm revoke --user "$user" "$pkg" android.permission.DUMP
-    echo "Suivi de Raccord arrêté et accès ADB retirés."
+    echo "Stopped Raccord and revoked both ADB grants."
     exit 0
 fi
 sdk=$(tv_device shell getprop ro.build.version.sdk | tr -d '\r')
-[[ $sdk =~ ^[0-9]+$ && $sdk -ge 26 ]] || { echo "Android 8 ou plus récent requis." >&2; exit 1; }
+[[ $sdk =~ ^[0-9]+$ && $sdk -ge 26 ]] || { echo "Android 8 or later is required." >&2; exit 1; }
 features=$(tv_device shell pm list features | tr -d '\r')
 grep -Eq '^feature:android\.(software\.leanback|hardware\.type\.television)$' <<< "$features" ||
-    { echo "Appareil non identifié comme Android TV." >&2; exit 1; }
+    { echo "This device does not advertise Android TV support." >&2; exit 1; }
 result=$(tv_device install --user "$user" -r "$apk")
 printf '%s\n' "$result"
 grep -q 'Success' <<< "$result" || exit 1
@@ -109,10 +109,10 @@ if [[ $action == --auto ]]; then
     tv_device shell appops set --user "$user" "$pkg" SYSTEM_ALERT_WINDOW allow
 fi
 if [[ $action == --auto ]]; then
-    echo "Ouvre Raccord sur la TV et sélectionne Adapter automatiquement."
-    echo "Pour conserver l’adaptation après redémarrage, active Relancer au démarrage."
+    echo "Open Raccord on the TV and choose Match frame rate."
+    echo "To keep matching after a restart, turn on Start at boot."
 else
-    echo "Ouvre Raccord depuis le lanceur de la TV."
+    echo "Open Raccord on the TV."
 fi
-echo "Tu peux couper le débogage USB ou réseau. Les accès restent accordés."
-echo "Pour les retirer, reconnecte la TV et exécute bash setup-tv.sh $serial --revoke"
+echo "You can turn off USB or wireless debugging. The permissions stay in place."
+echo "To revoke access, reconnect your TV and run bash setup-tv.sh $serial --revoke"

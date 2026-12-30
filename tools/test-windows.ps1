@@ -67,6 +67,8 @@ try {
         Test-RaccordStep $Runtime 'auto' $false 'install --user 10' 'pm grant|appops'
         [IO.File]::WriteAllText($Apk, 'changed')
         Test-RaccordStep $Runtime 'auto' $false '' '.'
+        & $Runtime -NoLogo -NoProfile -NonInteractive -File .\tools\test-bootstrap.ps1 -Work $Work -Bootstrap (Resolve-Path .\scripts\install.ps1).Path
+        if ($LASTEXITCODE -ne 0) { throw "Bootstrap test failed in $Runtime" }
         Write-Host "PASS $Runtime install, observe, auto, revoke, failure, checksum"
     }
 } finally {
