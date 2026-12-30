@@ -115,8 +115,16 @@ jobs:
           if-no-files-found: error
 
   upgrade:
-    name: Installer la version signée sur Android TV
+    name: Mettre à jour la version signée sur Android TV ${{ matrix.android }}
     needs: [plan, sign]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {android: 11, api: 30}
+          - {android: 14, api: 34}
+    env:
+      TV_API: ${{ matrix.api }}
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -136,7 +144,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS: ${{ needs.plan.outputs.previous }}
-        run: gh release download "$PREVIOUS" --pattern raccord.apk --dir previous
+        run: gh release download "$PREVIOUS" --repo "$GITHUB_REPOSITORY" --pattern raccord.apk --dir previous
       - name: Comparer les signatures et démarrer les deux APK
         run: |
           (cd release && sha256sum --check SHA256SUMS)

@@ -96,8 +96,8 @@ class History(unittest.TestCase):
         inputs = {
             "companion/src/main/AndroidManifest.xml": 'android:versionCode="5" android:versionName="0.5.0"',
             "gradle.properties": "version = 1.2.0\n",
-            "GUIDE.md": "# Bien démarrer avec Raccord 0.5.0",
-            "Demarrer.html": "Raccord 0.5.0 · Guide local",
+            "GUIDE.md": "# Bien démarrer avec Raccord",
+            "Demarrer.html": "Raccord · Guide local",
         }
         for file, text in inputs.items():
             path = Path(file)

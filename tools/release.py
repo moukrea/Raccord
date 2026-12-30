@@ -123,8 +123,8 @@ def stamp(app, code, bundle):
             (r'android:versionCode="[0-9]+"', f'android:versionCode="{code}"'),
             (r'android:versionName="[0-9.]+"', f'android:versionName="{app}"'))
     replace("gradle.properties", (r"^version\s*=\s*[0-9.]+$", f"version = {bundle}"))
-    replace("GUIDE.md", (r"^# Bien démarrer avec Raccord [0-9.]+$", f"# Bien démarrer avec Raccord {app}"))
-    replace("Demarrer.html", (r"Raccord [0-9.]+ · Guide local", f"Raccord {app} · Guide local"))
+    replace("GUIDE.md", (r"^# Bien démarrer avec Raccord(?: [0-9.]+)?$", f"# Bien démarrer avec Raccord {app}"))
+    replace("Demarrer.html", (r"Raccord(?: [0-9.]+)? · Guide local", f"Raccord {app} · Guide local"))
 
 
 def main():

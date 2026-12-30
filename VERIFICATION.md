@@ -1,5 +1,11 @@
 # Vérifications de Raccord
 
+## Android TV 14
+
+La [suite de lecture sur Android TV 14](https://github.com/moukrea/Raccord/actions/runs/52739395856/job/163230186394) a reconnu 23,976, 24 et 25 i/s sur les trois lecteurs de laboratoire sans patch. Les sept lectures après traitement par Morphe, les demandes de mode simulées et le filtre sur le menu de test ont réussi. L’APK public 0.5.0 a également été installé localement sur la version 0.4.0 dans une TV virtuelle Android 14, en conservant la date de première installation.
+
+Sur cette image, SurfaceFlinger peut lister un conteneur et une couche de rendu BLAST pour la même surface vidéo. Le [code de SurfaceView dans Android 14](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-14.0.0_r1/core/java/android/view/SurfaceView.java#L1204-L1222) montre la création de ces deux couches. Les tests de Raccord vérifient que le menu Prime seul reste identifiable et que le lecteur est conservé quand il apparaît à côté du menu. Les noms ambigus restent séparés.
+
 ## Première version publique 0.5.0
 
 - Sur une image Android TV 11 x86 jetable, l’APK 0.4.0 a été installé et ouvert, puis mis à jour vers Raccord 0.5.0. Le code Android est passé de 4 à 5. L’empreinte du certificat et la date de première installation sont restées identiques. L’activité principale et la première page du guide ADB ont démarré.

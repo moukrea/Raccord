@@ -22,7 +22,9 @@ device() { adb -P "$TEST_ADB_PORT" -s "$TEST_AVD_SERIAL" "$@"; }
 finish() {
     local rc=$?
     if [[ -n ${emulator_pid:-} ]]; then
-        if (( rc != 0 )); then tail -60 "$work/emu.log" >&2; fi
+        if (( rc != 0 )); then
+            tail -60 "$work/emu.log" | sed '/androidboot[.]\(qemu[.]adb[.]pubkey\|serialno\)=/d' >&2 || true
+        fi
         kill "$emulator_pid" 2>/dev/null || true
         wait "$emulator_pid" || true
     fi
@@ -48,7 +50,7 @@ ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" "$sdk/emulator/emulator" -avd cadenc
     -no-window -no-audio -no-snapshot -no-boot-anim -no-metrics -gpu swiftshader -cores 2 -memory 2048 \
     -camera-back none -camera-front none > "$work/emu.log" 2>&1 &
 emulator_pid=$!
-for _ in {1..180}; do
+for _ in {1..300}; do
     kill -0 "$emulator_pid" || exit 1
     if [[ $(device shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; then break; fi
     sleep 2
@@ -59,8 +61,16 @@ done
 echo "Android TV · API $api"
 [[ $(device emu avd name | head -n1 | tr -d '\r') == cadencetv ]]
 device shell pm list features | grep -F 'android.software.leanback' >/dev/null
-device shell wm size
-device shell wm density
+# WindowManager can still be starting just after sys.boot_completed.
+screen=
+for _ in {1..15}; do
+    if screen=$(device shell 'wm size && wm density' 2>/dev/null) &&
+            [[ $screen == *"Physical size:"* && $screen == *"Physical density:"* ]]; then break; fi
+    screen=
+    sleep 2
+done
+[[ -n $screen ]] || { echo "WindowManager unavailable" >&2; exit 1; }
+echo "$screen"
 device shell settings put global window_animation_scale 0
 device shell settings put global transition_animation_scale 0
 device shell settings put global animator_duration_scale 0

@@ -1,4 +1,4 @@
-# Bien démarrer avec Raccord 0.5.0
+# Bien démarrer avec Raccord
 
 **[Voir le guide pas à pas](Demarrer.html)** · **[Essais et limites](VERIFICATION.md)** · **[Compiler depuis les sources](README.md)**
 
