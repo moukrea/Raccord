@@ -80,7 +80,7 @@ def audit(source, result):
     require(len(providers) == 1 and f'"{package}.cadence.init"' in providers[0]
             and re.search(r"android:exported\(.*?\)=false", providers[0]), "Invalid initialization")
     require("android.intent.category.LEANBACK_LAUNCHER" in xml or "android.software.leanback" in xml,
-            "TV requise")
+            "Android TV support required")
     with ZipFile(result) as rebuilt:
         require(libs == native_libs(rebuilt), "Native libraries differ")
     print(f"{package} {version} ({code}) · same permissions, private provider, "

@@ -26,7 +26,7 @@ def resolve(name, sha, url):
             subprocess.run(["curl", "-qfsSL", "--proto", "=https", "--proto-redir", "=https", "--retry", "2",
                             "--max-time", "120", "-o", str(download), url + name], check=True)
             if hashlib.sha256(download.read_bytes()).hexdigest() != sha:
-                raise SystemExit("Empreinte invalide pour " + name)
+                raise SystemExit("Checksum mismatch for " + name)
             download.replace(target)
     return target
 

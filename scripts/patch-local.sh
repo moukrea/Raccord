@@ -45,7 +45,7 @@ expected=['Match video frame rate']
 if sys.argv[2]=='com.amazon.amazonvideo.livingroom' and sys.argv[3]=='1':
     expected.append('Hide paid Prime Video offers')
 if not report['success'] or report['packageName']!=sys.argv[2] or sorted(report['appliedPatches'])!=sorted(expected):
-    raise SystemExit("Rapport Morphe inattendu")
+    raise SystemExit("Unexpected Morphe patch report")
 print(re.sub(r'[^A-Za-z0-9.+_-]+', '-',report['packageVersion']))
 PY
 )
