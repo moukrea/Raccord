@@ -4,12 +4,6 @@ install_raccord() (
     set -eu
     umask 077
     base=https://github.com/moukrea/Raccord/releases/latest/download
-    if ! command -v adb >/dev/null 2>&1; then
-        printf '%s\n' 'Install Android SDK Platform-Tools first and put adb on your PATH.' \
-            'https://developer.android.com/tools/releases/platform-tools' \
-            'Or download raccord.zip and put platform-tools next to setup-tv.sh.' >&2
-        exit 1
-    fi
     if [ "$#" -eq 0 ]; then
         set -- --guide
         if ! (true </dev/tty) 2>/dev/null; then
@@ -22,7 +16,7 @@ install_raccord() (
     trap 'exit 1' HUP INT TERM
     printf '%s\n' 'Downloading Raccord from GitHub…'
     for name in SHA256SUMS setup-tv.sh raccord.apk; do
-        curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' \
+        curl -q --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' \
             --output "$folder/$name" "$base/$name"
     done
     for name in setup-tv.sh raccord.apk; do

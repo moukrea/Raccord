@@ -14,10 +14,9 @@ function Invoke-WebRequest {
     if ($Uri -ne "https://github.com/moukrea/Raccord/releases/latest/download/$Name") { throw 'Unexpected URL' }
     Copy-Item -LiteralPath (Join-Path $Work $Name) -Destination $OutFile
 }
-$Setup = Join-Path $Work 'setup-tv.ps1'
 $Apk = Join-Path $Work 'raccord.apk'
 [IO.File]::WriteAllText($Apk, 'test')
-$Hashes = foreach ($Name in 'setup-tv.ps1','raccord.apk') {
+$Hashes = foreach ($Name in @('raccord.apk')) {
     $Hash = (Get-FileHash -LiteralPath (Join-Path $Work $Name) -Algorithm SHA256).Hash.ToLowerInvariant()
     "$Hash  $Name"
 }

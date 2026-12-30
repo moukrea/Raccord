@@ -65,4 +65,9 @@ if __name__ == "__main__":
                 control(button(title))
                 shell("input", "keyevent", "KEYCODE_DPAD_LEFT")
                 capture(name, screen)
+                if name == "setup":
+                    for step in (2, 3, 4):
+                        control(button("Continue"))
+                        shell("input", "keyevent", "KEYCODE_DPAD_LEFT")
+                        capture(f"setup-{step}", screen)
                 shell("input", "keyevent", "KEYCODE_BACK")

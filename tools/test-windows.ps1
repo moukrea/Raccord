@@ -51,6 +51,9 @@ function Test-RaccordStep {
 try {
     New-Item -ItemType Directory -Path $Tools -Force | Out-Null
     Copy-Item -LiteralPath 'scripts/setup-tv.ps1' -Destination $Script
+    $Bootstrap = Join-Path $Work 'install.ps1'
+    python scripts/windows.py $Bootstrap
+    if ($LASTEXITCODE -ne 0) { throw 'Windows installer build failed' }
     Add-Type -TypeDefinition $Source -OutputAssembly (Join-Path $Tools 'adb.exe') -OutputType ConsoleApplication
     $env:RECORD = $Record
     $env:ANDROID_ADB_SERVER_PORT = '5049'
@@ -67,7 +70,7 @@ try {
         Test-RaccordStep $Runtime 'auto' $false 'install --user 10' 'pm grant|appops'
         [IO.File]::WriteAllText($Apk, 'changed')
         Test-RaccordStep $Runtime 'auto' $false '' '.'
-        & $Runtime -NoLogo -NoProfile -NonInteractive -File .\tools\test-bootstrap.ps1 -Work $Work -Bootstrap (Resolve-Path .\scripts\install.ps1).Path
+        & $Runtime -NoLogo -NoProfile -NonInteractive -File .\tools\test-bootstrap.ps1 -Work $Work -Bootstrap $Bootstrap
         if ($LASTEXITCODE -ne 0) { throw "Bootstrap test failed in $Runtime" }
         Write-Host "PASS $Runtime install, observe, auto, revoke, failure, checksum"
     }

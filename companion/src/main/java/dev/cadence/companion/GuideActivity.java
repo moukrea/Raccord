@@ -3,36 +3,49 @@ package dev.cadence.companion;
 import static dev.cadence.copy.Words.tr;
 
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Local, interactive guide. No network discovery and no debugging commands are issued by the TV. */
+/** The TV shows local permissions. Only the computer initiates an ADB connection. */
 public final class GuideActivity extends TvPage {
+    private static final int CHECK = 3;
     private int step;
-    private boolean automatic;
-    private TextView heading, body, commands, dump, overlay, next, back, settings;
-    private boolean wasReady;
+    private boolean automatic, wasReady;
+    private TextView heading, body, tip, dump, overlay, next, back, settings;
+    private View link;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         automatic = getIntent().getBooleanExtra("automatic", true);
-        page(tr("ADB setup"), 67);
-        heading = line(left, "", 24, 44, PAPER, true);
-        body = line(left, "", 17, 139, MUTED, false);
-        commands = line(left, "", 13, 135, ACCENT, false);
-        commands.setTypeface(Typeface.MONOSPACE);
-        commands.setTextIsSelectable(false);
+        page(automatic ? tr("Set up frame rate matching") : tr("Observe without switching"), 61);
+        heading = line(left, "", 23, 45, PAPER, true);
+        body = line(left, "", 17, 180, PAPER, false);
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        link = row;
+        left.addView(row, LinearLayout.LayoutParams.MATCH_PARENT, dp(159));
+        ImageView code = new ImageView(this);
+        code.setContentDescription(tr("Scan to open the setup guide on your phone."));
+        code.setImageResource(getResources().getIdentifier("setup_guide", "drawable", getPackageName()));
+        row.addView(code, dp(151), dp(151));
+        TextView address = text(tr("On your computer, open") + "\n\nmoukrea.github.io/Raccord/\n" +
+                tr("Choose “Installation”."), 16, ACCENT, true);
+        address.setPadding(dp(18), 0, 0, 0);
+        row.addView(address, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
+        tip = line(left, "", 16, 97, ACCENT, true);
         tag(right, tr("Permissions on this TV"));
-        dump = line(right, "", 16, 33, PAPER, true);
-        overlay = line(right, "", 16, 33, PAPER, true);
+        dump = line(right, "", 16, 34, PAPER, true);
+        overlay = line(right, "", 16, 34, PAPER, true);
         next = button(right, "", 47, v -> advance());
         back = button(right, "", 47, v -> previous());
         settings = button(right, "", 47, v -> openSettings());
-        step = ready() || SyncService.canObserve(this) ? 2 : 0;
+        step = SyncService.canObserve(this) ? CHECK : 0;
         if (b != null) step = b.getInt("step", step);
         pageContent();
         next.requestFocus();
@@ -43,7 +56,7 @@ public final class GuideActivity extends TvPage {
     }
 
     private void advance() {
-        if (step < 2) {
+        if (step < CHECK) {
             step++;
             pageContent();
         } else if (ready()) {
@@ -52,7 +65,7 @@ public final class GuideActivity extends TvPage {
         } else if (automatic && SyncService.canObserve(this)) {
             openSettings();
         } else {
-            toast(tr("DUMP is still missing. Check the ADB serial and accept the connection on your TV."));
+            toast(tr("Still waiting. Allow this computer on the TV, then press R in the installer to refresh the list."));
         }
     }
 
@@ -67,10 +80,10 @@ public final class GuideActivity extends TvPage {
 
     private void openSettings() {
         try {
-            if (step == 2 && automatic) {
+            if (step == CHECK && automatic && SyncService.canObserve(this) && !Settings.canDrawOverlays(this)) {
                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
             } else {
-                startActivity(new Intent(step == 0 ? Settings.ACTION_SETTINGS : Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                startActivity(new Intent(step < 2 ? Settings.ACTION_SETTINGS : Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
             }
         } catch (RuntimeException problem) {
             try { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
@@ -79,53 +92,69 @@ public final class GuideActivity extends TvPage {
     }
 
     private void pageContent() {
-        commands.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(step == 2 ? 12 : 13));
-        commands.setTextScaleX(step == 2 ? 0.94f : 1f);
-        update(status, tr("Step ") + (step + 1) + tr(" of 3"));
+        update(status, tr("Step ") + (step + 1) + tr(" of 4"));
         update(back, step == 0 ? tr("Back to home") : tr("Previous step"));
-        settings.setVisibility(step == 2 && !automatic ? View.GONE : View.VISIBLE);
+        link.setVisibility(step == 0 ? View.VISIBLE : View.GONE);
+        body.getLayoutParams().height = dp(step == 0 ? 121 : 190);
+        tip.setVisibility(step == 0 ? View.GONE : View.VISIBLE);
         if (step == 0) {
-            update(heading, tr("Prepare your TV and computer"));
-            update(body, tr("On the TV, open Settings › System or Device preferences › About. Press Build seven times.\n\nIn Developer options, enable USB or network debugging. Use a private network you trust."));
-            update(commands, automatic ? tr("Unzip the Raccord download on your computer.\nOpen Start.html and install Platform-Tools.\n\nGuided setup\nWindows   .\\setup-tv.ps1\nMac/Linux bash setup-tv.sh --guide") :
-                    tr("Install Android SDK Platform-Tools on your computer.\nOpen a terminal in the folder containing adb.\n\nOn Windows, use .\\adb.exe.\nObservation only needs DUMP."));
+            update(heading, tr("Keep your computer nearby"));
+            update(body, tr("You’ll need it once to give Raccord access to video timing in the official apps. Open the guide on your computer. The QR code is for reading along on your phone."));
             update(settings, tr("TV settings"));
         } else if (step == 1) {
-            update(heading, tr("Connect your computer"));
-            update(body, tr("Use a data cable if your TV supports USB debugging. For a network connection, note the IP address and port. If you see a pairing code, use the pairing port before the connection port.\n\nApprove your computer on the TV."));
-            update(commands, tr("adb pair IP:PAIRING_PORT     (if prompted)\nadb connect IP:PORT          (network)\nadb devices\n\nKeep the TV serial marked “device”."));
+            update(heading, tr("Find the hidden TV menu"));
+            update(body, tr("1    Choose TV settings on the right. Open System or Device Preferences, then About.\n\n2    Highlight Build or Android TV OS build. Press OK seven times until the TV says you’re a developer."));
+            update(tip, tr("Press Back once. Find Developer options in the previous menu. It may be near the bottom."));
+            update(settings, tr("TV settings"));
+        } else if (step == 2) {
+            update(heading, tr("Which switch do you see?"));
+            update(body, tr("1    Network debugging (SHIELD). Turn it on and note the address below the switch.\n\n2    Wireless debugging. Open it and choose Pair device with pairing code.\n\n3    USB debugging. Check your TV supports a data cable to a computer first."));
+            update(tip, tr("Follow the matching number on the computer. With a code, use the address in the code box first, then the one on the main screen."));
             update(settings, tr("Developer options"));
-        } else {
-            update(heading, tr("Allow detection") + (automatic ? tr(" and matching") : ""));
-            update(body, tr("Replace ID with the serial from adb devices.\nUse the script for your system. If you already ran the installer, check the permissions on the right.\n\nYou can also use the adb commands below."));
-            update(commands, "bash setup-tv.sh ID " + (automatic ? "--auto" : "--observe") +
-                    "\nWindows   .\\setup-tv.ps1 -Serial ID -Mode " + (automatic ? "auto" : "observe") + "\n\n" +
-                    "adb -s ID shell pm grant dev.cadence.companion android.permission.DUMP" +
-                    (automatic ? "\nadb -s ID shell appops set dev.cadence.companion SYSTEM_ALERT_WINDOW allow" : ""));
-            update(settings, tr("Overlay permission"));
         }
-        update(foot, tr("DUMP allows access to Android diagnostics. Raccord reads frame timing on this TV.\n") +
-                (step == 2 ? tr("Turn debugging off afterwards. To revoke access, run bash setup-tv.sh ID --revoke.")
-                        : tr("A one-pixel overlay requests a refresh rate. Timing data stays on this TV.")));
+        update(foot, step == 0 ? (automatic ?
+                tr("Choose your computer in the guide, start the installer and select 1 for automatic matching.") :
+                tr("Choose your computer in the guide, start the installer and select 2 to measure without switching.")) :
+                step == 1 ? tr("Already a developer? You can go straight to Developer options.") :
+                step == 2 ? tr("Only use your own trusted home network. Never share your pairing code.") :
+                tr("DUMP gives broad diagnostic access. Raccord reads frame timing locally.") +
+                        (automatic ? tr(" A one-pixel overlay requests a refresh rate.") : ""));
         refresh();
     }
 
     private void refresh() {
         boolean diagnostics = SyncService.canObserve(this);
         boolean draws = Settings.canDrawOverlays(this);
-        update(dump, (diagnostics ? "●   " : "○   ") + tr("DUMP diagnostics"));
+        update(dump, (diagnostics ? "●   " : "○   ") + tr("Read video timing"));
         dump.setTextColor(diagnostics ? ACCENT : MUTED);
-        update(overlay, automatic ? (draws ? "●   " : "○   ") + tr("Display overlay") : tr("Overlay optional"));
+        update(overlay, automatic ? (draws ? "●   " : "○   ") + tr("Display over apps") : tr("Overlay optional"));
         overlay.setTextColor(draws && automatic ? ACCENT : MUTED);
-        boolean done = ready();
-        if (done && !wasReady && step != 2) {
-            wasReady = true;
-            step = 2;
+        boolean done = diagnostics && (!automatic || draws);
+        if (done && !wasReady && step != CHECK) {
+            step = CHECK;
             pageContent();
+            next.requestFocus();
             return;
         }
         wasReady = done;
-        update(next, step < 2 ? tr("Continue") : done ? (automatic ? tr("Start matching") : tr("Start observing")) :
+        if (step == CHECK) {
+            if (done) {
+                update(heading, tr("You’re ready"));
+                update(body, automatic ? tr("Turn off debugging and return here. Start matching, then play a film in the official app. The TV may briefly go black when it changes refresh rate.") :
+                        tr("Turn off debugging and return here. Start observing, play a film for a minute, then reopen Raccord and check Last reading."));
+                update(tip, tr("You can disconnect the computer. To remove the permissions later, choose 4 in the installer."));
+            } else if (diagnostics) {
+                update(heading, tr("One permission left"));
+                update(body, tr("Select Allow display overlay. Find Raccord in the list and turn on the switch. Press Back to return here."));
+                update(tip, tr("A transparent window one pixel wide asks Android to match the video."));
+            } else {
+                update(heading, tr("Check the permissions"));
+                update(body, tr("If the TV asks, allow only the computer you just connected. Select your TV by number on the computer and confirm.\n\nRaccord may close during the update. Open it again from Apps."));
+                update(tip, tr("Once the permissions are ready, turn off debugging. The permissions stay in place. Choose 4 in the installer to remove them."));
+            }
+            update(settings, automatic && diagnostics && !draws ? tr("Overlay permission") : tr("Developer options"));
+        }
+        update(next, step < CHECK ? tr("Continue") : done ? (automatic ? tr("Start matching") : tr("Start observing")) :
                 automatic && diagnostics ? tr("Allow display overlay") : tr("Check permissions"));
     }
 
