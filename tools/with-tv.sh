@@ -5,7 +5,12 @@ cd "$(dirname "$0")/.."
 : "${ANDROID_HOME:?Android SDK required}"
 (( $# > 0 )) || exit 2
 sdk=${TV_SDK:-$ANDROID_HOME}
-image='system-images;android-30;android-tv;x86'
+api=${TV_API:-30}
+case "$api" in
+    30|34) ;;
+    *) echo "Use a supported Android TV API (30 or 34)" >&2; exit 2 ;;
+esac
+image="system-images;android-$api;android-tv;x86"
 export PATH="$ANDROID_HOME/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
 export ADB_MDNS_AUTO_CONNECT=0
 export TEST_ADB_PORT=5049 ANDROID_ADB_SERVER_PORT=5049 TEST_AVD_SERIAL=emulator-5576
@@ -24,7 +29,7 @@ finish() {
     rm -rf -- "$work"
 }
 trap finish EXIT
-if [[ ! -s "$sdk/system-images/android-30/android-tv/x86/system.img" ]]; then
+if [[ ! -s "$sdk/system-images/android-$api/android-tv/x86/system.img" ]]; then
     if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
         # The hosted SDK does not pre-install this TV system image or its matching license.
         # Only the single SDK component used in the test lab is requested.
@@ -32,7 +37,7 @@ if [[ ! -s "$sdk/system-images/android-30/android-tv/x86/system.img" ]]; then
     else
         sdkmanager --sdk_root="$sdk" --install "$image"
     fi
-    [[ -s "$sdk/system-images/android-30/android-tv/x86/system.img" ]] ||
+    [[ -s "$sdk/system-images/android-$api/android-tv/x86/system.img" ]] ||
         { echo "Android TV system image missing" >&2; exit 1; }
 fi
 adb -P "$TEST_ADB_PORT" start-server
@@ -50,6 +55,8 @@ for _ in {1..180}; do
 done
 [[ $(device shell getprop sys.boot_completed | tr -d '\r') == 1 ]]
 [[ $(device shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]]
+[[ $(device shell getprop ro.build.version.sdk | tr -d '\r') == "$api" ]]
+echo "Android TV · API $api"
 [[ $(device emu avd name | head -n1 | tr -d '\r') == cadencetv ]]
 device shell pm list features | grep -F 'android.software.leanback' >/dev/null
 device shell wm size
