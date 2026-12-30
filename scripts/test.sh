@@ -4,12 +4,13 @@ cd "$(dirname "$0")/.."
 dest=.work/unit
 mkdir -p "$dest"
 javac --release 11 -Xlint:all -Werror -d "$dest" shared/src/main/java/dev/cadence/core/*.java tests/java/dev/cadence/core/*.java companion/src/engine/java/dev/cadence/copy/{Words,TileComposer}.java \
-    companion/src/main/java/dev/cadence/companion/{LayerTiming,PrimeLayout,RateText,ReleaseInfo,SurfaceDump,Targets}.java \
+    companion/src/main/java/dev/cadence/companion/{LayerTiming,PlaybackReport,PrimeLayout,RateText,ReleaseInfo,SurfaceDump,Targets}.java \
     extensions/extension/src/main/java/dev/cadence/tv/PrimeGrid.java tests/java/dev/cadence/tv/*.java \
     companion/src/profiles/java/dev/cadence/companion/ProfileRules.java tests/java/dev/cadence/companion/*.java
 java -cp "$dest" dev.cadence.core.CoreTests
 java -cp "$dest" dev.cadence.companion.ProfileTests
 java -cp "$dest" dev.cadence.companion.TimingTests
+java -cp "$dest" dev.cadence.companion.PlaybackReportTests
 java -cp "$dest" dev.cadence.companion.SurfaceDumpTests
 java -cp "$dest" dev.cadence.companion.ReleaseTests
 java -cp "$dest" dev.cadence.companion.TileTests

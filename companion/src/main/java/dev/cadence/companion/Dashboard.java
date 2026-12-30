@@ -168,7 +168,8 @@ public final class Dashboard extends TvPage {
         update(copies, CopyWork.busy() ? tr("Patched copies   ·   In progress") :
                 CopyWork.stage == CopyWork.Stage.READY ? tr("Patched copies   ·   Ready to install") :
                 tr("Patched copies   ·   No ADB"));
-        update(foot, !SyncService.last.isEmpty() ? SyncService.last :
+        String last = SyncService.report.text();
+        update(foot, !last.isEmpty() ? last :
                 tr("Raccord follows each video and releases its display preference when playback stops.\n") +
                 (ready ? tr("Your screen may briefly go black when it changes refresh rate.")
                         : tr("Set up ADB once for the official apps. Copies are optional.")));

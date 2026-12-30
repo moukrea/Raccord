@@ -146,7 +146,7 @@ public final class ProfileService extends AccessibilityService {
 
     private void request(double fps) {
         selected = fps;
-        String decision = overlay.request(fps, true);
+        String decision = overlay.request(fps, true).get();
         last = Targets.NAMES[app] + "  ·  Profil " + ProfileRules.label(fps) + "\n" + decision;
         Log.i(TAG, "Profile " + (float) fps + " · " + decision);
         if (overlay.owns()) ui.postDelayed(verify, 5500);

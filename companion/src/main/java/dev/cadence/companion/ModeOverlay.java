@@ -10,6 +10,8 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
 
+import java.util.function.Supplier;
+
 import dev.cadence.android.DisplayModes;
 import dev.cadence.core.Rates;
 import dev.cadence.core.Rates.Mode;
@@ -35,25 +37,26 @@ final class ModeOverlay {
     Mode actual() { return DisplayModes.of(wm.getDefaultDisplay().getMode()); }
     boolean owns() { return view != null; }
 
-    String request(double fps, boolean automatic) {
+    /** Apply the preference now. Format the outcome in the dashboard's current language. */
+    Supplier<String> request(double fps, boolean automatic) {
         Display d = wm.getDefaultDisplay();
         Mode now = actual();
         if (baseline == null) baseline = now;
         Mode best = DisplayModes.choose(d, baseline, fps);
         if (now.width != baseline.width || now.height != baseline.height) {
             clear();
-            return tr("Resolution changed, request withdrawn");
+            return () -> tr("Resolution changed, request withdrawn");
         }
         if (best == null) {
             clear();
-            return tr("No matching mode at this resolution");
+            return () -> tr("No matching mode at this resolution");
         }
         if (best.id == baseline.id) {
             clear();
-            return tr("Original mode already matches");
+            return () -> tr("Original mode already matches");
         }
-        if (Rates.matches(now.hz, fps)) return tr("Display already matches the video");
-        if (!automatic) return tr("Target ") + RateText.hz(best.hz) + tr(" Hz · observing");
+        if (Rates.matches(now.hz, fps)) return () -> tr("Display already matches the video");
+        if (!automatic) return () -> tr("Target ") + RateText.hz(best.hz) + tr(" Hz · observing");
         LayoutParams p = new LayoutParams(1, 1, type,
                 LayoutParams.FLAG_NOT_FOCUSABLE | LayoutParams.FLAG_NOT_TOUCHABLE
                         | LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
@@ -66,7 +69,7 @@ final class ModeOverlay {
             wm.addView(v, p);
             view = v;
         } else wm.updateViewLayout(view, p);
-        return tr("Requested ") + RateText.hz(best.hz) + " Hz";
+        return () -> tr("Requested ") + RateText.hz(best.hz) + " Hz";
     }
 
     void clear() {

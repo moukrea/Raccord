@@ -38,11 +38,11 @@ public final class OverlayLab extends Activity {
         if (running || overlay == null) return;
         running = true;
         Log.i(TAG, "Activity has input focus before adding overlay");
-        Log.i(TAG, overlay.request(Rates.FILM, false));
+        Log.i(TAG, overlay.request(Rates.FILM, false).get());
         if (overlay.owns()) throw new AssertionError("Observation created a window");
-        Log.i(TAG, overlay.request(25, true));
+        Log.i(TAG, overlay.request(25, true).get());
         if (overlay.owns()) throw new AssertionError("Requested unsupported refresh rate");
-        Log.i(TAG, overlay.request(Rates.FILM, true));
+        Log.i(TAG, overlay.request(Rates.FILM, true).get());
         if (!overlay.owns()) throw new AssertionError("Window missing");
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (!hasWindowFocus() || lostFocus) throw new AssertionError("Activity lost focus during overlay");

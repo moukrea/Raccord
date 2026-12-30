@@ -29,6 +29,7 @@ import dev.cadence.core.SwitchGate;
 import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 /** User-started observation. No network, screenshots, accessibility service or persistent logs. */
 public final class SyncService extends Service {
@@ -36,7 +37,7 @@ public final class SyncService extends Service {
     private static final String CHANNEL = "cadence";
     static volatile boolean running;
     static String status = tr("Stopped");
-    static String last = "";
+    static final PlaybackReport report = new PlaybackReport();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final SwitchGate gate = new SwitchGate(2200, 9000, 4500);
@@ -87,7 +88,7 @@ public final class SyncService extends Service {
             return START_NOT_STICKY;
         }
         automatic = prefs.getBoolean("automatic", false);
-        last = "";
+        report.reset();
         if (automatic && !Settings.canDrawOverlays(this)) {
             lostPermission();
             return START_NOT_STICKY;
@@ -102,7 +103,7 @@ public final class SyncService extends Service {
 
     private void lostPermission() {
         release();
-        last = tr("Overlay permission unavailable. You can still use observation.");
+        report.error(() -> tr("Overlay permission unavailable. You can still use observation."));
         prefs.edit().putBoolean("enabled", false).apply();
         stopSelf();
     }
@@ -144,7 +145,7 @@ public final class SyncService extends Service {
         try {
             if (r == null) {
                 if (++failures >= 3) {
-                    last = tr("Display diagnostics unavailable or timed out.");
+                    report.error(() -> tr("Display diagnostics unavailable or timed out."));
                     Log.w(TAG, "Diagnostics unavailable");
                     prefs.edit().putBoolean("enabled", false).apply();
                     stopSelf();
@@ -157,7 +158,7 @@ public final class SyncService extends Service {
             ui.postDelayed(poll, r == null || r.app < 0 ? 2400 : 800);
         } catch (RuntimeException e) {
             release();
-            last = tr("Android refused the display mode request.");
+            report.error(() -> tr("Android refused the display mode request."));
             prefs.edit().putBoolean("enabled", false).apply();
             Log.w(TAG, "Mode request unavailable (" + e.getClass().getSimpleName() + ")");
             stopSelf();
@@ -184,7 +185,7 @@ public final class SyncService extends Service {
                 Log.i(TAG, app + " small preview " + (float) r.fps + " fps ignored");
             }
             status = app + tr(" · menu preview");
-            last = app + "  ·  " + Dashboard.hz(r.fps) + tr(" fps\nSmall menu preview, refresh rate unchanged");
+            report.preview(app, r.fps);
             return;
         }
         inPreview = false;
@@ -203,28 +204,24 @@ public final class SyncService extends Service {
             } else {
                 measured = true;
                 precise = r.precise;
-                String decision = overlay.request(fps, automatic && Settings.canDrawOverlays(this));
-                last = reading(app, fps, r.precise) + "\n" + decision;
-                Log.i(TAG, app + " " + (float) fps + " fps " + (r.precise ? "desired" : "estimated") + " — " + decision);
+                Supplier<String> decision = overlay.request(fps, automatic && Settings.canDrawOverlays(this));
+                report.playback(app, fps, r.precise, decision);
+                Log.i(TAG, app + " " + (float) fps + " fps " + (r.precise ? "desired" : "estimated") + " — " + decision.get());
                 verify = overlay.owns() ? now + 5500 : 0;
             }
         } else if (!measured && selected == 0 && r.fps == 0) {
-            last = app + (r.count == 0 ? tr(" · No usable timestamps") : tr(" · Still measuring frame rate"));
+            report.unresolved(app, r.count != 0);
         }
         if (verify != 0 && now >= verify) {
             verify = 0;
             Rates.Mode mode = overlay.actual();
             boolean ok = Rates.matches(mode.hz, selected);
             if (!ok) overlay.clear();
-            String report = ok ? tr("Mode confirmed") : tr("Request ignored, display stayed");
-            last = reading(app, selected, precise) + "\n" + report + tr(" at ") + Dashboard.hz(mode.hz) + " Hz";
-            Log.i(TAG, report + " " + mode);
+            Supplier<String> outcome = () -> (ok ? tr("Mode confirmed") : tr("Request ignored, display stayed"))
+                    + tr(" at ") + RateText.hz(mode.hz) + " Hz";
+            report.playback(app, selected, precise, outcome);
+            Log.i(TAG, outcome.get());
         }
-    }
-
-    private static String reading(String app, double fps, boolean precise) {
-        return app + "  ·  " + Dashboard.hz(fps) + tr(" fps  ·  ")
-                + (precise ? tr("Requested timestamps") : tr("Estimate"));
     }
 
     private void release() {
