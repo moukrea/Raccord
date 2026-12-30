@@ -148,8 +148,8 @@ def guide(language):
                     f'<details><summary>{t("Using the ZIP in ", "Avec le ZIP dans ")}{shell}{icon("right")}</summary>' +
                     paragraph("Download " + link(DOWNLOAD+"raccord.zip", "raccord.zip") + " if needed. " + unpack[0],
                               "Si besoin, télécharge " + link(DOWNLOAD+"raccord.zip", "raccord.zip") + ". " + unpack[1]) +
-                    command(disk) + paragraph("Offline? Put Google’s extracted <code>platform-tools</code> folder beside <b>Start.html</b> before running this line.",
-                                              "Sans Internet, place au préalable le dossier <code>platform-tools</code> extrait du ZIP de Google à côté de <b>Start.html</b>.") +
+                    command(disk) + paragraph("With internet access, the assistant can do the rest. To prepare for an offline TV, download "+link(SDK, "Platform-Tools from Google")+" on a connected computer. Choose the same operating system as the computer you’ll use with the TV. Extract that ZIP too. Copy the entire <b>platform-tools</b> folder into the folder containing <b>Start.html</b>. You should see both names side by side.",
+                                              "Si l’ordinateur est connecté à Internet, l’assistant s’occupe de la suite. Pour tout préparer à l’avance hors ligne, télécharge aussi "+link(SDK, "Platform-Tools chez Google")+" depuis un ordinateur connecté. Choisis le système de l’ordinateur qui servira à l’installation. Décompresse ce deuxième ZIP. Copie son dossier <b>platform-tools</b> entier dans le dossier qui contient <b>Start.html</b>. Les deux noms doivent apparaître côte à côte.") +
                     '</details></section>')
 
     channels = choices("channel", (("network", t("1 · Network / SHIELD", "1 · Réseau / SHIELD")),
@@ -238,6 +238,9 @@ def guide(language):
                      "Sur l’ordinateur, tape <b>R</b> puis Entrée pour actualiser. Repère le nom de ta TV ou l’adresse que tu as tapée. Saisis son <b>numéro dans la liste</b>. Au moindre doute, valide une ligne vide pour annuler."),
                     ("Check the address one last time. Option 1 installs Raccord, grants broad Android diagnostic access (<b>DUMP</b>) to read video timing, and permits a one-pixel overlay to request a refresh rate. Type <b>1</b> to confirm.",
                      "Revérifie l’adresse. Le choix 1 installe Raccord, donne un accès étendu aux diagnostics Android (<b>DUMP</b>) pour lire la cadence et autorise une fenêtre d’un pixel à demander une fréquence. Tape <b>1</b> pour confirmer.")),
+              example(("The list on your computer", "La liste sur ton ordinateur"),
+                      (("1   Living room TV", "1   TV du salon"), "192.0.2.8<em>:39000</em>"),
+                      (("Select this TV", "Sélectionner cette TV"), "1 + "+t("Enter","Entrée"))) +
               check("Wait for the instruction to open Raccord. “Success” alone only confirms installation.",
                     "Attends le message qui demande d’ouvrir Raccord. « Success » confirme seulement l’installation."),
               faq(t("The TV isn’t on the list", "Ma TV n’est pas dans la liste"),
@@ -371,12 +374,15 @@ def guide(language):
         ("Update Raccord or a player", "Mettre à jour Raccord ou un lecteur"),
         ("The button at the top of the home screen updates Raccord. Alerts under Patched copies tell you about the two player copies.",
          "Le bouton en haut de l’accueil concerne Raccord. Les alertes dans Copies patchées concernent les deux lecteurs."),
-        shot("settings", "Settings and updates, with automatic checks turned off.", "Réglages et mises à jour, recherche automatique désactivée."),
+        shot("settings", "This TV is offline. Reconnect before using Check now.", "Cette TV est hors ligne. Reconnecte-la avant de choisir Vérifier maintenant."),
         h("Raccord", "Raccord"),
         paragraph("Choose <b>Update</b> or <b>Settings and updates → Check now</b>. Read the changes, allow installation if prompted, then confirm in Android. Reopen Raccord. Checks run on launch with an hourly limit and about every six hours when Android allows it.",
                   "Sélectionne <b>Mettre à jour</b> ou <b>Réglages et mises à jour → Vérifier maintenant</b>. Lis les changements, autorise l’installation si besoin puis confirme dans Android. Rouvre Raccord. La vérification se fait au lancement, au plus une fois par heure, puis environ toutes les six heures si Android le permet."),
         paragraph("On older versions, install "+link(DOWNLOAD+"raccord.apk","the latest APK")+" over your current one or rerun the installer. Your preferences and local keys stay in place.",
                   "Avec une ancienne version, installe "+link(DOWNLOAD+"raccord.apk","le dernier APK")+" par-dessus l’existant ou relance l’assistant. Tu conserves tes préférences et tes clés locales."),
+        h("Morphe patches", "Patchs Morphe"),
+        paragraph("After updating Raccord, open "+link("#patches", "Morphe patches")+" and choose <b>Update patch module</b> when offered. Third-party sources stay on their saved version until you add a newer one. Review the patches again after replacing a source.",
+                  "Après une mise à jour de Raccord, ouvre "+link("#patches", "Patchs Morphe")+" et choisis <b>Mettre à jour le module</b> si le bouton apparaît. Les sources externes restent à la version enregistrée. Si tu remplaces une source, sélectionne à nouveau ses patchs."),
         h("Player copies", "Copies des lecteurs"),
         paragraph("Enable <b>Turn on alerts</b> under <b>Patched copies</b>. When Google Play updates the original, select <b>Update copy → Prepare → Install copy</b>. Raccord compares the installed versions locally. Android may delay or hide notifications.",
                   "Choisis <b>Activer les alertes</b> dans <b>Copies patchées</b>. Quand Google Play a mis à jour l’original, sélectionne <b>Mettre à jour la copie → Préparer → Installer la copie</b>. Raccord compare les versions installées sur la TV. Android peut retarder ou masquer une alerte."),
@@ -419,8 +425,8 @@ def guide(language):
         h("Network and storage", "Réseau et stockage"),
         paragraph("Raccord contacts GitHub for updates and when you ask for a module or patch download. Timing, settings and copy keys stay on your TV. You can disable automatic checks in Settings and updates. Players and their copies have their own network access.",
                   "Raccord contacte GitHub pour les mises à jour et quand tu demandes le téléchargement du module ou d’un patch. Les mesures, préférences et clés restent sur la TV. Tu peux désactiver la recherche automatique dans Réglages et mises à jour. Les lecteurs et leurs copies gardent leur accès réseau."),
-        note("To uninstall, remove unwanted copies first, then Raccord from Android settings. Removing Raccord or clearing its storage deletes the keys for updating local copies. Originals stay installed.",
-             "Pour désinstaller, enlève d’abord les copies inutiles puis Raccord via Android. Supprimer Raccord ou effacer son stockage détruit les clés de mise à jour des copies. Les originaux restent installés."))
+        note("To uninstall, remove unwanted copies, the optional Raccord · Patch module and then Raccord from Android settings. Removing Raccord or clearing its storage deletes the keys for updating local copies. Originals stay installed.",
+             "Pour désinstaller, enlève les copies inutiles puis le module facultatif Raccord · Patch module et enfin Raccord depuis les paramètres Android. Supprimer Raccord ou effacer son stockage détruit les clés de mise à jour des copies. Les originaux restent installés."))
 
     modes = [
         ("judder", "Judder", "Judder", "24 → 60 Hz"),
