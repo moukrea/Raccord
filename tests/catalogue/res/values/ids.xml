@@ -1,0 +1,4 @@
+<resources>
+    <item type="id" name="ignite_surface"/>
+    <item type="id" name="playback_surfaces_container"/>
+</resources>

@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.cadence.lab"
+    android:versionCode="1" android:versionName="1-lab">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <application android:label="Cadence Window Lab" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <activity android:name="dev.cadence.tv.WindowLab" android:exported="true" android:screenOrientation="landscape"/>
+        <activity android:name="dev.cadence.companion.OverlayLab" android:exported="true" android:screenOrientation="landscape"/>
+        <provider android:name="dev.cadence.tv.InitProvider" android:authorities="dev.cadence.lab.init" android:exported="false"/>
+    </application>
+</manifest>
