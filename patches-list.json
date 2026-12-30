@@ -1,0 +1,99 @@
+{
+  "NOTE": "Generated from the Raccord bundle. Run ./gradlew :patches:generatePatchesList.",
+  "version": "1.2.0",
+  "patches": [
+    {
+      "name": "Hide paid Prime Video offers",
+      "description": "Prime Video TV · Masque dans le menu les offres reconnues au panier jaune. Filtre visuel expérimental. Active aussi les restrictions d’achat Amazon.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "name": "Prime Video",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
+              "description": "Menu Ignite, format 16:9. Certaines offres peuvent rester visibles."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
+              "description": "Autre version TV. Le filtre exige une présentation compatible."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Match video frame rate",
+      "description": "Android TV · Choisit un mode d’écran compatible avec la vidéo et restaure la préférence de la fenêtre en fin de lecture. Expérimental.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "name": "Prime Video",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
+              "description": "Lancement sur émulateur. Lecture protégée et sortie HDMI à confirmer."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
+              "description": "Autre version TV. Le lecteur et la signature peuvent être incompatibles."
+            }
+          ]
+        },
+        {
+          "packageName": "com.disney.disneyplus",
+          "name": "Disney+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "26.23.1+rc1-2026.12.17",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
+              "description": "Lancement sur émulateur. Lecture protégée et sortie HDMI à confirmer."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
+              "description": "Autre version TV. Le lecteur et la signature peuvent être incompatibles."
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}
