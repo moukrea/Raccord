@@ -80,7 +80,7 @@ final class PlayerState {
 
     boolean currentPatch() {
         return configurable() && installed.applicationInfo.metaData.getInt(CopyBuilder.PATCH_MARKER, 0)
-                >= CopyBuilder.PATCH_REVISION;
+                >= CopyBuilder.requiredRevision(app);
     }
 
     boolean patchAvailable() {

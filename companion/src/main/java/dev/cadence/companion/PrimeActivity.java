@@ -14,7 +14,7 @@ import dev.cadence.core.PrimeTabs;
 /** Do not imply that filtering some offers has enabled the account's purchase restrictions. */
 public final class PrimeActivity extends TvPage {
     private static final PlayerApp PRIME = PlayerApp.PRIME;
-    private TextView filter, copy, note, official;
+    private TextView filter, resume, copy, note, official;
     private PlayerState state;
 
     static Intent intent(Context context) {
@@ -25,13 +25,14 @@ public final class PrimeActivity extends TvPage {
         super.onCreate(b);
         page("Prime Video", 51);
         tag(left, tr("Patched copy   ·   No ADB"));
-        filter = button(left, "", 42, v -> toggle());
-        button(left, tr("Tabs and start page"), 42,
+        filter = button(left, "", 39, v -> toggle());
+        button(left, tr("Tabs and start page"), 39,
                 v -> startActivity(new Intent(this, PrimeTabsActivity.class)));
-        copy = button(left, "", 42, v -> open());
-        note = line(left, "", 16, 81, MUTED, false);
+        resume = button(left, "", 39, v -> toggleResume());
+        copy = button(left, "", 39, v -> open());
+        note = line(left, "", 15, 65, MUTED, false);
         tag(left, tr("Purchase protection"));
-        button(left, tr("Set up the Amazon PIN"), 46,
+        button(left, tr("Set up the Amazon PIN"), 41,
                 v -> startActivity(new Intent(this, PinActivity.class)));
         tag(right, tr("Official app"));
         line(right, tr("Find titles you can watch"), 23, 48, PAPER, true);
@@ -47,6 +48,35 @@ public final class PrimeActivity extends TvPage {
 
     private boolean enabled() {
         return prefs.getBoolean(CopySettings.HIDE_EXTRAS, false);
+    }
+
+    private boolean resumeEnabled() {
+        return prefs.getBoolean(CopySettings.RESUME, false);
+    }
+
+    private void toggleResume() {
+        if (resumeEnabled()) {
+            prefs.edit().remove(CopySettings.RESUME).apply();
+            refresh();
+            toast(tr("Your change takes effect when you reopen the copy."));
+            return;
+        }
+        if (!prefs.getBoolean(CopySettings.automatic(PRIME), true)) {
+            toast(tr("Turn on frame rate matching in Patched copies first."));
+            return;
+        }
+        AlertDialog confirm = new AlertDialog.Builder(this)
+                .setTitle(tr("Resume automatically after a switch?"))
+                .setMessage(tr("Experimental. Press OK on Play or Resume. After a refresh rate change, the copy can repeat OK once if it recognises the same title, play button and Included with Prime label.\n\n")
+                        + tr("Only the menu is checked on this TV. No image is saved or sent. Use an arrow to cancel. If unsure, Raccord waits for you.\n\n")
+                        + tr("A visual check can be wrong. Set up Amazon purchase restrictions before enabling this option."))
+                .setNegativeButton(tr("Cancel"), null)
+                .setPositiveButton(tr("Enable"), (dialog, id) -> {
+                    prefs.edit().putBoolean(CopySettings.RESUME, true).apply();
+                    refresh();
+                    toast(tr("Your change takes effect when you reopen the copy."));
+                }).show();
+        confirm.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
     }
 
     private void manage() {
@@ -89,6 +119,9 @@ public final class PrimeActivity extends TvPage {
         PlayerState s = state;
         boolean active = enabled();
         update(filter, tr("Hide extra offers   ·   ") + (active ? tr("Yes") : tr("No")));
+        boolean matching = prefs.getBoolean(CopySettings.automatic(PRIME), true);
+        update(resume, tr("Auto-resume after switch   ·   ")
+                + (!resumeEnabled() ? tr("No") : matching ? tr("Yes") : tr("Paused")));
         if (s == null) {
             update(status, tr("Checking…"));
             update(copy, tr("Check copy"));
@@ -101,7 +134,9 @@ public final class PrimeActivity extends TvPage {
                 : s.available() ? tr("Create Prime Video copy") : tr("Check Prime Video version"));
         update(official, s.source != null ? tr("Open original") : tr("Install Prime Video"));
         note.setTextColor(!s.currentPatch() && (active || s.configurable()) ? WARM : MUTED);
-        update(note, s.configurable() && !s.currentPatch() ? tr("Rebuild once for the new top menu, search filter and playback changes.")
+        update(note, s.configurable() && !s.currentPatch() ? tr("Rebuild the Prime copy once to use the latest playback options.")
+                : resumeEnabled() && !matching ? tr("Turn on frame rate matching in Patched copies first.")
+                : resumeEnabled() && s.currentPatch() ? tr("Press OK on Play. If a message asks you to press again, resume manually.")
                 : !active ? tr("You can hide individual tabs even with the filter off.")
                 : s.currentPatch() ? tr("Reopen the copy to hide Subscriptions, Store and recognised offers.")
                 : s.oldPatch() ? tr("Rebuild the copy once to enable the filter. Later changes take effect when you reopen it.")

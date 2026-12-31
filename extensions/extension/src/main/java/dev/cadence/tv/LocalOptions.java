@@ -15,15 +15,16 @@ final class LocalOptions {
     static final ExecutorService READER = Executors.newSingleThreadExecutor(
             task -> new Thread(task, "RaccordSettings"));
     static final LocalOptions DEFAULT = new LocalOptions(true,false);
-    final boolean automatic, catalogue;
+    final boolean automatic, catalogue, resume;
     final PrimeTabs tabs;
 
     private LocalOptions(boolean automatic, boolean catalogue) {
-        this(automatic, catalogue, 0, 0);
+        this(automatic, catalogue, 0, 0, false);
     }
 
-    private LocalOptions(boolean automatic, boolean catalogue, int hidden, int start) {
+    private LocalOptions(boolean automatic, boolean catalogue, int hidden, int start, boolean resume) {
         this.automatic = automatic;
+        this.resume = automatic && resume;
         tabs = new PrimeTabs(catalogue, hidden, start);
         this.catalogue = tabs.enabled();
     }
@@ -50,7 +51,8 @@ final class LocalOptions {
                 Log.i(Playback.TAG, "Local settings received");
                 return new LocalOptions(flags.getBoolean("automatic", true),
                         managedPrime && flags.getBoolean("catalogue", false),
-                        managedPrime ? flags.getInt("hidden") : 0, managedPrime ? flags.getInt("start") : 0);
+                        managedPrime ? flags.getInt("hidden") : 0, managedPrime ? flags.getInt("start") : 0,
+                        managedPrime && flags.getBoolean("resume", false));
             }
             // Standalone Morphe builds only enable the explicitly selected, optional Prime patch.
             if (prime && meta.getBoolean("dev.cadence.tv.catalogue", false)) return new LocalOptions(true,true);

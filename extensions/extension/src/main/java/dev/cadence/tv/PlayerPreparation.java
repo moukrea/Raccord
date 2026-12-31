@@ -33,6 +33,7 @@ final class PlayerPreparation {
     final Mode target;
     final double fps;
     final boolean prime;
+    PrimeResume.Press press;
     private Intent launch;
     private WeakReference<Activity> host;
     private View waiting;
@@ -50,9 +51,10 @@ final class PlayerPreparation {
     /** Only a known full-screen player that actually used the supported launch entry point. */
     private static WeakReference<View> playback = new WeakReference<>(null);
 
-    static void start(Activity a, Mode next, double rate, boolean isPrime) {
+    static void start(Activity a, Mode next, double rate, boolean isPrime, PrimeResume.Press press) {
         if (pending != null) return;
         PlayerPreparation p = new PlayerPreparation(a, next, rate, isPrime);
+        p.press = press;
         if (!isPrime) {
             View view = playback.get();
             if (second.get() == a || view == null || view.getRootView() != a.getWindow().getDecorView()) return;
@@ -71,6 +73,7 @@ final class PlayerPreparation {
                 screen.setClassName(a.getApplicationInfo().packageName, PrepareScreen.class.getName());
                 screen.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
                 screen.putExtra("hz", next.hz);
+                screen.putExtra("resume", press != null);
                 a.startActivity(screen);
             } else {
                 // Return before the first decoder starts. Reopen only from this task's own
@@ -91,6 +94,7 @@ final class PlayerPreparation {
     private void cancel() {
         if (pending != this) return;
         pending = null;
+        press = null;
         launch = null;
         waiting = null;
         Activity a = host == null ? null : host.get();

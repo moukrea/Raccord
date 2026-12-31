@@ -18,7 +18,12 @@ import java.util.zip.ZipFile;
 /** Offline, single-purpose copy builder. Every part is checked before any transformation. */
 public final class CopyBuilder {
     /** Bump only for changes to the installed copy, independent of the manager's own version. */
-    public static final int PATCH_REVISION = 6;
+    public static final int PATCH_REVISION = 7;
+
+    // Revision 7 adds an optional Prime control. Existing Disney+ players need no rebuild.
+    public static int requiredRevision(PlayerApp app) {
+        return app == PlayerApp.DISNEY ? 6 : PATCH_REVISION;
+    }
     public static final String EXTRAS_MARKER = "dev.cadence.tv.extraPatches";
 
     public interface ExtraPatches {

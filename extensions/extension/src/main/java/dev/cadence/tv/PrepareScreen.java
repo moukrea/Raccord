@@ -25,6 +25,11 @@ public final class PrepareScreen extends Activity {
         String note = "fr".equals(locale.getLanguage())
                 ? "Préparation de l’écran…  Après la bascule, relance la lecture."
                 : "Preparing the display…  Select Play again after the switch.";
+        if (getIntent().getBooleanExtra("resume", false)) {
+            note = "fr".equals(locale.getLanguage())
+                    ? "Reprise si la fiche reste identique.\nAppuie sur une flèche pour annuler."
+                    : "Resuming if the details still match.\nPress an arrow to cancel.";
+        }
         message.setText("Raccord    ·    " + String.format(locale, "%.3f Hz", getIntent().getDoubleExtra("hz", 0))
                 + "\n\n" + note);
         setContentView(message);
@@ -62,6 +67,11 @@ public final class PrepareScreen extends Activity {
     }
 
     @Override public boolean onKeyDown(int key, KeyEvent event) {
+        end(false);
+        return true;
+    }
+
+    @Override public boolean onTouchEvent(android.view.MotionEvent event) {
         end(false);
         return true;
     }

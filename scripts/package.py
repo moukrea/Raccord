@@ -181,6 +181,7 @@ def verify_apk(apk):
         if b"com.netflix.ninja" not in main:
             raise ValueError("Official Netflix observer missing")
         for marker in (b"PrimeCatalogue;", b"PrimeGrid;", b"LocalOptions;", b"ignite_surface",
+                       b"PrimeAction;", b"PrimeResume;", b"PrimeTemplates;", b"PrimeLabel;",
                        b"playback_surfaces_container", b"dev.cadence.tv.catalogue", b"dev.cadence.tv.managed"):
             if marker not in payload:
                 raise ValueError("Missing opt-in Prime menu code: " + repr(marker))

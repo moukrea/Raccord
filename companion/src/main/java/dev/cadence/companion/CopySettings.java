@@ -15,6 +15,7 @@ import dev.cadence.copy.PlayerApp;
 /** Read-only, per-player switches. No account data, control commands or content cross this boundary. */
 public final class CopySettings extends ContentProvider {
     static final String HIDE_EXTRAS = "prime.catalogue.filter.v1";
+    static final String RESUME = "prime.playback.retry.v1";
     static final String HIDDEN = "prime.tabs.hidden", START = "prime.tabs.start";
 
     static String automatic(PlayerApp player) { return "auto." + player.copy; }
@@ -43,6 +44,8 @@ public final class CopySettings extends ContentProvider {
                 flags.putBoolean("automatic", p.getBoolean(automatic(app), true));
                 flags.putBoolean("catalogue", app == PlayerApp.PRIME && p.getBoolean(HIDE_EXTRAS, false));
                 if (app == PlayerApp.PRIME) {
+                    flags.putBoolean("resume", state.currentPatch() && flags.getBoolean("automatic")
+                            && p.getBoolean(RESUME, false));
                     flags.putInt("hidden", p.getInt(HIDDEN, 0));
                     flags.putInt("start", p.getInt(START, 0));
                 }

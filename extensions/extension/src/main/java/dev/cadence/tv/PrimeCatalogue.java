@@ -33,6 +33,7 @@ import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.IntConsumer;
 import dev.cadence.core.PrimeTabs;
 
 /**
@@ -45,6 +46,10 @@ final class PrimeCatalogue implements Runnable {
     private final HandlerThread worker = new HandlerThread("RaccordMenu", Process.THREAD_PRIORITY_BACKGROUND);
     private final Cover cover;
     private final PrimeTabs tabs;
+    private final PrimeResume resume;
+    private PrimeLabel labels;
+    private IntConsumer completion;
+    private boolean interrupted;
     private PrimeMenu chrome = PrimeMenu.NONE;
     private final PrimeNavigation navigation;
     private long moving, scanned;
@@ -63,9 +68,10 @@ final class PrimeCatalogue implements Runnable {
     private boolean touch, pending, announced, reported, matched;
     private volatile boolean closed;
 
-    PrimeCatalogue(Activity activity, PrimeTabs tabs) {
+    PrimeCatalogue(Activity activity, PrimeTabs tabs, boolean autoResume) {
         host = activity;
         this.tabs = tabs;
+        resume = autoResume ? new PrimeResume() : null;
         cover = new Cover(tabs);
         navigation = new PrimeNavigation(tabs);
         window = host.getWindow();
@@ -79,7 +85,7 @@ final class PrimeCatalogue implements Runnable {
         String activity = host.getClass().getName();
         if (!"com.amazon.ignition.IgnitionActivity".equals(activity)
                 && !"com.amazon.ignitionshared.MainActivity".equals(activity)) return;
-        Log.i(Playback.TAG, "Prime menu filter requested");
+        Log.i(Playback.TAG, tabs.enabled() ? "Prime menu filter requested" : "Prime resume check requested");
         worker.start();
         background = new Handler(worker.getLooper());
         ui.post(this);
@@ -89,6 +95,7 @@ final class PrimeCatalogue implements Runnable {
         if (closed) return;
         closed = true;
         generation++;
+        cancel();
         ui.removeCallbacks(this);
         try {
             if (wrapper != null && window.getCallback() == wrapper) window.setCallback(original);
@@ -149,8 +156,57 @@ final class PrimeCatalogue implements Runnable {
         if (!closed && !pending) ui.postDelayed(this, delay);
     }
 
+    private boolean readyForPress() {
+        return !closed && original != null && window.getCallback() == wrapper && !cover.hasFocus()
+                && !touch && blocked == KeyEvent.KEYCODE_UNKNOWN && held == KeyEvent.KEYCODE_UNKNOWN
+                && Playback.menuSession() && Playback.released() && !Playback.videoActive();
+    }
+
+    PrimeResume.Press takePress() {
+        return closed || resume == null ? null : resume.take(SystemClock.uptimeMillis());
+    }
+
+    // Called after the display has settled. Discard any work that started before this point.
+    void verify(PrimeResume.Press press, IntConsumer done) {
+        if (interrupted || resume == null || !readyForPress() || !resume.begin(press, SystemClock.uptimeMillis())) {
+            done.accept(-1);
+            return;
+        }
+        generation++;
+        completion = done;
+        ui.postDelayed(() -> { if (completion == done) complete(-1); }, PrimeResume.CONFIRM_MS);
+        next(0);
+    }
+
+    private void cancel() {
+        interrupted = true;
+        completion = null;
+        if (resume != null) resume.clear();
+    }
+
+    private void complete(int result) {
+        IntConsumer done = completion;
+        cancel();
+        if (done != null) done.accept(result);
+    }
+
+    // Same menu callback, same short OK or Enter, once. No system input, coordinates or accessibility.
+    boolean repeat(int code) {
+        if ((code != KeyEvent.KEYCODE_DPAD_CENTER && code != KeyEvent.KEYCODE_ENTER)
+                || !readyForPress() || !eligible()) return false;
+        long now = SystemClock.uptimeMillis();
+        Window.Callback receiver = original;
+        receiver.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
+        receiver.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
+        return true;
+    }
+
     private void reset(long delay) {
         generation++;
+        if (resume != null) {
+            resume.observe(null, 0, 0);
+            if (resume.checking()) complete(-1);
+        }
         chrome = PrimeMenu.NONE;
         show(Collections.emptyList());
         next(delay);
@@ -179,8 +235,10 @@ final class PrimeCatalogue implements Runnable {
             int stamp = generation;
             SurfaceView source = menu;
             Surface buffer = source.getHolder().getSurface();
+            long sampled = SystemClock.uptimeMillis();
+            boolean inspectPlay = resume != null && Playback.menuSession() && Playback.released();
             pending = true;
-            if (!background.post(() -> request(stamp, source, buffer))) {
+            if (!background.post(() -> request(stamp, source, buffer, sampled, inspectPlay))) {
                 pending = false;
                 close();
             }
@@ -195,25 +253,31 @@ final class PrimeCatalogue implements Runnable {
     }
 
     // On API 26–30 a request can block the caller. Keep the remote responsive.
-    private void request(int stamp, SurfaceView source, Surface buffer) {
+    private void request(int stamp, SurfaceView source, Surface buffer, long sampled, boolean inspectPlay) {
         try {
             if (!closed && buffer.isValid()) {
-                PixelCopy.request(buffer, scratch, result -> inspect(stamp, source, result), background);
+                PixelCopy.request(buffer, scratch,
+                        result -> inspect(stamp, source, result, sampled, inspectPlay), background);
                 return;
             }
         } catch (RuntimeException | LinkageError | OutOfMemoryError ignored) {}
-        ui.post(() -> publish(stamp, source, false, Collections.emptyList(), PrimeMenu.NONE));
+        ui.post(() -> publish(stamp, source, false, Collections.emptyList(), PrimeMenu.NONE, sampled, null));
     }
 
-    private void inspect(int stamp, SurfaceView source, int result) {
+    private void inspect(int stamp, SurfaceView source, int result, long sampled, boolean inspectPlay) {
         List<PrimeGrid.Box> boxes = Collections.emptyList();
         boolean ok = false;
+        PrimeAction action = null;
         PrimeMenu state = PrimeMenu.NONE;
         try {
             if (!closed && result == PixelCopy.SUCCESS) {
                 scratch.getPixels(pixels, 0, PrimeGrid.W, 0, 0, PrimeGrid.W, PrimeGrid.H);
                 state = PrimeMenu.scan(pixels);
                 if (tabs.filter) boxes = PrimeGrid.scan(pixels, state);
+                if (inspectPlay && !state.top() && !state.expanded && !state.store) {
+                    if (labels == null) labels = PrimeTemplates.create();
+                    action = PrimeAction.scan(pixels, labels);
+                }
                 ok = true;
             }
         } catch (RuntimeException | LinkageError | OutOfMemoryError ignored) {
@@ -225,10 +289,12 @@ final class PrimeCatalogue implements Runnable {
         List<PrimeGrid.Box> output = boxes;
         boolean success = ok;
         PrimeMenu menuState = state;
-        ui.post(() -> publish(stamp, source, success, output, menuState));
+        PrimeAction play = action;
+        ui.post(() -> publish(stamp, source, success, output, menuState, sampled, play));
     }
 
-    private void publish(int stamp, SurfaceView source, boolean ok, List<PrimeGrid.Box> boxes, PrimeMenu state) {
+    private void publish(int stamp, SurfaceView source, boolean ok, List<PrimeGrid.Box> boxes,
+            PrimeMenu state, long sampled, PrimeAction play) {
         pending = false;
         if (closed) { release(); return; }
         try {
@@ -242,7 +308,7 @@ final class PrimeCatalogue implements Runnable {
                 return;
             }
             if (!announced) {
-                Log.i(Playback.TAG, "Prime menu filter active");
+                Log.i(Playback.TAG, tabs.enabled() ? "Prime menu filter active" : "Prime resume check active");
                 announced = true;
             }
             // A full-size Live TV preview can buffer on focus alone. Keep following the
@@ -259,7 +325,7 @@ final class PrimeCatalogue implements Runnable {
             chrome = state;
             scanned = SystemClock.uptimeMillis();
             show(boxes);
-            int arrow = navigation.step(state, scanned);
+            int arrow = tabs.enabled() ? navigation.step(state, scanned) : 0;
             if (arrow != 0) {
                 move(arrow);
                 return;
@@ -268,13 +334,20 @@ final class PrimeCatalogue implements Runnable {
                 matched = true;
                 Log.i(Playback.TAG, "Prime menu offers recognized");
             }
-            next(scanned < moving ? 70 : 375);
+            if (resume != null) {
+                if (!readyForPress()) play = null;
+                if (resume.checking()) {
+                    int result = resume.verify(source, play, sampled, scanned);
+                    if (result != 0) complete(result);
+                } else resume.observe(play, sampled, scanned);
+            }
+            next(scanned < moving ? 70 : play != null ? 190 : 375);
         } catch (RuntimeException | LinkageError | OutOfMemoryError problem) {
             close();
         }
     }
 
-    // Only the active menu's own window. Never synthesize selections, back presses or purchases.
+    // Only the active menu's own window. Navigation and verified resume are separate options.
     private void installCallback() {
         original = window.getCallback();
         if (original == null) throw new IllegalStateException();
@@ -286,6 +359,7 @@ final class PrimeCatalogue implements Runnable {
     // Some devices clip ViewOverlay to a transparent hole reserved for the SurfaceView.
     // Use a non-interactive child panel tied to this window only, without overlay permission.
     private void show(List<PrimeGrid.Box> boxes) {
+        if (!tabs.enabled()) return;
         if (boxes.isEmpty() && !chrome.top() && !(chrome.rail && tabs.filter)) {
             cover.update(boxes, chrome);
             if (panel != null) panel.setVisibility(View.GONE);
@@ -321,7 +395,10 @@ final class PrimeCatalogue implements Runnable {
                     && key((KeyEvent) args[0])) return true;
             if ("dispatchTouchEvent".equals(method.getName()) && args[0] instanceof MotionEvent
                     && touch((MotionEvent) args[0])) return true;
-            if ("onWindowFocusChanged".equals(method.getName()) && Boolean.FALSE.equals(args[0])) reset(650);
+            if ("onWindowFocusChanged".equals(method.getName()) && Boolean.FALSE.equals(args[0])) {
+                cancel();
+                reset(650);
+            }
         }
         try {
             return method.invoke(original, args);
@@ -350,6 +427,7 @@ final class PrimeCatalogue implements Runnable {
             default: return;
         }
         if (closed || original == null || !eligible()) return;
+        cancel();
         long now = SystemClock.uptimeMillis();
         moving = now + 850;
         original.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
@@ -360,12 +438,24 @@ final class PrimeCatalogue implements Runnable {
     private boolean key(KeyEvent event) {
         int code = event.getKeyCode();
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        long now = SystemClock.uptimeMillis();
+        if (resume != null) {
+            if (completion != null || event.getRepeatCount() != 0 || !event.hasNoModifiers()
+                    || event.isCanceled() || event.isLongPress() || held != KeyEvent.KEYCODE_UNKNOWN
+                    || (code != KeyEvent.KEYCODE_DPAD_CENTER && code != KeyEvent.KEYCODE_ENTER)) cancel();
+            else if (down && readyForPress() && eligible()) resume.down(menu, code, event.getDownTime(), now);
+            else if (event.getAction() == KeyEvent.ACTION_UP) resume.up(code, event.getDownTime(), now);
+            else cancel();
+        }
+        if (!tabs.enabled()) {
+            if (down) reset(170);
+            return false;
+        }
         if (blocked == code && code != KeyEvent.KEYCODE_UNKNOWN) {
             if (!down) blocked = KeyEvent.KEYCODE_UNKNOWN;
             return true;
         }
         int arrow = direction(code);
-        long now = SystemClock.uptimeMillis();
         if (down && arrow != 0 && !closed && browsing()) {
             if (navigation.key(now - scanned < 950 ? chrome : PrimeMenu.NONE, arrow, now)) {
                 blocked = code;
@@ -399,6 +489,11 @@ final class PrimeCatalogue implements Runnable {
     }
 
     private boolean touch(MotionEvent event) {
+        cancel();
+        if (!tabs.enabled()) {
+            reset(230);
+            return false;
+        }
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             touch = cover.hit(event.getX(), event.getY());

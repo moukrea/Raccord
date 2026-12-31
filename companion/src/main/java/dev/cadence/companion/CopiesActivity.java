@@ -258,7 +258,7 @@ public final class CopiesActivity extends TvPage {
                 s.oldPatch() ? tr("Rebuild the copy once to control it from Raccord.") :
                 s.changedSelection() ? tr("Rebuild to apply your new Morphe selection.") :
                 s.patchAvailable() ? tr("Rebuild to apply the latest Raccord patch. Your settings stay in place.") :
-                        selected == PlayerApp.PRIME ? tr("If the screen changes, wait for the message, then press Play or Resume again.") :
+                        selected == PlayerApp.PRIME ? tr("After a switch, press Play again only if prompted. Auto-resume is in Prime offers and purchases.") :
                         tr("Wait a few seconds. The full-screen player may briefly return to details and open again.") : s.reason();
         update(note, message ? CopyWork.description() : help);
         note.setTextColor((mine && stage == CopyWork.Stage.ERROR) || !s.available() || s.oldPatch() ? WARM : ACCENT);

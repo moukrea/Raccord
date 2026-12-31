@@ -116,7 +116,7 @@ public final class Updates extends JobService {
                 continue;
             }
             // Positive versions come from Google Play. Negative values identify local patch revisions.
-            long token = state.newer() ? state.officialVersion : -1L - CopyBuilder.PATCH_REVISION;
+            long token = state.newer() ? state.officialVersion : -1L - CopyBuilder.requiredRevision(app);
             if (!allowed(c) || p.getLong(key, -1) == token) continue;
             Intent open = CopiesActivity.intent(c, app);
             PendingIntent action = PendingIntent.getActivity(c, id, open,

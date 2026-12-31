@@ -49,6 +49,7 @@ final class WindowController implements Application.ActivityLifecycleCallbacks, 
     private void userInput(int code) {
         Activity a = current.get();
         if (a == null) return;
+        if (prepared != null) prepared.press = null;
         if (PlayerPreparation.returning(a)) PlayerPreparation.left(a);
         if (PlayerPreparation.PLAYER.equals(a.getClass().getName())) interrupted = true;
         boolean select = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
@@ -81,38 +82,67 @@ final class WindowController implements Application.ActivityLifecycleCallbacks, 
         }
         checkAt = SystemClock.uptimeMillis() + DisplayWait.LIMIT_MS;
         Log.i(Playback.TAG, "Preparing mode #" + owned);
-        if (prepared.prime) {
-            holdUntil = SystemClock.uptimeMillis() + 32000;
-            continuePrime(a);
-        }
+        if (prepared.prime) holdUntil = SystemClock.uptimeMillis() + 32000;
     }
 
-    private void continuePrime(Activity a) {
+    private boolean waitingForPrime(Activity a, long stamp) {
+        return stamp == generation && prime && holdUntil != 0 && automatic && prepared != null
+                && !a.isFinishing() && !a.isDestroyed() && Playback.menuSession();
+    }
+
+    private boolean onTarget(Activity a) {
+        Display d = a.getWindowManager().getDefaultDisplay();
+        return !playerOverride && owned != 0 && owned == prepared.target.id && a.hasWindowFocus()
+                && !a.isInPictureInPictureMode() && !a.isInMultiWindowMode()
+                && a.getWindow().getAttributes().preferredDisplayModeId == owned
+                && d != null && d.isValid() && d.getState() == Display.STATE_ON && d.getMode().getModeId() == owned;
+    }
+
+    private void prompt(Activity a, long stamp) {
+        if (!waitingForPrime(a, stamp) || !a.hasWindowFocus()) return;
+        boolean fr = "fr".equals(java.util.Locale.getDefault().getLanguage());
+        String prefix = onTarget(a) ? String.format(java.util.Locale.getDefault(), "%.3f Hz  ·  ", prepared.target.hz)
+                : fr ? "Fréquence inchangée  ·  " : "Display unchanged  ·  ";
+        String instruction = fr ? "Appuie à nouveau sur Lecture ou Reprendre" : "Choose Play or Resume again";
+        android.widget.Toast.makeText(a, prefix + instruction, android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    private void resumePrime(Activity a, long stamp, int code) {
+        if (!waitingForPrime(a, stamp)) return;
+        prepared.press = null;
+        try {
+            if (code > 0 && onTarget(a) && catalogue != null && catalogue.repeat(code)) {
+                Log.i(Playback.TAG, "Matched included Prime button, sent one selection");
+                // A host can ignore the second press. Never send another.
+                ui.postDelayed(() -> prompt(a, stamp), 2500);
+                return;
+            }
+        } catch (RuntimeException | LinkageError ignored) {}
+        prompt(a, stamp);
+    }
+
+    private void continuePrime(Activity a, boolean autoResume) {
         long stamp = generation;
         DisplayWait wait = new DisplayWait(SystemClock.uptimeMillis());
         ui.postDelayed(new Runnable() {
             @Override public void run() {
-                if (stamp != generation || !prime || holdUntil == 0 || !automatic || owned == 0
-                        || a.isFinishing() || a.isDestroyed() || !Playback.menuSession()) return;
-                Display d = a.getWindowManager().getDefaultDisplay();
-                int result = wait.sample(SystemClock.uptimeMillis(), a.hasWindowFocus()
-                        && d.isValid() && d.getMode().getModeId() == owned);
+                if (!waitingForPrime(a, stamp)) return;
+                int result = wait.sample(SystemClock.uptimeMillis(), onTarget(a));
                 if (result == DisplayWait.WAIT) {
                     ui.postDelayed(this, 80);
                     return;
                 }
-                boolean ok = result == DisplayWait.READY;
-                boolean fr = "fr".equals(java.util.Locale.getDefault().getLanguage());
-                if (!ok) {
+                if (result != DisplayWait.READY) {
                     // Withdrawing a rejected request must not turn a retry into a new probe.
                     restore(a.getWindow());
+                } else if (autoResume && catalogue != null && prepared.press != null) {
+                    PrimeResume.Press press = prepared.press;
+                    prepared.press = null;
+                    catalogue.verify(press, code -> resumePrime(a, stamp, code));
+                    return;
                 }
-                if (!a.hasWindowFocus()) return;
-                String prefix = ok ? String.format(java.util.Locale.getDefault(), "%.3f Hz  ·  ", prepared.target.hz)
-                        : fr ? "Fréquence inchangée  ·  " : "Display unchanged  ·  ";
-                String instruction = fr ? "Appuie à nouveau sur Lecture ou Reprendre"
-                        : "Choose Play or Resume again";
-                android.widget.Toast.makeText(a, prefix + instruction, android.widget.Toast.LENGTH_LONG).show();
+                prepared.press = null;
+                prompt(a, stamp);
             }
         }, 330);
     }
@@ -151,9 +181,9 @@ final class WindowController implements Application.ActivityLifecycleCallbacks, 
         // The catalogue also uses player state to stay out of playback with matching off.
         if (prime || disney) Playback.listen(this, disney);
         if (prepared != null && !automatic) finishProgramme(a.getWindow());
-        if (prime && options.tabs.enabled()) {
+        if (prime && (options.tabs.enabled() || options.resume)) {
             try {
-                catalogue = new PrimeCatalogue(a, options.tabs);
+                catalogue = new PrimeCatalogue(a, options.tabs, options.resume);
                 catalogue.start();
             } catch (RuntimeException | LinkageError | OutOfMemoryError problem) {
                 if (catalogue != null) catalogue.close();
@@ -161,6 +191,7 @@ final class WindowController implements Application.ActivityLifecycleCallbacks, 
                 Log.w(Playback.TAG, "Catalogue unavailable");
             }
         }
+        if (prepared != null && prepared.prime) continuePrime(a, options.resume);
         if (automatic) ui.post(this);
     }
 
@@ -355,7 +386,8 @@ final class WindowController implements Application.ActivityLifecycleCallbacks, 
                     Mode base = DisplayModes.of(d.getMode());
                     Mode next = DisplayModes.choose(d, base, fps);
                     if (next != null && next.id != base.id && !Rates.matches(base.hz, fps)) {
-                        PlayerPreparation.start(a, next, fps, prime);
+                        PlayerPreparation.start(a, next, fps, prime,
+                                prime && catalogue != null ? catalogue.takePress() : null);
                     }
                 } catch (RuntimeException | LinkageError e) {
                     Log.w(Playback.TAG, "Early display request unavailable");
