@@ -91,7 +91,12 @@ After `tools/ci-build.sh`, the following commands create and shut down isolated 
 TV_API=30 tools/with-tv.sh tools/check-tv.sh
 TV_API=34 tools/with-tv.sh tools/check-tv.sh
 TV_API=30 tools/with-tv.sh python3 -u tools/check-copies.py
+TV_API=34 tools/with-tv.sh python3 -u tools/check-copies.py
 ```
+
+With the bundle built, run `scripts/test-startup-dex.sh` to check the frame rate arguments
+and playback entry point in both patchers. This uses synthetic method signatures on the
+computer. It does not need a device or an account.
 
 For the optional TV integration, `scripts/module.sh --lab` also builds a synthetic patch
 from `tests/morphe`. Only the test manager embeds those fixtures. The test applies the patch,

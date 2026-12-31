@@ -102,9 +102,10 @@ commit. See [the build guide](CONTRIBUTING.md) to repeat the checks.
 | --- | --- |
 | Android TV 11 and 14 playback | One observer follows three synthetic players in sequence at 23.976, 24 and 25 fps, then releases its request. |
 | Window lifecycle | A real window with simulated available modes exercises selection at the same resolution, pause and withdrawal. |
+| Early playback | Synthetic players exercise a full-window preview, a second selection and the one-time Disney+ player restart. A separate DEX test verifies the exact frame rate arguments and the launch call in both patchers. |
 | Patched playback | Seven generated H.264 clips cover synchronous and asynchronous MediaCodec, boolean release and an explicit surface hint, from 23.976 to 59.94 fps. |
 | Prime menu | A synthetic grid checks masks, adjacent included titles, navigation and secure windows. Without a menu rail, a retained full-size player must be idle and two markers must align. An autoplay preview can keep an already visible menu while the rail remains on screen. Selecting a programme or losing the rail suspends that preview check. |
-| Android TV 11 copies | A separate test manager accepts the synthetic signer only. It creates version 700, notices the updated original and installs 701 over the copy after confirmation. |
+| Android TV 11 and 14 copies | A separate test manager accepts the synthetic signer only. It checks the start page chooser, creates version 700, notices the updated original and installs 701 over the copy after confirmation. |
 | Optional module | A synthetic signed bundle exercises install confirmation, rejected checksum, explicit trust, package and version filtering, a DEX marker in the installed copy and removal on rebuild. |
 | Getting started | Offline English and French navigation at four widths, installer choices, clipboard fallback and timing comparisons for judder, micro-stutters, uneven pacing and a matched control. |
 | Raccord updater | An offline fixture starts at 0.0.1, displays release notes and exercises the Android confirmation, installation time and restart. |

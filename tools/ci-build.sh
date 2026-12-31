@@ -27,6 +27,7 @@ scripts/copy-fixtures.sh
 scripts/companion.sh copy-lab
 scripts/test-copy-builder.sh
 scripts/test-morphe.sh
+scripts/test-startup-dex.sh
 scripts/test-guards.sh
 python3 scripts/package.py
 python3 tools/check-package.py dist
