@@ -18,7 +18,7 @@ public final class MainActivity extends Activity {
     private static final String TAG = "RaccordStartTest";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private MediaSession session;
-    private int original, target, visits;
+    private int original, target, visits, focused;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -43,6 +43,13 @@ public final class MainActivity extends Activity {
     @Override public void onResume() {
         super.onResume();
         if (++visits > 2) throw new AssertionError("Reopened the preparation screen");
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // A cold TV emulator may take several seconds to focus a resumed window.
+        if (!hasFocus || visits == focused) return;
+        focused = visits;
         ui.postDelayed(() -> {
             if (!hasWindowFocus()) throw new AssertionError("Player is not in front");
             if (visits == 1) {

@@ -102,8 +102,10 @@ def prime_tabs():
     control("Start page.*Prime", click=False)
     control("Restore all tabs")
     control("Start page.*Home", click=False)
-    shell("input", "keyevent", "KEYCODE_BACK")
-    shell("input", "keyevent", "KEYCODE_BACK")
+    control("Back")
+    # Android can drop a second Back press while it is still closing the first window.
+    control("Tabs and start page", click=False)
+    control("Back")
 
 
 def extra_patch():

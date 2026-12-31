@@ -38,9 +38,7 @@ public final class PlaybackActivity extends Activity {
 
         public void setRequest(Object value) {
             if (value != request || ++forwards != attempts) throw new AssertionError("Changed or repeated request");
-            if (attempts == 1) {
-                ui.postDelayed(() -> Playback.variantRate(23.97), 1500);
-            } else {
+            if (attempts == 2) {
                 if (SystemClock.uptimeMillis() - started < 2600 || !hasWindowFocus() ||
                         getWindow().getAttributes().preferredDisplayModeId != getDisplay().getMode().getModeId()) {
                     throw new AssertionError("Unsafe launch");
@@ -48,6 +46,17 @@ public final class PlaybackActivity extends Activity {
                 Playback.variantRate(23.97);
                 ui.postDelayed(PlaybackActivity.this::finish, 1250);
             }
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && attempts == 1 && forwards == 1) {
+            ui.postDelayed(() -> {
+                if (!isFinishing() && !isDestroyed() && attempts == 1 && hasWindowFocus()) {
+                    Playback.variantRate(23.97);
+                }
+            }, 1500);
         }
     }
 }
