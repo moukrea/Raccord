@@ -57,10 +57,11 @@ public final class PatchesActivity extends TvPage {
     }
 
     private void refresh(String message) {
+        String installAtRequest = ModuleInstall.message;
         snapshots(new PlayerApp[]{store.player}, found -> {
             if (runningTask || !resumed) return;
             state = found[0];
-            render(message);
+            render(installAtRequest.equals(ModuleInstall.message) ? message : ModuleInstall.message);
         });
     }
 
@@ -73,7 +74,7 @@ public final class PatchesActivity extends TvPage {
         tag(left, tr("Sources for ") + store.player.title);
         View focus = null;
         if (state.available()) {
-            if (!ready) {
+            if (!ready || waiting) {
                 if (waiting) {
                     if (!ModuleInstall.downloading) focus = button(left, tr("Cancel installation"), 44, v -> {
                         ModuleInstall.cancel(this);
