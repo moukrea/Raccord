@@ -27,7 +27,8 @@ APK = ROOT / "companion/build/raccord.apk"
 MODULE = ROOT / "morphe/build/raccord-morphe.apk"
 PUBLIC = ROOT / "morphe-signing.pub"
 SCREENSHOTS = tuple(f"docs/screenshots/{screen}-{theme}-{language}.png"
-                    for screen in ("home", "settings", "prime", "copies", "setup", "setup-2", "setup-3", "setup-4")
+                    for screen in ("home", "settings", "prime", "tabs", "copies", "patches",
+                                   "setup", "setup-2", "setup-3", "setup-4")
                     for theme in ("light", "dark") for language in ("en", "fr"))
 GUIDES = ("Start.html", "GUIDE.md", "README.md", "README.fr.md", "VERIFICATION.md",
           "CONTRIBUTING.md", "SECURITY.md", "LICENSE", "NOTICE", "patches/LICENSE", "patches/NOTICE",

@@ -65,6 +65,15 @@ if __name__ == "__main__":
                 control(button(title))
                 shell("input", "keyevent", "KEYCODE_DPAD_LEFT")
                 capture(name, screen)
+                if name == "prime":
+                    control(button("Tabs and start page"))
+                    control(button("Home") + ".*")
+                    control("Prime")
+                    control(button("Sports") + ".*")
+                    shell("input", "keyevent", "KEYCODE_DPAD_LEFT")
+                    capture("tabs", "PrimeTabsActivity")
+                    control(button("Restore all tabs"))
+                    shell("input", "keyevent", "KEYCODE_BACK")
                 if name == "setup":
                     for step in (2, 3, 4):
                         control(button("Continue"))

@@ -161,7 +161,7 @@ function createRaccordDemo({$, all, t, select, language}) {
       if (to <= from) continue;
       const block = document.createElement("span");
       block.textContent = number((off-on)*1000/second);
-      block.title = t("Frame ", "Image ") + (i+1) + " · " + ms(off-on);
+      block.title = t("Frame ", "Image ") + (i-first+1) + " · " + ms(off-on);
       block.style.flex = (to-from) + " 1 0";
       if (!matched && off-on > period*1.6) block.className = "hold";
       track.strip.append(block);

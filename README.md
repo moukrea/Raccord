@@ -31,17 +31,21 @@ releases the request. Pick a symptom to compare the two tracks in the interactiv
 Matching can help with these timing mismatches. Network stalls, decoding delays and motion
 already present in the film have other causes.
 
-- **Keep the official apps.** Watch Prime Video, Netflix and Disney+ as usual after a one-time
-  guided setup. Choose which players Raccord follows and whether to start at boot.
+- **Keep the official apps.** After a one-time guided setup, Raccord can measure frame times
+  for Prime Video, Netflix and Disney+. Only Netflix uses this route for an HDMI resync.
+  When Prime previews and programmes look identical to Android, Raccord only measures.
 - **Follow each video.** A film at 23.976 fps, a 24 fps episode and a 25 fps broadcast can use
   different modes at the same resolution. [See how the timing works](https://moukrea.github.io/Raccord/en/#demo).
 - **Check before switching.** Observe a title without changing the display. Reopen Raccord to see
   the last measurement. Android and your HDMI equipment decide which modes actually work.
-- **Use the remote.** Optionally build a separate Prime Video or Disney+ copy on the TV without
-  ADB. Keep the original and look for the small white Raccord mark under the player's logo.
-  Netflix uses the official app only.
-- **Hide some extra offers.** The Prime Video copy can hide tiles marked with a yellow shopping bag.
-  The filter is experimental. Use [Amazon purchase restrictions](https://www.primevideo.com/settings/parental-controls)
+- **Prepare the screen before playback.** Build a [separate copy](https://moukrea.github.io/Raccord/en/#copies)
+  of Prime Video or Disney+ on the TV without ADB. A supported Disney+ player reopens automatically.
+  In Prime Video, wait for the message and select **Play** or **Resume** again if the mode changes.
+  Look for the small white Raccord mark under the player's logo. Netflix uses the original only.
+- **Choose your Prime menu.** Hide individual tabs and pick the opening page when hiding Home.
+  The experimental [offer filter](https://moukrea.github.io/Raccord/en/#prime) hides Subscriptions,
+  Store and recognized promotions and paid cards, including search results.
+  Use [Amazon purchase restrictions](https://www.primevideo.com/settings/parental-controls)
   to protect purchases and subscriptions.
 - **Update from the TV.** A button in the top bar shows new Raccord releases. Separate alerts
   let you know when Google Play updates a player or Raccord has a new patch for your copy.
@@ -90,6 +94,9 @@ To revoke both permissions, run the installer again and choose action **4**.
 **For copies without ADB**, install [raccord.apk](https://github.com/moukrea/Raccord/releases/latest/download/raccord.apk)
 on the TV and follow the [Prime Video and Disney+ instructions](https://moukrea.github.io/Raccord/en/#copies).
 Keep your originals. A service may refuse to start, sign in or play with a copy.
+
+**Already using a copy?** Update Raccord, then open **Patched copies → Rebuild copy → Prepare →
+Install copy** for each player. Updating the manager alone leaves the old playback code in place.
 
 **For offline instructions**, extract the [complete pack](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
 and open `Start.html`.

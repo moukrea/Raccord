@@ -31,17 +31,22 @@ que la précédente. À l’arrêt, il retire sa demande. Compare les deux piste
 Ces exemples illustrent un décalage entre vidéo et écran. Une connexion qui coupe, un lecteur
 qui saute des images ou les saccades présentes dans le film demandent d’autres solutions.
 
-- **Garde les applications officielles.** Après une configuration guidée, utilise Prime Video,
-  Netflix et Disney+ comme d’habitude. Tu choisis les lecteurs à suivre et le démarrage avec la TV.
+- **Garde les applications officielles.** La configuration guidée permet de mesurer la cadence
+  de Prime Video, Netflix et Disney+. Seul Netflix utilise ce parcours pour une resynchronisation
+  HDMI. Quand Android ne distingue pas un aperçu Prime d’un programme, Raccord se limite à la mesure.
 - **Suis chaque vidéo.** Un film à 23,976 i/s, un épisode à 24 i/s et une émission à 25 i/s peuvent
   utiliser des fréquences différentes à résolution constante. [Voir la démonstration](https://moukrea.github.io/Raccord/fr/#demo).
 - **Vérifie avant de basculer.** Observe une vidéo sans changer l’affichage. Rouvre Raccord pour
   lire la dernière mesure. Android et ton équipement HDMI déterminent les modes utilisables.
-- **Fais tout à la télécommande.** Tu peux créer une copie locale de Prime Video ou Disney+ sans
-  ADB. Garde l’original et repère la petite signature blanche Raccord sous le logo du service.
-  Pour Netflix, utilise l’application officielle.
-- **Masque certaines offres en supplément.** Sur la copie Prime Video, le filtre expérimental
-  reconnaît les tuiles marquées d’un sac jaune. Active les [restrictions d’achat Amazon](https://www.primevideo.com/settings/parental-controls)
+- **Prépare l’écran avant la lecture.** Crée une [copie](https://moukrea.github.io/Raccord/fr/#copies)
+  de Prime Video ou Disney+ sur la TV sans ADB. Sur la version compatible de Disney+, le lecteur
+  se rouvre automatiquement. Si la fréquence change sur Prime, attends le message puis choisis
+  une deuxième fois **Lecture** ou **Reprendre**. La marque blanche Raccord distingue chaque copie.
+  Netflix utilise uniquement l’original.
+- **Choisis ton menu Prime.** Masque chaque rubrique séparément et choisis la page de démarrage
+  quand tu masques Accueil. Le [filtre expérimental](https://moukrea.github.io/Raccord/fr/#prime)
+  masque Abonnements, Boutique ainsi que les promotions et vignettes payantes reconnues, recherche comprise.
+  Active les [restrictions d’achat Amazon](https://www.primevideo.com/settings/parental-controls)
   pour protéger les achats et abonnements.
 - **Mets à jour depuis la TV.** Un bouton apparaît en haut de l’écran pour les nouvelles versions
   de Raccord. Tes copies ont leurs propres alertes pour les mises à jour du lecteur ou du patch.
@@ -91,6 +96,10 @@ accès, relance l’assistant et choisis **4** au menu des actions.
 **Sans ordinateur pour le suivi des copies** · Installe [raccord.apk](https://github.com/moukrea/Raccord/releases/latest/download/raccord.apk)
 sur la TV et suis [le parcours sans ADB](https://moukrea.github.io/Raccord/fr/#copies) pour Prime Video
 ou Disney+. Garde les originaux. Une copie peut être refusée au démarrage, à la connexion ou à la lecture.
+
+**Tu as déjà une copie ?** Mets Raccord à jour, puis choisis **Copies patchées → Recréer la copie →
+Préparer → Installer la copie** pour chaque lecteur. La mise à jour de Raccord seule conserve
+l’ancien code de lecture dans les copies.
 
 **Pour garder le guide hors ligne**, décompresse le [pack complet](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
 et ouvre `Start.html`.

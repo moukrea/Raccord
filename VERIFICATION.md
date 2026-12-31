@@ -1,20 +1,50 @@
 # What has been tested
 
 **A measured frame rate and an HDMI switch are different results.** Raccord can detect 23.976 fps,
-choose a compatible mode and have Android decline the request. The test TVs expose a single
-60 Hz mode. Confirm the output using the signal information on the TV or receiver.
+choose a compatible mode and have Android decline the request. The emulators expose a single
+60 Hz mode. The hardware checks below use the active display mode reported by Android.
+The TV or receiver's signal information provides an independent check.
 
-## Evidence by player
+## Playback on hardware
+
+Short playback tests on a Shield TV Pro running Android TV 11 used signed-in TV copies and
+included episodes. The menu was at 60 Hz. Both streams reported 23.97 fps in early metadata.
+Changing mode after startup interrupted Prime Video with an HDMI message and returned Disney+
+to the title page. The following results were observed on development builds of the early
+startup patch. The frame rate is chosen from modes at the current resolution.
+
+| Player | Observed on this setup |
+| --- | --- |
+| Disney+ 26.23.1+rc1-2026.12.17 | One press. The first player closed. Android reported 23.976 Hz before the replacement received the playback request. Decoder configuration followed about 4 seconds after the new mode appeared. Playback started about 10 seconds after selection and continued until paused after 19 seconds. Back restored 60 Hz. |
+| Prime Video 6.24.15+v16.0.1.422-allAbis | The first decoder closed and the session went idle before the display request. A second press on Resume at 23.976 Hz started playback. It continued until paused after about 21 seconds. Leaving the player restored 60 Hz. |
+
+A 23.976 fps Prime preview stayed at 60 Hz. A separate Live TV navigation test showed why
+full-window bounds and buffering alone are insufficient. The copy now also requires a recent
+selection. The official observer cannot see that press and only measures on ambiguous Ignite
+surfaces. Disney+ catalogue surfaces are excluded. The observer skips disruptive mode
+changes for both services once playback has started.
+
+The Prime menu checks included a hidden Store, a hidden Subscriptions tab, an alternate
+start page, a trial banner and paid search results beside included titles. Some promotions
+can appear before the next menu scan. Offers without a recognized marker and changes in
+layout can defeat the filter. It has no access to the account's entitlements.
+
+These are short checks of particular versions on one HDMI chain. They do not establish
+support for other players, devices, titles, live streams, HDR, audio formats or episode
+transitions. No subscriber data, screenshots of these accounts or third-party APKs are
+included in the test fixtures.
+
+## Earlier guest and emulator checks
 
 | Player | Original app | Locally signed copy |
 | --- | --- | --- |
 | Prime Video | Raccord 0.6.0 estimated 25 fps on a full-size guest preview. Smaller previews at 25 and 30 fps were ignored. | Guest previews produced 23.976 and 25 fps decoder timestamps. Marked offers were hidden in a supported menu layout. |
 | Netflix | The app ID and synthetic playback are covered. No Netflix stream was tested. | No copy option. Netflix TV 11.0.1 build 19770 stopped after local signing even with unchanged program code. The cause was not established. |
-| Disney+ | Reached the privacy screen. No Disney+ stream was tested. | The 0.6.0 copy reached the privacy screen. |
+| Disney+ | Reached the privacy screen. No Disney+ stream was tested in the official app. | The 0.6.0 copy reached the privacy screen. |
 
 The initial Prime offline message appeared on both the original and the copy. The emulator
 was in airplane mode with no default network. Both reached the guest catalogue when online.
-These checks used no subscriber account. They cannot establish current login,
+These guest checks used no subscriber account. They cannot establish current login,
 protected playback, picture quality, HDR, Dolby Vision, multichannel audio or hardware support.
 
 In a follow-up check on the Prime Video build below, the app kept a full-size, idle

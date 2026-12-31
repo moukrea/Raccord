@@ -139,13 +139,40 @@ A protected surface, tunneled video, a menu preview or missing timestamps can pr
 5. Update the module from the same screen after updating Raccord. Third-party bundles are
    fetched only on request. Check each update yourself. See [module details](morphe/README.md).
 
+## Before the first frame
+
+The official observer sees timing only after frames start arriving. With Prime Video and Disney+
+it skips changes that would interrupt HDMI. When Prime uses the same full-screen window for a
+preview and a film, the observer reports timing only. Use a copy to prepare the display earlier.
+
+1. If your copy predates this update, choose **Patched copies → Rebuild copy → Prepare → Install copy**.
+   Keep the same installation of Raccord to preserve its signing key.
+2. Check that **Frame rate matching** is set to **Auto** for this copy. Open the tile with the
+   white mark and start an included title. Wait through the brief black screen.
+3. **Disney+** can return briefly to details and open its full-screen player again. Give it
+   a few seconds. Back cancels the transition.
+4. **Prime Video** can return to the title. Wait for the message, then press **Play** or
+   **Resume** once more. Moving away or waiting about half a minute releases the mode.
+   Raccord never presses Select for you.
+
+If Android already has a suitable refresh rate, playback continues directly. On unsupported
+layouts, unknown rates or missing display modes the app may keep its current setting.
+If playback fails, switch off matching for that copy and test the original.
+
 ## Prime Video and purchases
 
 In the official app, start with the Prime tab or select a channel you subscribe to.
 In Raccord, open **Prime Video · Offers and purchases → Hide extra offers**. This option applies
-to a managed Prime Video copy. The filter recognizes a yellow shopping bag in supported menus.
+to a managed Prime Video copy. The filter hides Subscriptions and Store, looks for the yellow
+shopping bag in supported rows and search results, and masks recognized promotional banners.
 It does not know what your subscription covers. Offers can slip through and included titles can
 be hidden. It cannot stop a purchase, rental or subscription.
+
+Open **Tabs and start page** to show or hide Home, Movies, TV shows, Sports, Live TV, Prime
+or Subscriptions. Turn off the offer filter to change Subscriptions independently. Hiding Home
+or your current start page asks which visible tab to open instead. Cancel leaves it in place.
+Reopen the copy after editing. Use **Restore all tabs** to undo your choices. The filter
+continues to hide Subscriptions and Store while enabled.
 
 Choose **Set up the Amazon PIN** or go to [Amazon parental controls](https://www.primevideo.com/settings/parental-controls).
 Set the account PIN, enable purchase restrictions and check that Amazon asks for authorization

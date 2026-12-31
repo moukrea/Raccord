@@ -63,5 +63,13 @@ Test artifacts use temporary keys. Install public builds from GitHub Releases.
   [Platform-Tools](https://developer.android.com/tools/releases/platform-tools) from Google
   after consent. It checks a pinned SHA-256 before extraction. Authorize only your own
   computer, use a trusted network, then disable debugging on the TV.
+- **Playback inside a copy.** The extension reads numeric timing, player state and view geometry.
+  The Disney+ transition keeps the player's own explicit launch request in memory for one
+  retry within the same app and task. The Prime copy checks for a recent remote selection.
+  These operations send no title, intent, key input or session data to Raccord.
+- **Prime menus.** Enabling a menu change or the offer filter allows the copy to examine its
+  own supported menu surface in memory. It clears the working pixels after each scan. It never
+  captures the display, player buffer or a secure window. Navigation can forward arrow presses
+  to skip hidden tabs or Store. It never issues a confirmation.
 - **Purchases.** The offer filter is a display preference. Set up purchase restrictions with
   [Amazon](https://www.primevideo.com/settings/parental-controls). Never enter your PIN in Raccord.
