@@ -153,11 +153,26 @@ preview and a film, the observer reports timing only. Use a copy to prepare the 
    a few seconds. Back cancels the transition.
 4. **Prime Video** can return to the title. Wait for the message, then press **Play** or
    **Resume** once more. Moving away or waiting about half a minute releases the mode.
-   Raccord never presses Select for you.
 
 If Android already has a suitable refresh rate, playback continues directly. On unsupported
 layouts, unknown rates or missing display modes the app may keep its current setting.
 If playback fails, switch off matching for that copy and test the original.
+
+### Optional auto-resume on Prime Video
+
+1. Set up [Amazon purchase restrictions](https://www.primevideo.com/settings/parental-controls)
+   first. A visual check can make a mistake. Leave auto-resume off on a shared TV if in doubt.
+2. Rebuild your Prime copy if Raccord offers a patch update. Open **Prime Video → Auto-resume
+   after switch**, read the warning and choose **Enable**. The offer filter is independent.
+3. Reopen the tile with the white Raccord mark. On a title page, let the menu settle. Briefly
+   press **OK** on the focused ▶ button above **Included with Prime** or **Inclus avec Prime**.
+4. If the screen switches, leave the remote alone. An arrow cancels. Once the mode is stable,
+   the copy checks the menu again. It can repeat OK once if the same title, button, blue check
+   and inclusion label are still visible. If prompted, check the selection and press OK yourself.
+
+Auto-resume is experimental and off by default. Only supported English and French layouts qualify.
+It uses the menu in memory on your TV. No image is saved or sent. It cannot check your subscription.
+Turn it off in the same menu and reopen the copy to return to manual confirmation.
 
 ## Prime Video and purchases
 

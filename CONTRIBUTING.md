@@ -115,7 +115,10 @@ Keep the guide functional under both GitHub Pages and `file:`. The guide and scr
 under `docs/`. The release includes the same pages for offline use.
 
 `tools/capture-tv.py` captures the installed app on a fresh English Android TV 11 test AVD
-under `tools/with-tv.sh`. Run `python3 tools/readme-shots.py` to frame those captures and
+under `tools/with-tv.sh`. Use `--output DIR` to review new images separately. You can also
+run CI manually with **Capture the bilingual guide** enabled and download `guide-captures`
+from the run. Review the images before replacing the corresponding files in `docs/screenshots`.
+Run `python3 tools/readme-shots.py` to frame those captures and
 render the logo assets in Chromium. Use `--brand-only` to skip screenshots or `--fonts` with
 fontTools and Brotli to refresh the bundled font formats. Keep publisher graphics private.
 

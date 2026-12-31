@@ -34,6 +34,15 @@ support for other players, devices, titles, live streams, HDR, audio formats or 
 transitions. No subscriber data, screenshots of these accounts or third-party APKs are
 included in the test fixtures.
 
+## Prime auto-resume on an emulator
+
+The hardware result above used a manual second press. An Android 11 emulator tested the
+optional second press with synthetic menu artwork, an actual Android menu surface and a
+simulated mode list. With the same included episode, the copy issued one selection after
+the mode settled. Changing the episode or turning the option off required manual input.
+An independent window test kept a one-pixel overlay across two activities and restored
+the test app's overlay permission. A single-mode emulator cannot verify HDMI continuity.
+
 ## Earlier guest and emulator checks
 
 | Player | Original app | Locally signed copy |
@@ -102,7 +111,7 @@ commit. See [the build guide](CONTRIBUTING.md) to repeat the checks.
 | --- | --- |
 | Android TV 11 and 14 playback | One observer follows three synthetic players in sequence at 23.976, 24 and 25 fps, then releases its request. |
 | Window lifecycle | A real window with simulated available modes exercises selection at the same resolution, pause and withdrawal. |
-| Early playback | Synthetic players exercise a full-window preview, a second selection and the one-time Disney+ player restart. A separate DEX test verifies the exact frame rate arguments and the launch call in both patchers. |
+| Early playback | Synthetic players exercise a full-window preview, manual and automatic Prime selection, a changed episode and the one-time Disney+ player restart. A separate DEX test verifies the exact frame rate arguments and the launch call in both patchers. |
 | Patched playback | Seven generated H.264 clips cover synchronous and asynchronous MediaCodec, boolean release and an explicit surface hint, from 23.976 to 59.94 fps. |
 | Prime menu | A synthetic grid checks masks, adjacent included titles, navigation and secure windows. Without a menu rail, a retained full-size player must be idle and two markers must align. An autoplay preview can keep an already visible menu while the rail remains on screen. Selecting a programme or losing the rail suspends that preview check. |
 | Android TV 11 and 14 copies | A separate test manager accepts the synthetic signer only. It checks the start page chooser, creates version 700, notices the updated original and installs 701 over the copy after confirmation. |

@@ -40,7 +40,9 @@ already present in the film have other causes.
   the last measurement. Android and your HDMI equipment decide which modes actually work.
 - **Prepare the screen before playback.** Build a [separate copy](https://moukrea.github.io/Raccord/en/#copies)
   of Prime Video or Disney+ on the TV without ADB. A supported Disney+ player reopens automatically.
-  In Prime Video, wait for the message and select **Play** or **Resume** again if the mode changes.
+  In Prime Video, select **Play** or **Resume** again when prompted. The optional
+  [auto-resume check](https://moukrea.github.io/Raccord/en/#copies) can repeat OK once on the same
+  included title. It is experimental and off by default.
   Look for the small white Raccord mark under the player's logo. Netflix uses the original only.
 - **Choose your Prime menu.** Hide individual tabs and pick the opening page when hiding Home.
   The experimental [offer filter](https://moukrea.github.io/Raccord/en/#prime) hides Subscriptions,
@@ -96,7 +98,8 @@ on the TV and follow the [Prime Video and Disney+ instructions](https://moukrea.
 Keep your originals. A service may refuse to start, sign in or play with a copy.
 
 **Already using a copy?** Update Raccord, then open **Patched copies → Rebuild copy → Prepare →
-Install copy** for each player. Updating the manager alone leaves the old playback code in place.
+Install copy** for the player showing a patch update. Updating the manager alone leaves the old
+playback code in place.
 
 **For offline instructions**, extract the [complete pack](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
 and open `Start.html`.

@@ -40,8 +40,10 @@ qui saute des images ou les saccades présentes dans le film demandent d’autre
   lire la dernière mesure. Android et ton équipement HDMI déterminent les modes utilisables.
 - **Prépare l’écran avant la lecture.** Crée une [copie](https://moukrea.github.io/Raccord/fr/#copies)
   de Prime Video ou Disney+ sur la TV sans ADB. Sur la version compatible de Disney+, le lecteur
-  se rouvre automatiquement. Si la fréquence change sur Prime, attends le message puis choisis
-  une deuxième fois **Lecture** ou **Reprendre**. La marque blanche Raccord distingue chaque copie.
+  se rouvre automatiquement. Sur Prime, choisis à nouveau **Lecture** ou **Reprendre** si le message
+  le demande. La [reprise auto](https://moukrea.github.io/Raccord/fr/#copies) peut répéter OK une seule
+  fois sur le même titre inclus. Cette option expérimentale est désactivée par défaut.
+  La marque blanche Raccord distingue chaque copie.
   Netflix utilise uniquement l’original.
 - **Choisis ton menu Prime.** Masque chaque rubrique séparément et choisis la page de démarrage
   quand tu masques Accueil. Le [filtre expérimental](https://moukrea.github.io/Raccord/fr/#prime)
@@ -98,7 +100,7 @@ sur la TV et suis [le parcours sans ADB](https://moukrea.github.io/Raccord/fr/#c
 ou Disney+. Garde les originaux. Une copie peut être refusée au démarrage, à la connexion ou à la lecture.
 
 **Tu as déjà une copie ?** Mets Raccord à jour, puis choisis **Copies patchées → Recréer la copie →
-Préparer → Installer la copie** pour chaque lecteur. La mise à jour de Raccord seule conserve
+Préparer → Installer la copie** pour le lecteur qui signale un nouveau patch. La mise à jour de Raccord seule conserve
 l’ancien code de lecture dans les copies.
 
 **Pour garder le guide hors ligne**, décompresse le [pack complet](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
