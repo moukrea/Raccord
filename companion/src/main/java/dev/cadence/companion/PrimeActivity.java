@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.widget.TextView;
 
 import dev.cadence.copy.PlayerApp;
+import dev.cadence.core.PrimeTabs;
 
 /** Do not imply that filtering some offers has enabled the account's purchase restrictions. */
 public final class PrimeActivity extends TvPage {
@@ -24,9 +25,11 @@ public final class PrimeActivity extends TvPage {
         super.onCreate(b);
         page("Prime Video", 51);
         tag(left, tr("Patched copy   ·   No ADB"));
-        filter = button(left, "", 46, v -> toggle());
-        copy = button(left, "", 46, v -> open());
-        note = line(left, "", 16, 86, MUTED, false);
+        filter = button(left, "", 42, v -> toggle());
+        button(left, tr("Tabs and start page"), 42,
+                v -> startActivity(new Intent(this, PrimeTabsActivity.class)));
+        copy = button(left, "", 42, v -> open());
+        note = line(left, "", 16, 81, MUTED, false);
         tag(left, tr("Purchase protection"));
         button(left, tr("Set up the Amazon PIN"), 46,
                 v -> startActivity(new Intent(this, PinActivity.class)));
@@ -52,7 +55,7 @@ public final class PrimeActivity extends TvPage {
 
     private void open() {
         if (state == null) { fetch(); return; }
-        if (state.configurable()) Players.copy(this, PRIME);
+        if (state.currentPatch()) Players.copy(this, PRIME);
         else manage();
     }
 
@@ -64,14 +67,19 @@ public final class PrimeActivity extends TvPage {
             return;
         }
         new AlertDialog.Builder(this).setTitle(tr("Hide extra offers in the copy?"))
-                .setMessage(tr("The copy looks for the yellow shopping bag and covers matching tiles. ") +
-                        tr("When it also recognises the selection frame, it ignores OK on that tile.\n\n") +
+                .setMessage(tr("Hide Subscriptions, Store and recognised extra offers in the menu and search. ") +
+                        tr("Use the arrows to skip hidden items.\n\n") +
                         tr("The filter processes the menu on this TV. It saves and sends no images. ") +
                         tr("Videos and the official app stay unchanged.\n\n") +
                         tr("Some offers remain accessible. Set up an Amazon PIN and purchase restrictions."))
                 .setNegativeButton(tr("Cancel"), null)
                 .setPositiveButton(tr("Enable"), (dialog, id) -> {
-                    prefs.edit().putBoolean(CopySettings.HIDE_EXTRAS, true).apply();
+                    int hidden = prefs.getInt(CopySettings.HIDDEN, 0);
+                    if ((hidden | (1 << PrimeTabs.SUBSCRIPTIONS)) == PrimeTabs.ALL) {
+                        hidden &= ~(1 << PrimeTabs.PRIME);
+                    }
+                    prefs.edit().putBoolean(CopySettings.HIDE_EXTRAS, true)
+                            .putInt(CopySettings.HIDDEN, hidden).apply();
                     refresh();
                     copy.requestFocus();
                 }).show();
@@ -89,12 +97,13 @@ public final class PrimeActivity extends TvPage {
             return;
         }
         update(status, s.status());
-        update(copy, s.configurable() ? tr("Open copy") : s.oldPatch() ? tr("Refresh patch")
+        update(copy, s.currentPatch() ? tr("Open copy") : s.configurable() || s.oldPatch() ? tr("Refresh patch")
                 : s.available() ? tr("Create Prime Video copy") : tr("Check Prime Video version"));
         update(official, s.source != null ? tr("Open original") : tr("Install Prime Video"));
-        note.setTextColor(active && !s.configurable() ? WARM : MUTED);
-        update(note, !active ? tr("This experimental filter covers offers with a yellow shopping bag. You can set frame rate matching separately.")
-                : s.configurable() ? tr("The filter takes effect when you open the copy. Use the arrows to move past a hidden offer.")
+        note.setTextColor(!s.currentPatch() && (active || s.configurable()) ? WARM : MUTED);
+        update(note, s.configurable() && !s.currentPatch() ? tr("Rebuild once for the new top menu, search filter and playback changes.")
+                : !active ? tr("You can hide individual tabs even with the filter off.")
+                : s.currentPatch() ? tr("Reopen the copy to hide Subscriptions, Store and recognised offers.")
                 : s.oldPatch() ? tr("Rebuild the copy once to enable the filter. Later changes take effect when you reopen it.")
                 : s.available() ? tr("Saved. Create and install a copy to use the filter. The original stays unchanged.")
                 : s.reason());

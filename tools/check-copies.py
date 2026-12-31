@@ -16,7 +16,8 @@ COPY = "dev.cadence.alt.prime"
 SECOND = "com.disney.disneyplus"
 OUT = Path(".work/copies")
 FIXTURES = Path("out/lab")
-INSTALLERS = {"com.google.android.packageinstaller", "com.android.packageinstaller"}
+INSTALLERS = {"com.google.android.packageinstaller", "com.android.packageinstaller",
+              "com.android.permissioncontroller", "com.google.android.permissioncontroller"}
 
 
 def adb(*args, check=True):
@@ -42,7 +43,7 @@ def wait_for(predicate, description, timeout=80):
     raise RuntimeError(f"Timeout waiting for {description}")
 
 
-def control(pattern, *, click=True, installer=False):
+def control(pattern, *, click=True, installer=False, button=False):
     # This file exists only in the temporary QEMU image. No dump from a real Android session.
     def match():
         raw = shell("uiautomator dump /sdcard/raccord-test.xml >/dev/null && cat /sdcard/raccord-test.xml",
@@ -55,6 +56,8 @@ def control(pattern, *, click=True, installer=False):
             return None
         for node in nodes:
             if node["enabled"] != "true" or not re.fullmatch(pattern, node["text"], re.I):
+                continue
+            if button and not node["class"].endswith("Button"):
                 continue
             if node["package"] not in (INSTALLERS if installer else {MANAGER}):
                 raise RuntimeError("Unexpected foreground application")
@@ -89,12 +92,27 @@ def install_copy(code):
     return wait_for(metadata, f"installation {code}")
 
 
+def prime_tabs():
+    control("Prime offers and purchases")
+    control("Tabs and start page")
+    control("Home.*Shown")
+    control("Cancel")
+    control("Home.*Shown")
+    control("Prime")
+    control("Start page.*Prime", click=False)
+    control("Restore all tabs")
+    control("Start page.*Home", click=False)
+    shell("input", "keyevent", "KEYCODE_BACK")
+    shell("input", "keyevent", "KEYCODE_BACK")
+
+
 def extra_patch():
     # No third-party code or network traffic. A signed lab bundle only changes a log message.
     control("Morphe patches.*Prime Video.*")
     control("Install patch module")
     control("Download")
     control("Install|Installer", installer="Raccord · Patch module")
+    control("Patch module installed.", click=False)
     control("TV Stream Patches.*")
     control("Download")
     control("The download did not match its checksum.", click=False)
@@ -134,8 +152,8 @@ def main():
     if (os.getenv("TEST_ADB_PORT") != "5049" or os.getenv("TEST_AVD_SERIAL") != "emulator-5576"
             or shell("getprop", "ro.kernel.qemu") != "1"
             or adb("emu", "avd", "name").splitlines()[0] != b"cadencetv"
-            or shell("getprop", "ro.build.version.sdk") != "30"):
-        raise SystemExit("A disposable Android TV 11 AVD is required")
+            or shell("getprop", "ro.build.version.sdk") not in {"30", "34"}):
+        raise SystemExit("A disposable Android TV 11 or 14 AVD is required")
     if any(shell("pm", "path", app, check=False) for app in (MANAGER, MODULE, ORIGINAL, COPY, SECOND)):
         raise SystemExit("Refusing to replace an installed package")
     with zipfile.ZipFile(FIXTURES / "manager-lab.apk") as manager:
@@ -150,7 +168,11 @@ def main():
             raise SystemExit("Synthetic TV fixtures required")
     shell("appops", "set", MANAGER, "REQUEST_INSTALL_PACKAGES", "allow")
     try:
+        if shell("getprop", "ro.build.version.sdk") == "34":
+            # Keep notification delivery separate from Android's runtime permission UI.
+            shell("pm", "grant", MANAGER, "android.permission.POST_NOTIFICATIONS")
         open_copies()
+        prime_tabs()
         extra_patch()
         control("Turn on alerts")
         first = install_copy(700)
@@ -167,7 +189,9 @@ def main():
         screen("mise-a-jour")
         control("Morphe patches.*Prime Video.*")
         control("Clear selection")
-        control("(?-i:CLEAR SELECTION)")
+        # Android 11 capitalises the button. On Android 14 the title and button are identical.
+        control("Keep the sources and deselect every extra patch for this player[?]", click=False)
+        control("Clear selection", button=True)
         control("Selection saved.", click=False)
         control("Back to copies")
         if first != install_copy(701):

@@ -80,6 +80,32 @@ public final class PrimeGridTests {
         require(scan().isEmpty(), "transparent");
     }
 
+    private static void search() {
+        Arrays.fill(menu, INK);
+        for (int row = 0; row < 5; row++) {
+            for (int col = 0; col < 6; col++) rect(118 + col * 44,119 + row * 45,4,10,WHITE);
+        }
+        badge(422, 464, 14);
+        badge(698, 632, 14);
+        badge(974, 632, 14);
+        badge(1250, 632, 14);
+        rect(413,333,242,2,WHITE);
+        badge(416,209,11);
+        List<PrimeGrid.Box> r = scan();
+        require(r.size() == 5 && r.get(0).focused && r.get(4).detail && r.get(4).contains(423,210),
+                "four search results and focused price");
+        for (PrimeGrid.Box box : r) require(!box.contains(339,205), "keep search keyboard clear");
+        rect(412,333,245,2,INK);
+        require(scan().size() == 4, "keep synopsis after leaving the offer");
+        Arrays.fill(menu, INK);
+        for (int row = 0; row < 5; row++) {
+            for (int col = 0; col < 6; col++) rect(118 + col * 44,119 + row * 45,4,10,WHITE);
+        }
+        for (int x : new int[]{420,665,910,1155}) badge(x,402,12);
+        r = scan();
+        require(r.size() == 4 && r.get(1).left == 652 && r.get(3).left == 1142, "Discover width");
+    }
+
     private static void retainedPlayer() {
         Arrays.fill(menu, INK);
         badge(110, 278, 14);
@@ -115,6 +141,7 @@ public final class PrimeGridTests {
 
     public static void main(String[] args) {
         basic();
+        search();
         retainedPlayer();
         bounds();
         System.out.println("PASS — Prime menu markers, focus, clipping, negatives and bounds");

@@ -50,7 +50,11 @@ final class PrimeGrid {
     private static final Layout POSTERS = new Layout(256,384,14,18,14, 500,776,1052);
     private static final Layout FEATURED = new Layout(256,384,14,18,14, 803,1083);
     private static final Layout LARGE = new Layout(683,384,31,32,11, 96);
-    private static final Layout[] LAYOUTS = {LANDSCAPE, RANKING, POSTERS, FEATURED, LARGE};
+    private static final Layout SEARCH = new Layout(256,144,14,18,14, 408,684,960,1236);
+    private static final Layout DISCOVER = new Layout(224,126,12,16,12, 408,653,898,1143);
+    private static final Layout CHANNELS = new Layout(256,144,14,18,14, 379,659,939,1219);
+    private static final Layout[] LAYOUTS = {LANDSCAPE, CHANNELS, SEARCH, DISCOVER, RANKING, POSTERS, FEATURED, LARGE};
+    private static final Layout[] SEARCH_LAYOUTS = {SEARCH, DISCOVER};
 
     private static int red(int c) { return (c >>> 16) & 255; }
 
@@ -162,10 +166,14 @@ final class PrimeGrid {
     }
 
     static List<Box> scan(int[] p) {
+        return scan(p, PrimeMenu.scan(p));
+    }
+
+    static List<Box> scan(int[] p, PrimeMenu menu) {
         if (p == null || p.length != W * H) return Collections.emptyList();
         List<Box> result = new ArrayList<>();
-        boolean paidSelection = false;
-        for (Layout layout : LAYOUTS) {
+        boolean paidSelection = false, paidSearch = false;
+        for (Layout layout : keyboard(p) ? SEARCH_LAYOUTS : LAYOUTS) {
             for (int x : layout.columns) {
                 for (int y = 10; y < H - 10; y++) {
                     if (!near(p, x + layout.dx, y, layout.size)) continue;
@@ -173,6 +181,10 @@ final class PrimeGrid {
                     while (y < first + 5 && near(p,x + layout.dx,y+1,layout.size)) y++;
                     y = (first + y + 1) / 2;
                     int bottom = y + layout.dy, top = bottom - layout.height;
+                    if ((layout == SEARCH || layout == DISCOVER) && bottom < 215) continue;
+                    // The first result starts at x=408 in both grids. Its badge can match
+                    // either template. An aligned second, narrower card resolves the width.
+                    if (layout == SEARCH && x == 408 && discoverRow(p, y)) continue;
                     if (Math.abs(bottom - 552) < 6) { bottom = 552; top = bottom - layout.height; }
                     if (Math.abs(bottom - 534) < 5 && layout == RANKING) { bottom = 534; top = 408; }
                     boolean focus = focused(p, x, top, layout.width, bottom);
@@ -196,6 +208,9 @@ final class PrimeGrid {
                     if (focus && (layout == LANDSCAPE || layout == RANKING) && Math.abs(top - 408) <= 6) {
                         paidSelection = true;
                     }
+                    if (focus && (layout == SEARCH || layout == DISCOVER) && top >= 270 && top <= 378) {
+                        paidSearch = true;
+                    }
                     y += layout.height - 1;
                 }
             }
@@ -204,7 +219,20 @@ final class PrimeGrid {
         if (paidSelection && range(p,104,311,322)) {
             result.add(new Box(80,0,1200,365,false,true));
         }
-        if (result.isEmpty() && range(p,102,525,535) && hero(p)) {
+        if (paidSearch && range(p,416,128,265)) {
+            result.add(new Box(398,0,882,272,false,true));
+        }
+        if (menu.top()) {
+            boolean expanded = menu.selected < 0;
+            boolean promotion = menu.selected == 6 || menu.selected != 5 && (expanded
+                    ? range(p,102,518,545) || (carousel(p, 534) && !included(p, true))
+                    : sale(p) || (carousel(p, 405) && !included(p, false)));
+            if (promotion) {
+                int bottom = expanded ? 570 : 414;
+                result.removeIf(b -> b.top < bottom);
+                result.add(new Box(76,80,W - 76,bottom - 80,expanded,true));
+            }
+        } else if (result.isEmpty() && range(p,102,525,535) && hero(p)) {
             // An expanded carousel promotion has a price marker and a white action in the left column.
             result.add(new Box(80,86,1200,475,true,true));
         }
@@ -221,6 +249,72 @@ final class PrimeGrid {
                 if (b.detail || b.left < a.right || b.right - b.left < 190) continue;
                 if (Math.abs(a.top - b.top) <= 3 && Math.abs(a.bottom - b.bottom) <= 3) return true;
             }
+        }
+        return false;
+    }
+
+    private static boolean carousel(int[] p, int y) {
+        // The active dot in Prime's carousel is a small white dash below the actions.
+        int run = 0;
+        for (int x = 555; x <= 725; x++) {
+            int i = y * W + x;
+            if (white(p[i]) && white(p[i + W]) && !white(p[i - 6 * W]) && !white(p[i + 6 * W])) run++;
+            else {
+                if (run >= 10 && run <= 17) return true;
+                run = 0;
+            }
+        }
+        return false;
+    }
+
+    private static boolean keyboard(int[] p) {
+        // Search has six columns of keys. Two different tile widths share some badge positions.
+        int keys = 0;
+        for (int row = 0; row < 5; row++) {
+            for (int col = 0; col < 6; col++) {
+                int x = 118 + 44 * col, y = 124 + 45 * row;
+                int edges = 0;
+                for (int j = y - 9; j <= y + 9; j++) {
+                    for (int i = x - 6; i <= x + 6; i++) {
+                        int k = j * W + i;
+                        if (Math.abs(red(p[k]) - red(p[k - 1])) > 55) edges++;
+                    }
+                }
+                if (edges > 7 && ++keys >= 18) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean discoverRow(int[] p, int y) {
+        for (int delta = -3; delta <= 3; delta++) {
+            if (near(p,420,y+delta,12) && (near(p,665,y+delta,12) || near(p,910,y+delta,12)
+                    || near(p,1155,y+delta,12))) return true;
+        }
+        return false;
+    }
+
+    private static boolean included(int[] p, boolean expanded) {
+        // Blue Prime wordmark or inclusion check. Some preview art has no offer label.
+        int total = 0;
+        for (int y = expanded ? 518 : 96; y < (expanded ? 546 : 240); y++) {
+            for (int x = 95; x < (expanded ? 115 : 156); x++) {
+                int c = p[y * W + x], g = (c >>> 8) & 255, b = c & 255;
+                if (red(c) < 60 && g > 72 && g < 185 && b > 165 && b > g + 58) total++;
+            }
+        }
+        return total >= (expanded ? 25 : 74);
+    }
+
+    private static boolean sale(int[] p) {
+        int lines = 0;
+        for (int y = 287; y < 361; y++) {
+            int pixels = 0;
+            for (int x = 96; x <= 420; x++) {
+                int c = p[y * W + x];
+                if (red(c) > 126 && gold(c)) pixels++;
+            }
+            if (pixels > 24 && pixels < 240 && ++lines >= 5) return true;
         }
         return false;
     }

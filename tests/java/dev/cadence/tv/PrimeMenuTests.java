@@ -1,0 +1,111 @@
+package dev.cadence.tv;
+
+import dev.cadence.core.PrimeTabs;
+import java.util.Arrays;
+
+public final class PrimeMenuTests {
+    private static final int PAPER = 0xfff0f3f6, INK = 0xff0a131f;
+    private static final int[] PIXELS = new int[PrimeGrid.W * PrimeGrid.H];
+
+    private static void check(boolean value, String what) {
+        if (!value) throw new AssertionError(what);
+    }
+
+    private static void rect(int left, int top, int right, int bottom, int color) {
+        for (int y = top; y < bottom; y++) {
+            Arrays.fill(PIXELS, y * PrimeGrid.W + left, y * PrimeGrid.W + right, color);
+        }
+    }
+
+    private static void icons(boolean expanded, boolean store) {
+        Arrays.fill(PIXELS, INK);
+        if (store) rect(24, 437, 183, 476, PAPER);
+        int[] centers = expanded ? new int[]{312,360,408,456,504} : new int[]{321,360,397,436};
+        for (int y : centers) for (int x = 40; x < 53; x += 5) {
+            rect(x,y-6,x+2,y+7, store && y == 456 ? INK : PAPER);
+        }
+    }
+
+    private static PrimeMenu rail(boolean store) {
+        icons(true,store);
+        PrimeMenu m = PrimeMenu.scan(PIXELS);
+        check(m.expanded && m.rail && m.store == store && !m.top(), "expanded rail");
+        return m;
+    }
+
+    private static PrimeMenu top(int selected) {
+        icons(false,false);
+        int[] bounds = {106,151,183,212,242,297,322,367,390,462,513,551,574,688};
+        rect(490,42,491,62,PAPER);
+        for (int i = 0; i < PrimeTabs.COUNT; i++) {
+            int left = bounds[2*i], right = bounds[2*i+1];
+            if (i == selected) {
+                rect(left-8,37,right+8,67,i == PrimeTabs.PRIME ? 0xff0578ff : PAPER);
+            }
+            rect(left,46,right,56,i == selected && i != PrimeTabs.PRIME ? INK : PAPER);
+        }
+        PrimeMenu m = PrimeMenu.scan(PIXELS);
+        check(m.rail && !m.expanded && m.top() && m.end == 699 && m.selected == selected,
+                "tab " + selected + " was " + m.selected + " end " + m.end);
+        return m;
+    }
+
+    private static void navigation() {
+        PrimeNavigation nav = new PrimeNavigation(new PrimeTabs(true,13,5));
+        check(nav.step(PrimeMenu.NONE,30) == 0, "profile screen");
+        check(nav.step(top(0),100) == 1, "hidden Home starts movement");
+        check(nav.step(top(0),250) == 0, "no repeat until focus changes");
+        for (int i = 1; i < 5; i++) {
+            check(nav.step(top(i),280+i*200) == 1, "reach chosen start over visible or hidden tabs");
+        }
+        check(nav.step(top(5),1300) == 0, "stop at Prime");
+        check(nav.key(top(5),1,1500), "block right edge");
+        check(!nav.key(top(5),-1,1600) && nav.step(top(4),1700) == 0, "let host handle adjacent move");
+        check(!nav.key(top(4),-1,1800), "left to Films");
+        check(nav.step(top(3),1900) == -1 && nav.step(top(2),2030) == -1, "two hidden tabs");
+        check(nav.step(top(1),2150) == 0, "stop at Films");
+        check(!nav.key(top(1),-1,2200) && nav.step(top(0),2300) == -1, "cross hidden Home");
+        check(nav.step(rail(false),2450) == 0, "stop inside side rail");
+        check(nav.step(top(0),2480) == 0, "do not rebound on the last Home animation frame");
+        check(!nav.key(rail(false),2,2500), "down to store");
+        check(nav.step(rail(true),2600) == 2 && nav.step(rail(true),2650) == 0, "one move past store");
+        check(!nav.key(rail(false),-2,2800) && nav.step(rail(true),2950) == -2, "up past store");
+        check(!nav.key(rail(false),1,3050) && nav.step(top(0),3200) == 1, "return via hidden Home");
+        check(nav.step(top(0),7500) == 0, "abandon a move when focus is stuck");
+        check(nav.step(top(0),8500) == 0, "no runaway navigation");
+        PrimeNavigation plain = new PrimeNavigation(new PrimeTabs(false,64,0));
+        check(!plain.key(rail(false),2,300) && plain.step(rail(true),500) == 0, "store independent of tab");
+        check(plain.step(top(6),680) == -1, "do not strand focus on hidden Subscriptions");
+    }
+
+    private static void featured() {
+        PrimeMenu movies = top(1);
+        rect(98,314,102+72,324,0xffffd63e);
+        check(PrimeGrid.scan(PIXELS,movies).size() == 1, "limited time sale without shopping bag");
+        rect(98,314,174,324,INK);
+        rect(602,405,616,408,PAPER);
+        check(PrimeGrid.scan(PIXELS,movies).size() == 1, "rotating free trial promotion");
+        rect(100,105,143,115,0xff0578ff);
+        check(PrimeGrid.scan(PIXELS,movies).isEmpty(), "keep included Prime presentation");
+        PrimeMenu prime = top(5);
+        rect(602,405,616,408,PAPER);
+        check(PrimeGrid.scan(PIXELS,prime).isEmpty(), "do not infer an upsell from the Prime page");
+        PrimeMenu expanded = top(-1);
+        rect(626,534,640,537,PAPER);
+        check(PrimeGrid.scan(PIXELS,expanded).get(0).focused, "focused promotion");
+        rect(99,524,110,534,0xff0578ff);
+        check(PrimeGrid.scan(PIXELS,expanded).isEmpty(), "focused included badge");
+    }
+
+    public static void main(String[] args) {
+        check(PrimeMenu.scan(null) == PrimeMenu.NONE && PrimeMenu.scan(new int[32]) == PrimeMenu.NONE,
+                "bad frame");
+        check(PrimeMenu.scan(PIXELS) == PrimeMenu.NONE, "empty surface");
+        top(-1);
+        rect(489,40,492,64,INK);
+        check(!PrimeMenu.scan(PIXELS).top(), "no bar without divider");
+        navigation();
+        featured();
+        System.out.println("PASS — Prime tabs, startup, rail, focus transitions and timeout");
+    }
+}

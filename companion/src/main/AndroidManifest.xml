@@ -41,6 +41,7 @@
         <activity android:name=".GuideActivity" android:exported="false"
             android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout|density"
             android:screenOrientation="landscape"/>
+        <activity android:name=".PrimeTabsActivity" android:exported="false" android:screenOrientation="landscape"/>
         <activity android:name=".PrimeActivity" android:exported="false"
             android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout|density"
             android:screenOrientation="landscape"/>

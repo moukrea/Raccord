@@ -257,9 +257,9 @@ public final class CopiesActivity extends TvPage {
         String help = s.available() ? s.newer() ? tr("The original changed. Rebuild the copy from the new version.") :
                 s.oldPatch() ? tr("Rebuild the copy once to control it from Raccord.") :
                 s.changedSelection() ? tr("Rebuild to apply your new Morphe selection.") :
-                s.patchAvailable() ? tr("Rebuild to apply the latest Raccord patch and TV banner. Your settings stay in place.") :
-                        selected == PlayerApp.PRIME ? tr("Manage the paid offer filter under Prime offers and purchases.") :
-                        tr("Frame rate matching during playback. Each TV has its own signing key.") : s.reason();
+                s.patchAvailable() ? tr("Rebuild to apply the latest Raccord patch. Your settings stay in place.") :
+                        selected == PlayerApp.PRIME ? tr("If the screen changes, wait for the message, then press Play or Resume again.") :
+                        tr("Wait a few seconds. The full-screen player may briefly return to details and open again.") : s.reason();
         update(note, message ? CopyWork.description() : help);
         note.setTextColor((mine && stage == CopyWork.Stage.ERROR) || !s.available() || s.oldPatch() ? WARM : ACCENT);
         automatic.setVisibility(!building && !ready && !waiting && (s.available() || s.configurable())
