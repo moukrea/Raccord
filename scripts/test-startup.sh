@@ -10,10 +10,13 @@ src=tests/startup
 mkdir -p .work
 out=$(mktemp -d "$PWD/.work/startup.XXXXXXXX")
 trap 'rm -rf -- "$out"' EXIT
-mkdir "$out"/{classes,dex}
+mkdir "$out"/{classes,dex,src}
 "$BT/aapt2" compile --dir "$src/res" -o "$out/resources.zip"
+# Keep the test configuration private to the lab APK, even with Raccord already installed.
+cp extensions/extension/src/main/java/dev/cadence/tv/*.java "$out/src/"
+sed -i 's|content://dev.cadence.companion.control|content://dev.cadence.test.resume|' "$out/src/LocalOptions.java"
 javac --release 11 -cp "$LIB" -d "$out/classes" "$src"/{prime,disney}/*.java tests/window/DisplayModes.java \
-    shared/src/main/java/dev/cadence/core/*.java extensions/extension/src/main/java/dev/cadence/tv/*.java
+    shared/src/main/java/dev/cadence/core/*.java "$out"/src/*.java
 jar cf "$out/code.jar" -C "$out/classes" .
 "$BT/d8" --min-api 26 --release --lib "$LIB" --output "$out/dex" "$out/code.jar"
 
@@ -43,21 +46,28 @@ for app in prime disney; do
     device install "$out/$app-signed.apk"
     page=com.amazon.ignitionshared.MainActivity
     if [[ $app == disney ]]; then page=com.bamtechmedia.dominguez.main.MainActivity; fi
-    device shell am start -W -n "$pkg/$page"
-    pid=$(device shell pidof "$pkg" | tr -d '\r')
-    [[ $pid =~ ^[0-9]+$ ]]
-    if [[ $app == prime ]]; then
-        await_event "Preview ignored"
-        device shell input keyevent KEYCODE_DPAD_CENTER
-        await_event "Display ready"
-        device shell input keyevent KEYCODE_DPAD_CENTER
-        await_event "PASS Prime"
-    else
-        await_event "PASS Disney"
-    fi
-    cat "$out/events.log"
-    [[ $(grep -c 'Preparing mode #' "$out/events.log") == 1 ]]
-    grep -Fq 'Restored window preference' "$out/events.log"
+    scenarios=(off)
+    if [[ $app == prime ]]; then scenarios=(same changed off); fi
+    for scenario in "${scenarios[@]}"; do
+        device shell am start -W -S -n "$pkg/$page" --es scenario "$scenario"
+        pid=$(device shell pidof "$pkg" | tr -d '\r')
+        [[ $pid =~ ^[0-9]+$ ]]
+        if [[ $app == prime ]]; then
+            await_event "Ready to select"
+            device shell input keyevent KEYCODE_DPAD_CENTER
+            if [[ $scenario != same ]]; then
+                await_event "Display ready"
+                device shell input keyevent KEYCODE_DPAD_CENTER
+            fi
+            await_event "PASS Prime $scenario"
+            [[ $(grep -c 'Matched included Prime button' "$out/events.log" || :) == "$([[ $scenario == same ]] && echo 1 || echo 0)" ]]
+        else
+            await_event "PASS Disney"
+        fi
+        cat "$out/events.log"
+        [[ $(grep -c 'Preparing mode #' "$out/events.log") == 1 ]]
+        grep -Fq 'Restored window preference' "$out/events.log"
+    done
     device shell dumpsys package "$pkg" | grep -F 'versionName=0.714-start-lab' >/dev/null
     device uninstall "$pkg"
 done

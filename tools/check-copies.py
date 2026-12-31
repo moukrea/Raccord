@@ -94,6 +94,12 @@ def install_copy(code):
 
 def prime_tabs():
     control("Prime offers and purchases")
+    control("Auto-resume after switch.*No")
+    control("Cancel")
+    control("Auto-resume after switch.*No")
+    control("Enable")
+    control("Auto-resume after switch.*Yes")
+    control("Auto-resume after switch.*No", click=False)
     control("Hide extra offers.*No")
     control("Enable")
     control("Tabs and start page")

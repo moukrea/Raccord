@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Photograph the real UI of a clean, offline TV AVD in both languages and both themes."""
+import argparse
 import json
 from pathlib import Path
 import runpy
@@ -37,6 +38,9 @@ def button(text):
 
 
 if __name__ == "__main__":
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--output", type=Path, default=out)
+    out = args.parse_args().output
     lab["require_tv"]()
     if shell("getprop", "ro.build.version.sdk") != "30" or not shell("pm", "path", pkg, check=False):
         raise SystemExit("Install a current build on a fresh English Android TV 11 AVD first.")
@@ -66,6 +70,11 @@ if __name__ == "__main__":
                 shell("input", "keyevent", "KEYCODE_DPAD_LEFT")
                 capture(name, screen)
                 if name == "prime":
+                    control(button("Auto-resume after switch   ·   ") + ".*")
+                    control(button("Cancel"), click=False)
+                    capture("prime-resume", screen)
+                    control(button("Cancel"))
+                    control(button("Tabs and start page"), click=False)
                     control(button("Tabs and start page"))
                     control(button("Home") + ".*")
                     control("Prime")

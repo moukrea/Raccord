@@ -5,6 +5,7 @@
     <application android:label="Cadence Window Lab" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <activity android:name="dev.cadence.tv.WindowLab" android:exported="true" android:screenOrientation="landscape"/>
         <activity android:name="dev.cadence.companion.OverlayLab" android:exported="true" android:screenOrientation="landscape"/>
+        <activity android:name="dev.cadence.companion.OverlayLab$Player" android:exported="false" android:screenOrientation="landscape"/>
         <provider android:name="dev.cadence.tv.InitProvider" android:authorities="dev.cadence.lab.init" android:exported="false"/>
     </application>
 </manifest>

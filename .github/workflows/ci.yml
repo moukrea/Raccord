@@ -3,6 +3,11 @@ on:
   pull_request:
     types: [opened, edited, reopened, synchronize, ready_for_review]
   workflow_dispatch:
+    inputs:
+      capture_guide:
+        description: Capture the bilingual guide on a fresh Android TV 11 emulator
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       version: {type: string, default: ''}
@@ -176,6 +181,24 @@ jobs:
           else
             tools/with-tv.sh tools/check-tv.sh
           fi
+      - name: Capture the guide on a clean TV
+        if: github.event_name == 'workflow_dispatch' && inputs.capture_guide && matrix.api == 30 && matrix.suite == 'playback'
+        env:
+          TV_API: 30
+        run: |
+          unzip -q out/lab/raccord.zip raccord.apk -d .work/guide-apk
+          tools/with-tv.sh bash -euc '
+            adb -P "$TEST_ADB_PORT" -s "$TEST_AVD_SERIAL" install .work/guide-apk/raccord.apk
+            python3 -u tools/capture-tv.py --output .work/guide-captures
+          '
+      - name: Keep the new captures separate from the published guide
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_guide && matrix.api == 30 && matrix.suite == 'playback'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guide-captures
+          path: .work/guide-captures/*.png
+          retention-days: 2
+          if-no-files-found: warn
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

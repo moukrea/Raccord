@@ -34,16 +34,37 @@ grep -q 'PASS' "$out/events.log"
 grep -q 'Restored window preference' "$out/events.log"
 grep -q 'Player took control' "$out/events.log"
 ! grep -Eq 'FATAL|Skipping window|Observer skipped' "$out/events.log" || exit 1
+overlay_mode() {
+    local output
+    output=$(device shell appops get dev.cadence.lab SYSTEM_ALERT_WINDOW | tr -d '\r')
+    if [[ $output =~ ^SYSTEM_ALERT_WINDOW:[[:space:]](allow|ignore|deny|default|foreground) ]]; then
+        echo "${BASH_REMATCH[1]}"
+    elif [[ $output == *"No operations"* ]]; then
+        echo default
+    else
+        echo "Cannot determine original overlay permission" >&2
+        return 1
+    fi
+}
+initial=$(overlay_mode)
+restore_overlay() {
+    device shell appops set dev.cadence.lab SYSTEM_ALERT_WINDOW "$initial"
+    [[ $(overlay_mode) == "$initial" ]]
+}
+trap restore_overlay EXIT
 device shell appops set dev.cadence.lab SYSTEM_ALERT_WINDOW allow
-trap 'device shell appops set dev.cadence.lab SYSTEM_ALERT_WINDOW deny' EXIT
 device shell am start -W -S -n dev.cadence.lab/dev.cadence.companion.OverlayLab
 pid=$(device shell pidof dev.cadence.lab | tr -d '\r')
 [[ "$pid" =~ ^[0-9]+$ ]] || exit 1
-for _ in {1..15}; do
+for _ in {1..32}; do
     sleep 1
     device logcat -d --pid="$pid" -v brief CadenceOverlayLab:I AndroidRuntime:E '*:S' > "$out/overlay.log"
     if grep -Eq 'PASS|FATAL' "$out/overlay.log"; then break; fi
 done
 cat "$out/overlay.log"
 grep -q 'PASS' "$out/overlay.log"
+grep -q 'Overlay attached in the focused player' "$out/overlay.log"
 ! grep -q 'FATAL' "$out/overlay.log" || exit 1
+restore_overlay
+trap - EXIT
+echo "Overlay app-op restored to $initial"
