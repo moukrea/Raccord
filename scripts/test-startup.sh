@@ -47,7 +47,7 @@ for app in prime disney; do
     page=com.amazon.ignitionshared.MainActivity
     if [[ $app == disney ]]; then page=com.bamtechmedia.dominguez.main.MainActivity; fi
     scenarios=(off)
-    if [[ $app == prime ]]; then scenarios=(same changed off); fi
+    if [[ $app == prime ]]; then scenarios=(same changed cancel off); fi
     for scenario in "${scenarios[@]}"; do
         device shell am start -W -S -n "$pkg/$page" --es scenario "$scenario"
         pid=$(device shell pidof "$pkg" | tr -d '\r')
@@ -55,12 +55,15 @@ for app in prime disney; do
         if [[ $app == prime ]]; then
             await_event "Ready to select"
             device shell input keyevent KEYCODE_DPAD_CENTER
-            if [[ $scenario != same ]]; then
+            expected=0
+            if [[ $scenario == same ]]; then
+                expected=1
+            elif [[ $scenario != cancel ]]; then
                 await_event "Display ready"
                 device shell input keyevent KEYCODE_DPAD_CENTER
             fi
             await_event "PASS Prime $scenario"
-            [[ $(grep -c 'Matched included Prime button' "$out/events.log" || :) == "$([[ $scenario == same ]] && echo 1 || echo 0)" ]]
+            [[ $(grep -c 'Matched included Prime button' "$out/events.log" || :) == "$expected" ]]
         else
             await_event "PASS Disney"
         fi

@@ -135,11 +135,20 @@ public final class PrimeResumeTests {
         for (String label : new String[]{"", "Included with Max", "Included with Ultra", "Included with Store",
                 "Included with Drive", "Included with Prime Video", "Not included with Prime", "Free trial",
                 "Watch with Prime", "You purchased this", "Avec un abonnement", "Inclus avec Starz",
-                "Inclus avec Prime +", "Inclus avec Apple", "Commencez votre essai gratuit"}) {
+                "Inclus avec Prime +", "Inclus avec Apple", "Commencez votre essai gratuit", "Essai avec Prime",
+                "Louez avec Prime", "Louer avec Prime", "Inclus sans Prime", "Inclus hors Prime",
+                "Purchase with Prime", "Subscribe with Prime", "Excluded with Prime", "Unlinked with Prime",
+                "Activate with Prime", "Exclusive with Prime", "Stream with Prime", "Preorder with Prime"}) {
             check(frame(label, "") == null, "unconfirmed label " + label);
         }
         for (String change : new String[]{"blank", "other", "dot", "gold", "missing", "focus"}) {
             check(frame(EN, change) == null, "blocked " + change);
+        }
+        for (String channel : new String[]{"Crime", "Canal", "Fandor", "Prime+", "Prime1", "Polar", "Cine+",
+                "Films", "Ciné+", "Drama", "Grime", "Pixar", "Paramount+", "STARZ", "MUBI", "OCS"}) {
+            for (String prefix : new String[]{"Included with ", "Inclus avec "}) {
+                check(frame(prefix + channel, "") == null, "channel " + prefix + channel);
+            }
         }
         check(!action.same(frame(EN, "episode")) && !action.same(frame(EN, "button")), "changed details");
         check(PrimeAction.scan(new int[0], LABELS) == null, "no data");

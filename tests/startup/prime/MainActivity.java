@@ -113,7 +113,19 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         if (!hasFocus || visits == focused) return;
         focused = visits;
         draw();
-        if (visits == 2) returned = android.os.SystemClock.uptimeMillis();
+        if (visits == 2) {
+            returned = android.os.SystemClock.uptimeMillis();
+            if ("cancel".equals(scenario)) {
+                ui.postDelayed(() -> {
+                    if (!hasWindowFocus() || preference() != target) throw new AssertionError("Missing switch");
+                    long time = android.os.SystemClock.uptimeMillis();
+                    for (int action : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+                        getWindow().getCallback().dispatchKeyEvent(
+                                new KeyEvent(time, time, action, KeyEvent.KEYCODE_DPAD_RIGHT, 0));
+                    }
+                }, 1300);
+            }
+        }
         ui.postDelayed(() -> {
             if (!hasWindowFocus()) throw new AssertionError("Player is not in front");
             if (visits == 1) {
@@ -126,6 +138,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                     ui.postDelayed(() -> Log.i(TAG, "Ready to select"), 2000);
                 }, 900);
             } else {
+                if ("cancel".equals(scenario)) {
+                    if (presses != 1 || preference() != original) throw new AssertionError("Cancellation ignored");
+                    Log.i(TAG, "PASS Prime cancel");
+                    return;
+                }
                 if (preference() != target) throw new AssertionError("Missing mode before second selection");
                 if (!"same".equals(scenario)) {
                     if (presses != 1) throw new AssertionError("Unexpected second selection");

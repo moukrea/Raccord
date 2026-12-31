@@ -181,24 +181,6 @@ jobs:
           else
             tools/with-tv.sh tools/check-tv.sh
           fi
-      - name: Capture the guide on a clean TV
-        if: github.event_name == 'workflow_dispatch' && inputs.capture_guide && matrix.api == 30 && matrix.suite == 'playback'
-        env:
-          TV_API: 30
-        run: |
-          unzip -q out/lab/raccord.zip raccord.apk -d .work/guide-apk
-          tools/with-tv.sh bash -euc '
-            adb -P "$TEST_ADB_PORT" -s "$TEST_AVD_SERIAL" install .work/guide-apk/raccord.apk
-            python3 -u tools/capture-tv.py --output .work/guide-captures
-          '
-      - name: Keep the new captures separate from the published guide
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_guide && matrix.api == 30 && matrix.suite == 'playback'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: guide-captures
-          path: .work/guide-captures/*.png
-          retention-days: 2
-          if-no-files-found: warn
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -217,3 +199,35 @@ jobs:
             .work/copy-test/automatic/*.png
           retention-days: 3
           if-no-files-found: ignore
+
+  guide:
+    if: github.event_name == 'workflow_dispatch' && inputs.capture_guide
+    name: Guide screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Capture the guide on a clean TV
+        env:
+          TV_API: 30
+        run: |
+          tools/android-sdk.sh tv
+          scripts/companion.sh
+          tools/with-tv.sh bash -euc '
+            adb -P "$TEST_ADB_PORT" -s "$TEST_AVD_SERIAL" install companion/build/raccord.apk
+            python3 -u tools/capture-tv.py --output .work/guide-captures
+          '
+      - name: Keep the new captures separate from the published guide
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guide-captures
+          path: .work/guide-captures/*.png
+          retention-days: 2
+          if-no-files-found: warn
