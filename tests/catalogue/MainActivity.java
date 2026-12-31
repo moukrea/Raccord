@@ -26,6 +26,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private SurfaceView menu;
     private boolean marked = true;
     private boolean secondOffer;
+    private boolean rail;
     private MediaSession session;
     private int confirmations;
     private static final String TAG = "RaccordMenuTest";
@@ -59,6 +60,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             c.drawRect(373,408,629,552,p);
             c.drawRect(651,408,907,552,p);
             p.setColor(Color.WHITE);
+            if (rail) {
+                for (int y : new int[]{321,360,397,436}) for (int x = 40; x < 53; x += 5) {
+                    c.drawRect(x,y-6,x+2,y+7,p);
+                }
+            }
             p.setTextSize(25);
             c.drawText("Test menu",96,300,p);
             c.drawText("Extra",145,487,p);
@@ -90,8 +96,9 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             player.addView(new SurfaceView(this), menu.getWidth(), menu.getHeight());
         }
         secondOffer = step != 1;
-        int state = step == 3 ? PlaybackState.STATE_PLAYING : step == 4 ? PlaybackState.STATE_PAUSED
-                : step == 5 ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_STOPPED;
+        rail = step == 7 || step == 8;
+        int state = step == 3 || step == 9 ? PlaybackState.STATE_PLAYING : step == 4 ? PlaybackState.STATE_PAUSED
+                : step == 5 || step == 8 ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_STOPPED;
         Playback.state(session, new PlaybackState.Builder().setState(state, 0, 1).build());
         drawMenu();
         Log.i(TAG, "Retained surface step " + step);
@@ -106,7 +113,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent event) {
-        if (code >= KeyEvent.KEYCODE_1 && code <= KeyEvent.KEYCODE_6) {
+        if (code >= KeyEvent.KEYCODE_1 && code <= KeyEvent.KEYCODE_9) {
             retained(code - KeyEvent.KEYCODE_0);
             return true;
         }

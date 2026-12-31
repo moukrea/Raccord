@@ -78,10 +78,14 @@ final class PlayerState {
         return available() && own && !configurable();
     }
 
+    boolean currentPatch() {
+        return configurable() && installed.applicationInfo.metaData.getInt(CopyBuilder.PATCH_MARKER, 0)
+                >= CopyBuilder.PATCH_REVISION;
+    }
+
     boolean patchAvailable() {
         // Copies signed on another device cannot be upgraded by this installation.
-        return available() && own && officialVersion == copyVersion && (!configurable()
-                || installed.applicationInfo.metaData.getInt(CopyBuilder.PATCH_MARKER, 0) < CopyBuilder.PATCH_REVISION
+        return available() && own && officialVersion == copyVersion && (!currentPatch()
                 || changedSelection());
     }
 

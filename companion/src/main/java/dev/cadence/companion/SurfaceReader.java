@@ -20,13 +20,18 @@ final class SurfaceReader {
         final int app;
         final double fps;
         final boolean precise;
-        final boolean moving, preview;
+        final boolean moving, preview, measurementOnly;
         final int count;
         final long stableMs;
         Result(int app, double fps, boolean precise, boolean moving, int count, long stableMs) {
             this(app, fps, precise, moving, count, stableMs, false);
         }
         Result(int app, double fps, boolean precise, boolean moving, int count, long stableMs, boolean preview) {
+            this(app, fps, precise, moving, count, stableMs, preview, false);
+        }
+        Result(int app, double fps, boolean precise, boolean moving, int count, long stableMs, boolean preview,
+                boolean measurementOnly) {
+            this.measurementOnly = measurementOnly;
             this.preview = preview;
             this.stableMs = stableMs;
             this.app = app;
@@ -84,6 +89,10 @@ final class SurfaceReader {
             }
             if (prime.preview()) return new Result(focus, chosen.fps, chosen.precise, true, count, 0, true);
         }
-        return chosen == null ? new Result(focus, 0, false, false, count, 0) : chosen;
+        if (chosen == null) return new Result(focus, 0, false, false, count, 0);
+        if (Targets.measurementOnly(names)) {
+            return new Result(focus, chosen.fps, chosen.precise, true, count, chosen.stableMs, false, true);
+        }
+        return chosen;
     }
 }

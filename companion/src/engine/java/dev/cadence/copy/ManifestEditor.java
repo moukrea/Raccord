@@ -207,6 +207,11 @@ final class ManifestEditor {
                 provider.getOrCreateAndroidAttribute("authorities", 0x01010018)
                         .setDataAsString(app.copy + ".cadence.init");
                 provider.getOrCreateAndroidAttribute("exported", 0x01010010).setValueAsBoolean(false);
+                if (app == PlayerApp.PRIME) {
+                    ResXmlElement screen = application.newElement("activity");
+                    screen.getOrCreateAndroidAttribute("name", 0x01010003).setDataAsString("dev.cadence.tv.PrepareScreen");
+                    screen.getOrCreateAndroidAttribute("exported", 0x01010010).setValueAsBoolean(false);
+                }
             }
         }
         if (base) ensure(launcher, tr("The installed version has no Android TV launcher."));

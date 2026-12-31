@@ -94,8 +94,8 @@ press 23
 logs
 grep -Fq 'Secure: false' "$out/test.log"
 if grep -Eq 'FATAL|Confirmed: 4' "$out/test.log"; then cat "$out/test.log"; exit 1; fi
-# A retained full-size player must be idle and the menu must have a recognizable row.
-for step in {1..6}; do
+# Retained idle player (1–6), then a preview on a visible rail (7–8) and the rail disappearing (9).
+for step in {1..9}; do
     press "KEYCODE_$step"
     device exec-out screencap -p > "$out/retained-$step.png"
     logs
@@ -103,6 +103,6 @@ for step in {1..6}; do
 done
 ! grep -Eq 'FATAL|Catalogue unavailable' "$out/test.log" || exit 1
 java -Djava.awt.headless=true -cp "$out" VerifyMenu "$out/covered.png" "$out/included.png" \
-    "$out/with-player.png" "$out"/retained-{1..6}.png
+    "$out/with-player.png" "$out"/retained-{1..9}.png
 cat "$out/test.log"
 echo "PASS — menu, navigation, confirmation, suspension during playback and secure windows, then resume"

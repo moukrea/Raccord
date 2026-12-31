@@ -4,7 +4,7 @@
   "patches": [
     {
       "name": "Hide paid Prime Video offers",
-      "description": "Hide marked Prime Video TV offers with a yellow shopping bag. Experimental visual filter. Enable Amazon purchase restrictions separately.",
+      "description": "Hide recognised paid cards, promotions, Subscriptions and Store in the TV menu. Experimental visual filter. Use Amazon purchase restrictions separately.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -38,7 +38,7 @@
     },
     {
       "name": "Match video frame rate",
-      "description": "Request a matching Android TV refresh rate during playback, then restore the window preference. Experimental.",
+      "description": "Prepare a matching Android TV refresh rate before full-screen playback. Prime may ask you to press Play again. Experimental.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -56,7 +56,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 26,
-              "description": "Launched on an emulator. Protected playback and HDMI output are unverified."
+              "description": "TV launch tested. Display mode support depends on the device and HDMI chain."
             },
             {
               "version": null,
@@ -81,7 +81,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 26,
-              "description": "Launched on an emulator. Protected playback and HDMI output are unverified."
+              "description": "TV launch tested. Display mode support depends on the device and HDMI chain."
             },
             {
               "version": null,

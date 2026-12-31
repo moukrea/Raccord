@@ -30,13 +30,13 @@ public final class VerifyMenu {
         check(included, 96, 0x101c26, "unfocused overlay absent");
         check(included, 373, 0x384e73, "focused included card obscured");
         check(suspended, 96, 0x384e73, "overlay retained during playback");
-        for (int step = 1; step <= 6; step++) {
+        for (int step = 1; step <= 9; step++) {
             BufferedImage image = ImageIO.read(new File(args[step + 2]));
-            boolean filtered = step == 2 || step == 6;
+            boolean filtered = step == 2 || step == 6 || step == 7 || step == 8;
             check(image, 96, filtered ? 0x163239 : 0x384e73, "first card, step " + step);
             check(image, 373, 0x384e73, "included card, step " + step);
             check(image, 651, filtered ? 0x101c26 : 0x384e73, "third card, step " + step);
         }
-        System.out.println("PASS — offer masks, included title, secure windows and retained idle player");
+        System.out.println("PASS — offer masks, included title, secure windows, retained player and Live TV preview");
     }
 }

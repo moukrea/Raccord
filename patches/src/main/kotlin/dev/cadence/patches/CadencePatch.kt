@@ -20,6 +20,10 @@ private const val FORMAT = "Landroid/media/MediaFormat;"
 private const val SURFACE = "Landroid/view/Surface;"
 private const val SESSION = "Landroid/media/session/MediaSession;"
 private const val STATE = "Landroid/media/session/PlaybackState;"
+private const val VARIANT = "-><init>(JLjava/lang/String;JLjava/lang/Long;Ljava/lang/Long;" +
+    "Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;" +
+    "Ljava/lang/Long;Ljava/lang/Double;)V"
+private const val VIEW = "Lcom/bamtechmedia/dominguez/player/api/PlaybackExperienceView;"
 private const val BRIDGE = "Ldev/cadence/tv/Playback;"
 private const val PROVIDER = "dev.cadence.tv.InitProvider"
 private const val LEANBACK = "android.intent.category.LEANBACK_LAUNCHER"
@@ -54,15 +58,34 @@ private val calls = mapOf(
     "${SESSION}->release()V" to Hook(1, "closed($SESSION)V")
 )
 
-private fun hook(ins: Instruction): Hook? {
+private fun hook(method: Method, ins: Instruction): Hook? {
     if (ins.opcode != Opcode.INVOKE_VIRTUAL && ins.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
     val ref = (ins as ReferenceInstruction).reference as? MethodReference ?: return null
+    if (ref.definingClass == VIEW && ref.toString() == "$VIEW->setRequest(Lxdj;)V" &&
+        method.toString().endsWith("->onCreate(Landroid/os/Bundle;)V")) {
+        return Hook(2, "attach(Landroid/view/View;Ljava/lang/Object;)V", true)
+    }
     if (ref.definingClass != CODEC && ref.definingClass != SURFACE && ref.definingClass != SESSION) return null
     return calls[ref.toString()]
 }
 
 private fun callback(method: Method): String? {
-    if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V") return null
+    if (AccessFlags.STATIC.isSet(method.accessFlags)) return null
+    if (method.definingClass.startsWith("Lcom/amazon/livingroom/mediapipelinebackend/")) {
+        when (method.toString()) {
+            "Lcom/amazon/livingroom/mediapipelinebackend/MediaPipelineBackendEngine;->onVideoMetadata(IIID)I",
+            "Lcom/amazon/livingroom/mediapipelinebackend/AvSampleStream\$BufferHolder;->setVideoFormat(IIIDF)I",
+            "Lcom/amazon/livingroom/mediapipelinebackend/FtvMpbInstance;->onVideoMetadata(IILjava/lang/String;D)I" ->
+                return "invoke-static/range {p4 .. p5}, $BRIDGE->videoRate(D)V"
+        }
+    }
+    if ((method.definingClass == "Lcom/disney/dmp/internal/pbo/PlaybackVariant;" ||
+            method.definingClass == "Lcom/dss/sdk/internal/media/PlaybackVariant;") &&
+        method.toString() == method.definingClass + VARIANT) {
+        // Receiver and the two long arguments occupy five words. The boxed Double is last.
+        return "invoke-static/range {p14 .. p14}, $BRIDGE->variantRate(Ljava/lang/Double;)V"
+    }
+    if (method.returnType != "V") return null
     return when (method.name) {
         "onOutputBufferAvailable" -> if (method.parameterTypes.joinToString("") == "${CODEC}I$INFO")
             "invoke-static/range {p1 .. p3}, $BRIDGE->output(${CODEC}I$INFO)V" else null
@@ -89,6 +112,15 @@ private fun MutableMethod.instrument(index: Int, ins: Instruction, hook: Hook) {
     // A dequeue call returns an index and must stay immediately before its move-result.
     if (hook.replace) replaceInstruction(index, bridgeCall)
     else addInstruction(index + 1, bridgeCall)
+    if (hook.target.startsWith("configured(")) {
+        val start = when (ins) {
+            is FiveRegisterInstruction -> "invoke-static {v${ins.registerD}, v${ins.registerE}}"
+            is RegisterRangeInstruction ->
+                "invoke-static/range {v${ins.startRegister + 1} .. v${ins.startRegister + 2}}"
+            else -> throw PatchException("Unknown configure encoding in $name")
+        }
+        addInstruction(index, "$start, $BRIDGE->preparing($FORMAT$SURFACE)V")
+    }
 }
 
 private fun injectObservers(): Map<String, Int> {
@@ -99,12 +131,12 @@ private fun injectObservers(): Map<String, Int> {
         for (original in cls.methods) {
             val code = original.implementation ?: continue
             val callback = callback(original)
-            if (callback == null && code.instructions.none { hook(it) != null }) continue
+            if (callback == null && code.instructions.none { hook(original, it) != null }) continue
             val method = mutableClassDefBy(cls).methods.first { it == original }
             val instructions = method.implementation!!.instructions
             for (i in instructions.indices.reversed()) {
                 val ins = instructions[i]
-                val hook = hook(ins) ?: continue
+                val hook = hook(original, ins) ?: continue
                 method.instrument(i, ins, hook)
                 count(hook.target.substringBefore('('))
             }
@@ -131,8 +163,13 @@ private fun installLifecycle() {
         if (app.children("provider").any { it.attribute("android:name") == PROVIDER }) {
             throw PatchException("Already patched. Please supply the original APK.")
         }
-        // A private, data-less initializer registers ActivityLifecycleCallbacks before the first
-        // Activity. No modification of an obfuscated Application or player hierarchy is required.
+        if (pkg == "com.amazon.amazonvideo.livingroom") {
+            app.appendChild("activity") {
+                setAttribute("android:name", "dev.cadence.tv.PrepareScreen")
+                setAttribute("android:exported", "false")
+            }
+        }
+        // A private initializer registers lifecycle callbacks before the first Activity.
         app.appendChild("provider") {
             setAttribute("android:name", PROVIDER)
             setAttribute("android:authorities", "$pkg.cadence.init")
@@ -144,7 +181,7 @@ private fun installLifecycle() {
 @Suppress("unused")
 val cadencePatch = patch(
     name = "Match video frame rate",
-    description = "Request a matching Android TV refresh rate during playback, then restore the window preference. Experimental.",
+    description = "Prepare a matching Android TV refresh rate before full-screen playback. Prime may ask you to press Play again. Experimental.",
     default = true
 ) {
     compatibleWith(*apps.map { (id, label, tested, kind) ->
@@ -153,7 +190,7 @@ val cadencePatch = patch(
             targets = listOf(
                 AppTarget(
                     version = tested, isExperimental = true, minSdk = 26,
-                    description = "Launched on an emulator. Protected playback and HDMI output are unverified."
+                    description = "TV launch tested. Display mode support depends on the device and HDMI chain."
                 ),
                 AppTarget(
                     version = null, isExperimental = true, minSdk = 26,
@@ -178,7 +215,7 @@ val cadencePatch = patch(
 @Suppress("unused")
 val primeOffersPatch = patch(
     name = "Hide paid Prime Video offers",
-    description = "Hide marked Prime Video TV offers with a yellow shopping bag. Experimental visual filter. Enable Amazon purchase restrictions separately.",
+    description = "Hide recognised paid cards, promotions, Subscriptions and Store in the TV menu. Experimental visual filter. Use Amazon purchase restrictions separately.",
     default = false
 ) {
     val prime = apps.first { it.id == "com.amazon.amazonvideo.livingroom" }

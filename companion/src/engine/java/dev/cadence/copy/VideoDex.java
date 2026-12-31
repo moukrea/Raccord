@@ -42,6 +42,10 @@ final class VideoDex {
     private static final String FORMAT = "Landroid/media/MediaFormat;";
     private static final String SURFACE = "Landroid/view/Surface;";
     private static final String SESSION = "Landroid/media/session/MediaSession;";
+    // Strict descriptors keep unrelated Double fields and UI setters untouched.
+    private static final String VARIANT = "-><init>(JLjava/lang/String;JLjava/lang/Long;Ljava/lang/Long;"
+            + "Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;"
+            + "Ljava/lang/Long;Ljava/lang/Double;)V";
     private static final String BRIDGE = "Ldev/cadence/tv/Playback;";
     private final Map<String, MethodReference> calls = new HashMap<>();
     private final Map<String, MethodReference> callbacks = new HashMap<>();
@@ -63,6 +67,7 @@ final class VideoDex {
             }
         }
         if (!provider) throw new IOException(tr("Incomplete Raccord extension."));
+        target("preparing(" + FORMAT + SURFACE + ")V");
         // Only the codec, format and surface are observed at configure(). No sample or key material.
         String config = "configured(" + CODEC + FORMAT + SURFACE + ")V";
         call(CODEC, "configure(" + FORMAT + SURFACE + "Landroid/media/MediaCrypto;I)V", config);
@@ -135,11 +140,31 @@ final class VideoDex {
                     DexBackedInstruction raw = (DexBackedInstruction) ins;
                     int index = raw.dexFile.getDataBuffer().readUshort(raw.instructionStart + 2);
                     MethodReference ref = refs[index];
-                    if (ref != null) {
+                    if (ref != null && (!"attach".equals(ref.getName())
+                            || method.toString().endsWith("->onCreate(Landroid/os/Bundle;)V"))) {
                         if (code == null) code = new MutableMethodImplementation(original);
                         BuilderInstruction observer = invoke(ins, ref);
-                        if ("dequeue".equals(ref.getName())) code.replaceInstruction(offset, observer);
-                        else code.addInstruction(++offset, observer);
+                        if ("dequeue".equals(ref.getName()) || "attach".equals(ref.getName())) {
+                            code.replaceInstruction(offset, observer);
+                        } else {
+                            if ("configured".equals(ref.getName())) {
+                                // The preflight gets only format and output surface. Keep configure
+                                // and its receiver, flags and any other arguments exactly as supplied.
+                                MethodReference start = definitions.get("preparing(" + FORMAT + SURFACE + ")V");
+                                BuilderInstruction before;
+                                if (ins instanceof RegisterRangeInstruction) {
+                                    int first = ((RegisterRangeInstruction) ins).getStartRegister();
+                                    before = new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, first + 1, 2, start);
+                                } else {
+                                    FiveRegisterInstruction args = (FiveRegisterInstruction) ins;
+                                    before = new BuilderInstruction35c(Opcode.INVOKE_STATIC, 2,
+                                            args.getRegisterD(), args.getRegisterE(), 0, 0, 0, start);
+                                }
+                                code.addInstruction(offset++, before);
+                                count(start);
+                            }
+                            code.addInstruction(++offset, observer);
+                        }
                         count(ref);
                     }
                 }
@@ -149,6 +174,9 @@ final class VideoDex {
         if (prefix != null && !AccessFlags.STATIC.isSet(method.getAccessFlags())) {
             if (code == null) code = new MutableMethodImplementation(original);
             int start = original.getRegisterCount() - MethodUtil.getParameterRegisterCount(method) + 1;
+            // Prime's video metadata callback has three single-word parameters before the fps double.
+            if ("videoRate".equals(prefix.getName())) start += 3;
+            if ("variantRate".equals(prefix.getName())) start = original.getRegisterCount() - 1;
             code.addInstruction(0, new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE,
                     start, MethodUtil.getParameterRegisterCount(prefix, true), prefix));
             count(prefix);
@@ -190,6 +218,19 @@ final class VideoDex {
             if (CODEC.equals(owner) || SURFACE.equals(owner) || SESSION.equals(owner)) {
                 refs[i] = calls.get(ref.toString());
                 scan |= refs[i] != null;
+            } else if (owner.startsWith("Lcom/amazon/livingroom/mediapipelinebackend/")
+                    && rateCallback(ref.toString())) {
+                prefixes[i] = target("videoRate(D)V");
+                anyCallback = true;
+            } else if (("Lcom/disney/dmp/internal/pbo/PlaybackVariant;".equals(owner)
+                    || "Lcom/dss/sdk/internal/media/PlaybackVariant;".equals(owner))
+                    && ref.toString().equals(owner + VARIANT)) {
+                prefixes[i] = target("variantRate(Ljava/lang/Double;)V");
+                anyCallback = true;
+            } else if ("Lcom/bamtechmedia/dominguez/player/api/PlaybackExperienceView;".equals(owner)
+                    && ref.toString().equals(owner + "->setRequest(Lxdj;)V")) {
+                refs[i] = target("attach(Landroid/view/View;Ljava/lang/Object;)V");
+                scan = true;
             } else if (ref.getName().startsWith("on")) {
                 prefixes[i] = callbacks.get(ref.toString().substring(owner.length() + 2));
                 anyCallback |= prefixes[i] != null;
@@ -225,5 +266,16 @@ final class VideoDex {
         }
         if (classes > 0) files.add(emit(dir, pool));
         return files;
+    }
+
+    private static boolean rateCallback(String signature) {
+        switch (signature) {
+            case "Lcom/amazon/livingroom/mediapipelinebackend/MediaPipelineBackendEngine;->onVideoMetadata(IIID)I":
+            case "Lcom/amazon/livingroom/mediapipelinebackend/AvSampleStream$BufferHolder;->setVideoFormat(IIIDF)I":
+            case "Lcom/amazon/livingroom/mediapipelinebackend/FtvMpbInstance;->onVideoMetadata(IILjava/lang/String;D)I":
+                return true;
+            default:
+                return false;
+        }
     }
 }

@@ -26,6 +26,96 @@ public final class Playback {
     private static boolean failed;
     private static long lastStop;
     private static long lastRender;
+    private static final PrimeStart launch = new PrimeStart();
+    private static volatile WindowController controller;
+    private static boolean separatePlayer;
+
+    static synchronized void listen(WindowController next, boolean dedicated) {
+        launch.reset();
+        separatePlayer = dedicated;
+        if (dedicated) launch.buffer(SystemClock.uptimeMillis());
+        controller = next;
+    }
+
+    static synchronized void input(boolean select) {
+        if (controller != null && !separatePlayer) launch.input(select, SystemClock.uptimeMillis());
+    }
+
+    static synchronized boolean starting(long token) {
+        return launch.canRequest(token, SystemClock.uptimeMillis());
+    }
+
+    static synchronized boolean programme(long token) { return launch.open(token); }
+
+    static synchronized long currentProgramme() { return launch.current(); }
+
+    static synchronized boolean menuSession() { return launch.ended(); }
+
+    static synchronized boolean menuPreview() { return launch.preview(); }
+
+    /** Delay only the dedicated playback view during a display hand-off. */
+    public static void attach(android.view.View view, Object opaque) {
+        Runnable forward = () -> {
+            try {
+                for (java.lang.reflect.Method method : view.getClass().getMethods()) {
+                    if (method.getName().equals("setRequest") && method.getParameterTypes().length == 1
+                            && (opaque == null || method.getParameterTypes()[0].isInstance(opaque))) {
+                        method.invoke(view, opaque);
+                        return;
+                    }
+                }
+            } catch (java.lang.reflect.InvocationTargetException inner) {
+                Throwable cause = inner.getCause();
+                if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+                if (cause instanceof Error) throw (Error) cause;
+                throw new IllegalStateException(cause);
+            } catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
+        };
+        if (!PlayerPreparation.delay(view, forward)) forward.run();
+    }
+
+    /** Only the numeric variant frame rate reaches the observer. */
+    public static void variantRate(Double value) {
+        if (value != null) earlyRate(value, true);
+    }
+
+    /** Prime can publish the selected stream's rate before building a decoder. */
+    public static void videoRate(double value) {
+        earlyRate(value, false);
+    }
+
+    private static void earlyRate(double value, boolean dedicated) {
+        try {
+            double rate = Rates.canonical(value);
+            if (rate == 0) return;
+            WindowController current;
+            long token;
+            synchronized (Playback.class) {
+                current = controller;
+                if (current == null || separatePlayer != dedicated) return;
+                token = launch.offer(SystemClock.uptimeMillis());
+            }
+            if (token != 0) current.beforeDecoder(token, null, rate);
+        } catch (RuntimeException | LinkageError e) { warn(e); }
+    }
+
+    /** Called immediately before configure. Never wait on the UI thread or under our monitor. */
+    public static void preparing(MediaFormat format, Surface target) {
+        WindowController current = controller;
+        if (current == null || format == null || target == null || !target.isValid()) return;
+        try {
+            String mime = format.getString(MediaFormat.KEY_MIME);
+            if (mime == null || !mime.startsWith("video/")) return;
+            double rate = fps(format);
+            if (rate == 0) return;
+            long token;
+            synchronized (Playback.class) {
+                if (controller != current) return;
+                token = launch.offer(SystemClock.uptimeMillis());
+            }
+            if (token != 0) current.beforeDecoder(token, target, rate);
+        } catch (RuntimeException | LinkageError e) { warn(e); }
+    }
 
     private Playback() {}
 
@@ -185,6 +275,13 @@ public final class Playback {
         try {
             int value = state == null ? PlaybackState.STATE_NONE : state.getState();
             sessions.put(session, value);
+            if (controller != null && !separatePlayer) {
+                if (value == PlaybackState.STATE_BUFFERING) launch.primeBuffer(SystemClock.uptimeMillis());
+                else if (value == PlaybackState.STATE_PLAYING || value == PlaybackState.STATE_PAUSED) launch.play();
+                else if (value == PlaybackState.STATE_NONE || value == PlaybackState.STATE_STOPPED
+                        || value == PlaybackState.STATE_ERROR) launch.stop();
+            }
+            if (separatePlayer && value == PlaybackState.STATE_PLAYING) launch.play();
             if (value == PlaybackState.STATE_STOPPED || value == PlaybackState.STATE_NONE
                     || value == PlaybackState.STATE_ERROR) {
                 lastStop = SystemClock.uptimeMillis();
@@ -195,6 +292,7 @@ public final class Playback {
     public static synchronized void closed(MediaSession session) {
         try {
             sessions.remove(session);
+            if (controller != null && !separatePlayer && sessions.isEmpty()) launch.stop();
             lastStop = SystemClock.uptimeMillis();
         } catch (RuntimeException | LinkageError e) { warn(e); }
     }
@@ -229,7 +327,12 @@ public final class Playback {
 
     /** A retained, full-size view is only a menu candidate when there is no player activity. */
     static synchronized boolean idleForMenu() {
-        if (videoActive() || !empty()) return false;
+        return !videoActive() && hints.isEmpty() && released();
+    }
+
+    /** A stale surface rate hint is fine. A running decoder or open player is not. */
+    static synchronized boolean released() {
+        if (!streams.isEmpty()) return false;
         for (int state : sessions.values()) {
             if (state != PlaybackState.STATE_NONE && state != PlaybackState.STATE_STOPPED
                     && state != PlaybackState.STATE_ERROR) return false;

@@ -17,6 +17,7 @@ python3 -u tools/check-app-update.py
 # Leave touch mode after the installer so the next tests start with a TV remote.
 device shell input keyevent KEYCODE_DPAD_LEFT
 scripts/test-window.sh
+scripts/test-startup.sh
 scripts/test-catalogue.sh
 for id in com.amazon.amazonvideo.livingroom com.disney.disneyplus com.netflix.ninja; do
     [[ -z $(device shell pm path "$id" || true) ]] || exit 2

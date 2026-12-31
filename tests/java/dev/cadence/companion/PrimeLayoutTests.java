@@ -39,6 +39,11 @@ public final class PrimeLayoutTests {
         Targets.removeContainers(surfaces);
         verify(surfaces.equals(names(menu, video)));
         verify(modern.select(surfaces, true) && surfaces.equals(names(video)));
+        verify(Targets.measurementOnly(surfaces));
+        verify(Targets.measurementOnly(names(MENU,VIDEO)));
+        verify(!Targets.measurementOnly(names("SurfaceView - com.netflix.ninja/.Player#1")));
+        verify(Targets.layer("SurfaceView - com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity#4") < 0);
+        verify(Targets.layer("SurfaceView - com.disney.disneyplus/com.bamtechmedia.dominguez.player.ui.playback.PlaybackActivity#4") == 2);
         surfaces = names(parent, video, otherParent);
         Targets.removeContainers(surfaces);
         verify(surfaces.size() == 3); // A view could still be under construction.

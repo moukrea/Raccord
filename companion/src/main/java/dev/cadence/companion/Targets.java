@@ -54,6 +54,13 @@ final class Targets {
                 || name.contains("/com.amazon.ignitionshared.MainActivity"));
     }
 
+    // Prime renders the live preview and a programme in the same full-size Ignite layer.
+    // Surface timing is still useful there, but provides no evidence of a deliberate start.
+    static boolean measurementOnly(Set<String> names) {
+        for (String name : names) if (ignition(name)) return true;
+        return false;
+    }
+
     /**
      * On newer Android versions a SurfaceView may have a container and a buffer layer.
      * Count the latter once. A single animated Prime menu must stay a single surface.
@@ -79,6 +86,8 @@ final class Targets {
     static int layer(String name) {
         if (!name.contains("SurfaceView") || name.contains("Background") || name.contains("Dim Layer")
                 || name.contains("Snapshot") || name.length() > 700) return -1;
+        if (name.contains("com.bamtechmedia.dominguez.") &&
+                !name.contains("com.bamtechmedia.dominguez.player.ui.playback.PlaybackActivity")) return -1;
         return index(name);
     }
 }

@@ -4,6 +4,7 @@ import static dev.cadence.copy.Words.tr;
 
 import android.content.Context;
 import android.graphics.PixelFormat;
+import android.os.Build;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
@@ -39,6 +40,10 @@ final class ModeOverlay {
 
     /** Apply the preference now. Format the outcome in the dashboard's current language. */
     Supplier<String> request(double fps, boolean automatic) {
+        return request(fps, automatic, false);
+    }
+
+    Supplier<String> request(double fps, boolean automatic, boolean seamlessOnly) {
         Display d = wm.getDefaultDisplay();
         Mode now = actual();
         if (baseline == null) baseline = now;
@@ -57,6 +62,9 @@ final class ModeOverlay {
         }
         if (Rates.matches(now.hz, fps)) return () -> tr("Display already matches the video");
         if (!automatic) return () -> tr("Target ") + RateText.hz(best.hz) + tr(" Hz · observing");
+        if (seamlessOnly && !seamless(d, best.hz)) {
+            return () -> tr("HDMI switch during playback avoided. Use the copy to prepare the display.");
+        }
         LayoutParams p = new LayoutParams(1, 1, type,
                 LayoutParams.FLAG_NOT_FOCUSABLE | LayoutParams.FLAG_NOT_TOUCHABLE
                         | LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
@@ -70,6 +78,15 @@ final class ModeOverlay {
             view = v;
         } else wm.updateViewLayout(view, p);
         return () -> tr("Requested ") + RateText.hz(best.hz) + " Hz";
+    }
+
+    private static boolean seamless(Display d, double hz) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            for (float rate : d.getMode().getAlternativeRefreshRates()) {
+                if (Math.abs(rate - hz) < .003) return true;
+            }
+        }
+        return false;
     }
 
     void clear() {

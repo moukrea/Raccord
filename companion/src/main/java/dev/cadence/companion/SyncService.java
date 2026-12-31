@@ -51,7 +51,7 @@ public final class SyncService extends Service {
     private long verify;
     private long lastKnown;
     private double selected;
-    private boolean automatic, measured, inPreview, precise;
+    private boolean automatic, measured, inPreview, precise, measurementOnly;
 
     static boolean canObserve(Context c) {
         return c.checkSelfPermission("android.permission.DUMP") == PackageManager.PERMISSION_GRANTED;
@@ -166,9 +166,10 @@ public final class SyncService extends Service {
     }
 
     private void observe(SurfaceReader.Result r) {
-        if (r.app != active) {
+        if (r.app != active || r.measurementOnly != measurementOnly) {
             release();
             active = r.app;
+            measurementOnly = r.measurementOnly;
             if (active >= 0) Log.i(TAG, "Surface " + Targets.NAMES[active]);
         }
         if (r.app < 0) {
@@ -204,7 +205,11 @@ public final class SyncService extends Service {
             } else {
                 measured = true;
                 precise = r.precise;
-                Supplier<String> decision = overlay.request(fps, automatic && Settings.canDrawOverlays(this));
+                // SurfaceFlinger reports frames after playback has started. A non-seamless
+                // change at this point can close the Prime Video or Disney+ player.
+                Supplier<String> decision = automatic && measurementOnly
+                        ? () -> tr("Cannot distinguish a preview. Use the Prime Video copy to match the display.")
+                        : overlay.request(fps, automatic && Settings.canDrawOverlays(this), active == 0 || active == 2);
                 report.playback(app, fps, r.precise, decision);
                 Log.i(TAG, app + " " + (float) fps + " fps " + (r.precise ? "desired" : "estimated") + " — " + decision.get());
                 verify = overlay.owns() ? now + 5500 : 0;
@@ -236,7 +241,7 @@ public final class SyncService extends Service {
         selected = 0;
         active = -1;
         verify = lastKnown = 0;
-        measured = inPreview = precise = false;
+        measured = inPreview = precise = measurementOnly = false;
     }
 
     @Override public void onDestroy() {
