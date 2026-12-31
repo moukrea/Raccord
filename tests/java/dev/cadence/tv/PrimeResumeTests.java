@@ -3,16 +3,29 @@ package dev.cadence.tv;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontFormatException;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 
 public final class PrimeResumeTests {
     private static final String EN = "Included with Prime", FR = "Inclus avec Prime";
     private static final int W = PrimeGrid.W, H = PrimeGrid.H;
     private static final Object MENU = new Object();
     private static final int OK = 23;
+    private static final Font FONT = testFont();
     private static final PrimeLabel LABELS = new PrimeLabel(PrimeResumeTests::paint, 4);
+
+    // Keep host glyphs reproducible across JDKs. The emulator fixture uses Android's system font.
+    private static Font testFont() {
+        try {
+            return Font.createFont(Font.TRUETYPE_FONT, new File("companion/src/main/assets/fonts/plex-400.ttf"));
+        } catch (IOException | FontFormatException ex) {
+            throw new AssertionError(ex);
+        }
+    }
 
     private static void check(boolean value, String what) {
         if (!value) throw new AssertionError(what);
@@ -25,7 +38,7 @@ public final class PrimeResumeTests {
         g.setColor(Color.BLACK);
         g.fillRect(0, 0, image.getWidth(), image.getHeight());
         g.setColor(Color.WHITE);
-        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, size));
+        g.setFont(FONT.deriveFont((float) size));
         return g;
     }
 

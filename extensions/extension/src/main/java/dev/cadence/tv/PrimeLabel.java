@@ -133,13 +133,15 @@ final class PrimeLabel {
         if (english ? second.height < h - 1 : second.height >= h) return false;
         int top = (first.bottom - h) * W + first.left;
         int ascenders = 0, stem = 0;
+        // A capital I can have horizontal end strokes. It takes more of the shorter French word.
+        int initialWidth = english ? 7 : 12;
         for (int j = 0; j < h; j++) {
             boolean initial = false;
             for (int i = 0; i < w; i++) {
                 int x = (100 * i + 50) / w;
                 int level = intensity(p[top + j * W + i]);
-                if (x < 7 && level >= 76) initial = true;
-                if (x < 7 || level < LEVEL || j >= h / 4) continue;
+                if (x < initialWidth && level >= 76) initial = true;
+                if (x < initialWidth || level < LEVEL || j >= h / 4) continue;
                 if (english ? x >= 31 && x <= 42 : x >= 49 && x <= 64) ascenders |= 1;
                 else if (english && x >= 62 && x <= 74) ascenders |= 2;
                 else if (english && x >= 93) ascenders |= 4;

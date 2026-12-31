@@ -8,13 +8,14 @@ import android.os.Bundle;
 
 /** Only the test APK can call this provider. The real manager is never touched. */
 public final class Settings extends ContentProvider {
-    static boolean resume;
+    static boolean resume, filter;
 
     @Override public Bundle call(String method, String argument, Bundle extras) {
         if (!"switches".equals(method)) throw new AssertionError(method);
         Bundle flags = new Bundle();
         flags.putBoolean("automatic", true);
         flags.putBoolean("resume", resume);
+        flags.putBoolean("catalogue", filter);
         return flags;
     }
 

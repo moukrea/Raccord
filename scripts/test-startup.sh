@@ -47,7 +47,7 @@ for app in prime disney; do
     page=com.amazon.ignitionshared.MainActivity
     if [[ $app == disney ]]; then page=com.bamtechmedia.dominguez.main.MainActivity; fi
     scenarios=(off)
-    if [[ $app == prime ]]; then scenarios=(same changed cancel off); fi
+    if [[ $app == prime ]]; then scenarios=(same french changed cancel off); fi
     for scenario in "${scenarios[@]}"; do
         device shell am start -W -S -n "$pkg/$page" --es scenario "$scenario"
         pid=$(device shell pidof "$pkg" | tr -d '\r')
@@ -56,7 +56,7 @@ for app in prime disney; do
             await_event "Ready to select"
             device shell input keyevent KEYCODE_DPAD_CENTER
             expected=0
-            if [[ $scenario == same ]]; then
+            if [[ $scenario == same || $scenario == french ]]; then
                 expected=1
             elif [[ $scenario != cancel ]]; then
                 await_event "Display ready"

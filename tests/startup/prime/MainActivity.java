@@ -34,6 +34,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         super.onCreate(state);
         scenario = getIntent().getStringExtra("scenario");
         Settings.resume = !"off".equals(scenario);
+        Settings.filter = "french".equals(scenario);
         FrameLayout root = new FrameLayout(this);
         FrameLayout player = new FrameLayout(this);
         player.setId(getResources().getIdentifier("playback_surfaces_container","id",getPackageName()));
@@ -83,7 +84,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             triangle.lineTo(117, 388);
             triangle.close();
             c.drawPath(triangle, p);
-            c.drawText("Resume", 143, 386, p);
+            c.drawText(Settings.filter ? "Reprendre" : "Resume", 143, 386, p);
             p.setColor(0xff007fff);
             c.drawCircle(104, 442, 7, p);
             p.setColor(0xff090e14);
@@ -92,7 +93,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             c.drawLine(103, 445, 108, 439, p);
             p.setColor(Color.WHITE);
             p.setTextSize(14);
-            c.drawText("Included with Prime", 120, 447, p);
+            c.drawText(Settings.filter ? "Inclus avec Prime" : "Included with Prime", 120, 447, p);
         } finally {
             holder.unlockCanvasAndPost(c);
         }
@@ -100,6 +101,10 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     private void state(int value) {
         Playback.state(session, new PlaybackState.Builder().setState(value, 0, 1).build());
+    }
+
+    private boolean automatic() {
+        return "same".equals(scenario) || "french".equals(scenario);
     }
 
     @Override public void onResume() {
@@ -144,13 +149,13 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                     return;
                 }
                 if (preference() != target) throw new AssertionError("Missing mode before second selection");
-                if (!"same".equals(scenario)) {
+                if (!automatic()) {
                     if (presses != 1) throw new AssertionError("Unexpected second selection");
                     manual = true;
                     Log.i(TAG, "Display ready");
                 }
             }
-        }, visits == 1 ? 1700 : "same".equals(scenario) ? 2500 : 5400);
+        }, visits == 1 ? 1700 : automatic() ? 2500 : 5400);
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent event) {
@@ -160,7 +165,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     @Override public boolean onKeyUp(int code, KeyEvent event) {
         if (code != KeyEvent.KEYCODE_DPAD_CENTER) return super.onKeyUp(code, event);
         if (++presses != visits || presses > 2) throw new AssertionError("Repeated selection");
-        if (visits == 2 && (!manual && !"same".equals(scenario)
+        if (visits == 2 && (!manual && !automatic()
                 || android.os.SystemClock.uptimeMillis() - returned < 2500 || preference() != target)) {
             throw new AssertionError("Unexpected or premature resume");
         }
