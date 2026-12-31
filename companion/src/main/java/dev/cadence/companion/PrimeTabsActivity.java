@@ -29,7 +29,9 @@ public final class PrimeTabsActivity extends TvPage {
         start = button(right, "", 46, v -> {
             PrimeTabs tabs = settings();
             if (tabs.visible(PrimeTabs.HOME)) toast(tr("Hide Home first to choose another start page."));
-            else choose(tabs.hidden, false);
+            // A filter can hide Subscriptions temporarily. A start-page change
+            // must preserve the viewer's independent choice for that tab.
+            else choose(prefs.getInt(CopySettings.HIDDEN, 0), false);
         });
         tip = line(right, "", 16, 97, MUTED, false);
         line(right, tr("The extra offers filter hides Subscriptions and Store. Turn it off to choose Subscriptions separately."),
