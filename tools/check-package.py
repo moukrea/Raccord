@@ -29,6 +29,8 @@ def check(directory):
     with zipfile.ZipFile(pack) as z:
         names = members(z)
         assert {n for n in names if n.endswith(".apk")} == {"raccord.apk", "raccord-morphe.apk"}
+        assert {f"docs/screenshots/prime-resume-{theme}-{lang}.png"
+                for theme in ("light", "dark") for lang in ("fr", "en")} <= names
         assert {"raccord.mpp", "morphe-signing.pub", "raccord-sources.zip", "Start.html",
                 "README.fr.md", "docs/index.html", "docs/en/index.html", "docs/fr/index.html",
                 "docs/guide.css", "docs/guide.js", "docs/motion.js", "install.sh", "install.ps1",

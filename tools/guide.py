@@ -341,6 +341,8 @@ def guide(language):
                "Attends que la fiche soit stable. Appuie brièvement sur <b>OK</b> sur le bouton blanc ▶ au-dessus de la coche bleue et de la mention <b>Inclus avec Prime</b> ou <b>Included with Prime</b>. Une flèche annule la reprise."),
               ("Once the mode is stable, the copy checks the menu again. It can repeat OK once if the same title, button and inclusion label are still visible. If prompted, check the selection and confirm yourself. Switch the option off in the same menu to use manual confirmation again.",
                "Une fois la fréquence stabilisée, la copie vérifie à nouveau la fiche. Elle peut répéter OK une seule fois si le titre, le bouton et la mention d’inclusion sont identiques. Si un message te le demande, vérifie et confirme toi-même. Pour revenir à la confirmation manuelle, désactive l’option au même endroit.")),
+        shot("prime-resume", "Choose Enable to try auto-resume. Cancel keeps the second press manual.",
+             "Choisis Activer pour essayer la reprise automatique. Annuler conserve le deuxième appui manuel."),
         paragraph("The check runs on the TV, on supported English and French menus only. No image is saved or sent. Raccord cannot verify what your account includes.",
                   "La vérification se fait sur la TV, sur les menus compatibles en français et en anglais. Aucune image n’est conservée ni envoyée. Raccord ne peut pas vérifier les droits de ton compte."),
         paragraph("For extra features, "+link("#patches","choose optional Morphe patches")+" before preparing the copy. You can also add them later.",

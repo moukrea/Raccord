@@ -40,6 +40,7 @@ The hardware result above used a manual second press. An Android 11 emulator tes
 optional second press with synthetic menu artwork, an actual Android menu surface and a
 simulated mode list. With the same included episode, the copy issued one selection after
 the mode settled. Changing the episode or turning the option off required manual input.
+Host tests also reject similar channel and offer labels, stale frames and long presses.
 An independent window test kept a one-pixel overlay across two activities and restored
 the test app's overlay permission. A single-mode emulator cannot verify HDMI continuity.
 

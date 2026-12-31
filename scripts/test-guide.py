@@ -27,6 +27,7 @@ def check(browser, folder, language, scheme):
     assert page.evaluate("document.fonts.check('16px Plex')")
     assert page.evaluate("Array.from(document.querySelectorAll('a[href^=\"#\"]')).every(a=>document.getElementById(a.hash.slice(1).replace(/^demo-(judder|micro|pacing|control)$/, 'demo')))")
     assert page.locator(".navGroup a").count() == len(CHAPTERS)
+    assert page.locator('#copies img[data-shot="prime-resume"]').count() == 1
     for width in (320, 390, 768, 1280):
         page.set_viewport_size({"width": width, "height": 800})
         for key in CHAPTERS:
