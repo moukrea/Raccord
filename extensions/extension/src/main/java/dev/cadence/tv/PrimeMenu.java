@@ -6,15 +6,24 @@ import dev.cadence.core.PrimeTabs;
 final class PrimeMenu {
     private static final int W = PrimeGrid.W;
     static final PrimeMenu NONE = new PrimeMenu(0, -1, false, false, false);
-    final int end, selected;
+    final int end, selected, channelLeft, subscriptions;
+    final boolean channelFocused;
     final boolean rail, expanded, store;
 
     private PrimeMenu(int end, int selected, boolean rail, boolean expanded, boolean store) {
+        this(end, selected, rail, expanded, store, 0, 0, false);
+    }
+
+    private PrimeMenu(int end, int selected, boolean rail, boolean expanded, boolean store,
+            int channelLeft, int subscriptions, boolean channelFocused) {
         this.end = end;
         this.selected = selected;
         this.rail = rail;
         this.expanded = expanded;
         this.store = store;
+        this.channelLeft = channelLeft;
+        this.subscriptions = subscriptions;
+        this.channelFocused = channelFocused;
     }
 
     boolean top() { return end > 0; }
@@ -86,6 +95,51 @@ final class PrimeMenu {
         return i;
     }
 
+    // Three hollow squares and a plus identify the Subscriptions icon in either polarity.
+    // A provider shortcut can be inserted between Prime and this icon.
+    private static int subscriptionIcon(int[] p, int split) {
+        for (int x = split + 68; x < Math.min(W - 190, split + 430); x++) {
+            for (int y = 43; y <= 45; y++) {
+                int k = y * W + x;
+                int delta = light(p[k + 3]) - light(p[k + 3 * W + 3]);
+                if (Math.abs(delta) < 70) continue;
+                int direction = delta > 0 ? 1 : -1;
+                if (square(p, k, direction) && square(p, k + 9, direction)
+                        && square(p, k + 9 * W, direction)) {
+                    int mid = k + 12 * W + 12;
+                    if ((light(p[mid]) - light(p[mid - 3 * W - 3])) * direction > 65) return x;
+                }
+            }
+        }
+        return 0;
+    }
+
+    private static boolean square(int[] p, int k, int direction) {
+        int centre = light(p[k + 3 * W + 3]);
+        int hits = 0;
+        for (int i = 2; i <= 4; i++) {
+            if ((light(p[k + i]) - centre) * direction > 55) hits++;
+            if ((light(p[k + 6 * W + i]) - centre) * direction > 55) hits++;
+            if ((light(p[k + W * i]) - centre) * direction > 55) hits++;
+            if ((light(p[k + W * i + 6]) - centre) * direction > 55) hits++;
+        }
+        return hits >= 9;
+    }
+
+    private static boolean channelPill(int[] p, int left, int right) {
+        if (right - left < 40) return false;
+        int reference = light(p[38 * W + left + 9]);
+        if (reference < 23 || reference > 85) return false;
+        int hits = 0, count = 0;
+        for (int x = left + 8; x < right - 7; x += 3) {
+            count++;
+            if (Math.abs(light(p[38 * W + x]) - reference) <= 3
+                    && Math.abs(light(p[65 * W + x]) - reference) <= 3
+                    && Math.abs(light(p[34 * W + x]) - reference) > 5) hits++;
+        }
+        return hits * 4 > count * 3;
+    }
+
     static PrimeMenu scan(int[] p) {
         if (p == null || p.length != W * PrimeGrid.H || !icon(p, 360)) return NONE;
         boolean expanded = icon(p, 312) && icon(p, 408) && icon(p, 456) && icon(p, 504);
@@ -95,15 +149,27 @@ final class PrimeMenu {
         int split = divider(p);
         if (split != 0) {
             int[] bounds = new int[PrimeTabs.COUNT * 2];
-            if (groups(p, 91, split - 3, bounds, 0, 12) == PrimeTabs.PRIME
-                    && groups(p, split + 10, split + 266, bounds, PrimeTabs.PRIME, 12) == PrimeTabs.COUNT) {
+            if (groups(p, 91, split - 3, bounds, 0, 12) == PrimeTabs.PRIME) {
+                int icon = subscriptionIcon(p, split);
+                boolean extra = icon > split + 118;
+                if (icon != 0) {
+                    bounds[10] = split + 22;
+                    bounds[11] = split + 59;
+                    bounds[12] = icon;
+                    bounds[13] = icon + 130;
+                } else if (groups(p, split + 10, split + 365, bounds, PrimeTabs.PRIME, 12)
+                        != PrimeTabs.COUNT) return new PrimeMenu(0, -1, true, false, false);
                 int selected = -1;
                 for (int i = 0; i < PrimeTabs.COUNT; i++) {
                     int left = bounds[2 * i], width = bounds[2 * i + 1] - left;
                     if (width < 16 || width > 232) return new PrimeMenu(0, -1, true, false, false);
                     if (pill(p, left + 6, 38, width - 12, 28, i == PrimeTabs.PRIME)) selected = i;
                 }
-                return new PrimeMenu(bounds[bounds.length - 1] + 11, selected, true, false, false);
+                // Include translated text and the focus pill even on an illustrated background.
+                int end = icon == 0 ? Math.max(bounds[13] + 12, split + 363) : icon + 162;
+                int left = extra ? split + 76 : 0;
+                return new PrimeMenu(end, selected, true, false, false, left, icon,
+                        extra && selected < 0 && channelPill(p, left, icon - 11));
             }
         }
         return new PrimeMenu(0, -1, true, false, false);

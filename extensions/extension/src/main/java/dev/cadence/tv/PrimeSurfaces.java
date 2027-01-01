@@ -91,6 +91,16 @@ final class PrimeSurfaces {
                 && v.getWidth() == root.getWidth() && v.getHeight() == root.getHeight();
     }
 
+    // Prime renders a trailer behind a title's controls, even after it has stopped.
+    // This allows inspection of the sibling menu only. It never authorizes a display change.
+    static boolean backdrop(ViewGroup player, View root) {
+        if (player == null || player.getChildCount() != 1 || root.getHeight() <= 0) return false;
+        View v = player.getChildAt(0);
+        return v instanceof SurfaceView && v.getLeft() == 0 && v.getWidth() == root.getWidth()
+                && v.getTop() > 0 && Math.abs(root.getHeight() - v.getBottom() - v.getTop()) <= 2
+                && v.getHeight() * 3 >= root.getHeight() * 2;
+    }
+
     static boolean previewPage(View v) {
         if (!(v instanceof ViewGroup)) return false;
         ViewGroup group = (ViewGroup) v;

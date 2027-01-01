@@ -91,6 +91,44 @@ public final class PrimeStartTests {
         check(start.offer(9710) == 0, "leaving the activity forgets input");
     }
 
+    private static void earlyVariant() {
+        PrimeStart start = new PrimeStart();
+        start.remember(24, 50);
+        check(start.primeBuffer(70) == 0 && start.offer(71) == 0, "preview metadata without input");
+        start.stop();
+        start.input(true, 100);
+        start.remember(24, 333);
+        check(start.offer(340) == 0, "a number alone cannot trigger a request");
+        check(start.primeBuffer(410) == 24, "selected variant before BUFFERING");
+        long first = start.offer(410);
+        check(start.canRequest(first, 418) && start.primeBuffer(420) == 0, "one request per selection");
+        start.play();
+        check(!start.canRequest(first, 421), "playing cancels a posted request");
+        start.stop();
+        start.input(true, 450);
+        start.primeBuffer(470);
+        long queued = start.offer(490);
+        check(start.canRequest(queued, 505), "waiting for the trailer surface to expand");
+        start.configured();
+        check(!start.canRequest(queued, 513) && start.offer(514) == 0, "configured before fullscreen");
+        start.stop();
+        for (int reason = 0; reason < 7; reason++) {
+            start.input(true, 1000);
+            start.remember(25, 1150);
+            switch (reason) {
+                case 0: start.input(false, 1160); break;
+                case 1: start.remember(24, 1160); break;
+                case 2: start.stop(); break;
+                case 3: start.input(true, 1180); break;
+                case 4: start.reset(); break;
+                case 5: start.play(); break;
+                default: start.remember(25, 1370); break;
+            }
+            check(start.primeBuffer(reason == 6 ? 1371 : 1200) == 0, "discard stale variant " + reason);
+            start.stop();
+        }
+    }
+
     private static void display() {
         DisplayWait wait = new DisplayWait(1000);
         check(wait.sample(1001,true) == DisplayWait.WAIT, "one matching frame");
@@ -109,6 +147,7 @@ public final class PrimeStartTests {
     public static void main(String[] args) {
         playback();
         previews();
+        earlyVariant();
         tabs();
         display();
         System.out.println("PASS — early fullscreen gating, retries and every Prime menu combination");

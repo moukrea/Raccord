@@ -16,14 +16,20 @@ final class PrimeGrid {
         final int left, top, right, bottom;
         final boolean focused;
         final boolean detail;
+        final boolean secondary;
 
         Box(int x, int y, int w, int h, boolean focus, boolean detail) {
+            this(x, y, w, h, focus, detail, false);
+        }
+
+        private Box(int x, int y, int w, int h, boolean focus, boolean detail, boolean secondary) {
             left = Math.max(0, x);
             top = Math.max(0, y);
             right = Math.min(W, x + w);
             bottom = Math.min(H, y + h);
             focused = focus;
             this.detail = detail;
+            this.secondary = secondary;
         }
 
         boolean contains(float x, float y) {
@@ -195,7 +201,10 @@ final class PrimeGrid {
                     }
                     if (layout == LARGE && !focus && (top > 0 ||
                             (!near(p,1097,y+14,14) && !near(p,817,y+14,14)))) continue;
-                    Box box = new Box(x - 1, top - 2, layout.width + 2, layout.height + 4, focus, false);
+                    // Sports listings put a title and kickoff time below the thumbnail.
+                    // Only extend the mask when both caption lines and the gap are present.
+                    int extra = layout == LANDSCAPE && caption(p, x, bottom) ? 54 : 0;
+                    Box box = new Box(x - 1, top - 2, layout.width + 2, layout.height + 4 + extra, focus, false);
                     boolean overlaps = false;
                     for (Box b : result) {
                         if (b.left < box.right && box.left < b.right && b.top < box.bottom && box.top < b.bottom) {
@@ -241,6 +250,20 @@ final class PrimeGrid {
         return result;
     }
 
+    // Both controls share a fixed slot on the supported episode page. Never
+    // infer a paid offer from the mere presence of a second action.
+    static Box adFree(int[] p, PrimeLabel labels) {
+        if (p == null || p.length != W * H || labels == null) return null;
+        boolean focus = white(p[604 * W + 105]);
+        if (focus != white(p[604 * W + 376])) return null;
+        if (focus && white(p[544 * W + 105])) return null;
+        for (int x = 110; x <= 370; x += 16) {
+            if (white(p[590 * W + x]) != focus || white(p[618 * W + x]) != focus) return null;
+        }
+        if (!labels.adFree(p, focus)) return null;
+        return new Box(96,584,290,42,focus,false,true);
+    }
+
     /** Stronger evidence for a menu with a retained player. A hero or a single marker is ambiguous. */
     static boolean hasMarkedRow(List<Box> boxes) {
         for (Box a : boxes) {
@@ -251,6 +274,28 @@ final class PrimeGrid {
             }
         }
         return false;
+    }
+
+    private static boolean caption(int[] p, int left, int bottom) {
+        if (bottom < 0 || bottom + 52 >= H || W - left < 60) return false;
+        // The last thumbnail can be clipped and its caption fades to the right.
+        // Inspect only the visible columns, still requiring both lines and a gap.
+        int width = Math.min(100, W - left);
+        int title = 0, date = 0;
+        for (int dy = 9; dy <= 51; dy++) {
+            int row = (bottom + dy) * W + left;
+            int threshold = width < 100 && dy >= 39 ? 56 : 102;
+            int lit = 0;
+            for (int x = 0; x < width; x++) {
+                int c = p[row + x];
+                if (red(c) > threshold && (c >>> 8 & 255) > threshold && (c & 255) > threshold) lit++;
+            }
+            if (lit < 6) continue;
+            if (dy < 15 || lit * 100 > width * 78) return false;
+            if (dy >= 18 && dy <= 32) title++;
+            if (dy >= 39 && dy <= 50) date++;
+        }
+        return title >= 6 && date >= 4;
     }
 
     private static boolean carousel(int[] p, int y) {
@@ -269,8 +314,11 @@ final class PrimeGrid {
 
     private static boolean keyboard(int[] p) {
         // Search has six columns of keys. Two different tile widths share some badge positions.
-        int keys = 0;
+        // A sports synopsis can coincidentally align with three rows. Require a
+        // repeating grid across the whole keyboard, allowing for focus and accents.
+        int keys = 0, rows = 0;
         for (int row = 0; row < 5; row++) {
+            int columns = 0;
             for (int col = 0; col < 6; col++) {
                 int x = 118 + 44 * col, y = 124 + 45 * row;
                 int edges = 0;
@@ -280,10 +328,12 @@ final class PrimeGrid {
                         if (Math.abs(red(p[k]) - red(p[k - 1])) > 55) edges++;
                     }
                 }
-                if (edges > 7 && ++keys >= 18) return true;
+                if (edges > 7) columns++;
             }
+            if (columns >= 4) rows++;
+            keys += columns;
         }
-        return false;
+        return rows >= 4 && keys >= 24;
     }
 
     private static boolean discoverRow(int[] p, int y) {
@@ -295,9 +345,10 @@ final class PrimeGrid {
     }
 
     private static boolean included(int[] p, boolean expanded) {
-        // Blue Prime wordmark or inclusion check. Some preview art has no offer label.
+        // The small Prime wordmark sits above the title. A large blue sports
+        // logo in the title slot is not evidence that the channel is included.
         int total = 0;
-        for (int y = expanded ? 518 : 96; y < (expanded ? 546 : 240); y++) {
+        for (int y = expanded ? 518 : 96; y < (expanded ? 546 : 176); y++) {
             for (int x = 95; x < (expanded ? 115 : 156); x++) {
                 int c = p[y * W + x], g = (c >>> 8) & 255, b = c & 255;
                 if (red(c) < 60 && g > 72 && g < 185 && b > 165 && b > g + 58) total++;

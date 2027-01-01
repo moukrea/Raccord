@@ -6,11 +6,21 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 
-/** Built on the menu worker, using only two fixed labels and the TV's own system fonts. */
+/** Built on the menu worker with fixed English and French words and the TV's own system fonts. */
 final class PrimeTemplates {
     private PrimeTemplates() {}
 
-    static PrimeLabel create() {
+    // Only the fixed templates are shared across the hand-off. They are immutable
+    // and contain no data from the title page or a previous selection.
+    private static volatile PrimeLabel cached;
+
+    static PrimeLabel get() {
+        PrimeLabel value = cached;
+        if (value == null) cached = value = create();
+        return value;
+    }
+
+    private static PrimeLabel create() {
         Bitmap image = Bitmap.createBitmap(PrimeLabel.COLS, PrimeLabel.ROWS, Bitmap.Config.ARGB_8888);
         try {
             Canvas canvas = new Canvas(image);

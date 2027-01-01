@@ -10,12 +10,17 @@ final class PrimeStart {
     private static final long MAX_BUFFERING_MS = 15000;
     private static final long MAX_DISPATCH_MS = 440;
     private static final long SELECT_MS = 3000;
+    // Prime sometimes reports the selected variant one callback before BUFFERING.
+    private static final long EARLY_RATE_MS = 220;
+    private long observed;
+    private double pending;
     private long selectedAt = -1;
     private long epoch;
     private long since, dispatched;
     private boolean buffering, tried, playing, preview, ended = true;
 
     void input(boolean select, long now) {
+        pending = 0;
         selectedAt = select && ended ? now : -1;
         if (select) preview = false;
         if (!select && !ended) {
@@ -24,13 +29,28 @@ final class PrimeStart {
         }
     }
 
-    void primeBuffer(long now) {
+    private boolean recentSelection(long now) {
+        return selectedAt >= 0 && now >= selectedAt && now - selectedAt <= SELECT_MS;
+    }
+
+    // No action until the session confirms BUFFERING. Ignore conflicting variants.
+    void remember(double rate, long now) {
+        if (!ended || !recentSelection(now)) return;
+        if (pending == 0) observed = now;
+        pending = pending == 0 || pending == rate ? rate : -1;
+    }
+
+    double primeBuffer(long now) {
+        double rate = 0;
         if (ended) {
-            boolean explicit = selectedAt >= 0 && now >= selectedAt && now - selectedAt <= SELECT_MS;
+            boolean explicit = recentSelection(now);
+            if (explicit && pending > 0 && now >= observed && now - observed <= EARLY_RATE_MS) rate = pending;
             selectedAt = -1;
+            pending = 0;
             buffer(now);
             if (!explicit) preview = tried = true;
         } else buffer(now);
+        return rate;
     }
 
     void buffer(long now) {
@@ -44,12 +64,23 @@ final class PrimeStart {
     }
 
     void play() {
+        pending = 0;
         selectedAt = -1;
         ended = buffering = false;
         playing = tried = true;
     }
 
+    // Reject a queued request once the video decoder is configured, even if
+    // the session has not yet reported PLAYING.
+    void configured() {
+        if (buffering) {
+            tried = true;
+            dispatched = -1;
+        }
+    }
+
     void stop() {
+        pending = 0;
         epoch++;
         if (!ended) selectedAt = -1;
         ended = true;
@@ -69,7 +100,7 @@ final class PrimeStart {
     }
 
     boolean canRequest(long token, long now) {
-        return token != 0 && epoch == token && buffering && tried && now >= dispatched
+        return token != 0 && epoch == token && buffering && tried && dispatched >= 0 && now >= dispatched
                 && now - dispatched <= MAX_DISPATCH_MS;
     }
 

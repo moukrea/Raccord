@@ -18,9 +18,9 @@ import java.util.zip.ZipFile;
 /** Offline, single-purpose copy builder. Every part is checked before any transformation. */
 public final class CopyBuilder {
     /** Bump only for changes to the installed copy, independent of the manager's own version. */
-    public static final int PATCH_REVISION = 7;
+    public static final int PATCH_REVISION = 8;
 
-    // Revision 7 adds an optional Prime control. Existing Disney+ players need no rebuild.
+    // Revisions 7 and 8 only change Prime. Existing Disney+ players need no rebuild.
     public static int requiredRevision(PlayerApp app) {
         return app == PlayerApp.DISNEY ? 6 : PATCH_REVISION;
     }

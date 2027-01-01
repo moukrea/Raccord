@@ -25,7 +25,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private MediaSession session;
     private int original, target, visits, focused;
     private String scenario;
-    private SurfaceView menu;
+    private SurfaceView menu, video;
     private int presses;
     private boolean manual;
     private long returned;
@@ -38,7 +38,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         FrameLayout root = new FrameLayout(this);
         FrameLayout player = new FrameLayout(this);
         player.setId(getResources().getIdentifier("playback_surfaces_container","id",getPackageName()));
-        player.addView(new SurfaceView(this));
+        video = new SurfaceView(this);
+        player.addView(video);
         root.addView(player);
         menu = new SurfaceView(this);
         menu.setZOrderMediaOverlay(true);
@@ -46,6 +47,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         root.addView(menu);
         menu.getHolder().addCallback(this);
         setContentView(root);
+        if (Settings.filter) trailer(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         original = preference();
         target = getWindowManager().getDefaultDisplay().getMode().getModeId();
@@ -53,6 +55,41 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     private int preference() { return getWindow().getAttributes().preferredDisplayModeId; }
+
+    private void trailer(boolean small) {
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1,-1);
+        if (small) params.topMargin = params.bottomMargin = getResources().getDisplayMetrics().heightPixels / 18;
+        video.setLayoutParams(params);
+    }
+
+    private void episode(Canvas c, Paint p) {
+        p.setColor(Color.WHITE);
+        p.setTextSize(17);
+        c.drawText("S2 E4    Le dernier voyage", 419, 592, p);
+        c.drawText("Aventure    47 min    2024", 419, 619, p);
+        c.drawRoundRect(98,526,384,563,7,7,p);
+        p.setColor(Color.BLACK);
+        Path arrow = new Path();
+        arrow.moveTo(152,536);
+        arrow.lineTo(165,544);
+        arrow.lineTo(152,552);
+        arrow.close();
+        c.drawPath(arrow,p);
+        c.drawText("Reprendre l’épisode 4", 174,550,p);
+        p.setColor(0xff33373b);
+        c.drawRoundRect(98,586,384,624,7,7,p);
+        p.setColor(Color.WHITE);
+        c.drawText("Autre offre",193,611,p);
+        p.setColor(0xff007fff);
+        c.drawCircle(106,645,7,p);
+        p.setColor(0xff090e14);
+        p.setStrokeWidth(2);
+        c.drawLine(102,645,105,648,p);
+        c.drawLine(105,648,110,642,p);
+        p.setColor(Color.WHITE);
+        p.setTextSize(14);
+        c.drawText("Inclus avec Amazon Prime", 122,650,p);
+    }
 
     @Override public void surfaceCreated(SurfaceHolder holder) {}
     @Override public void surfaceDestroyed(SurfaceHolder holder) {}
@@ -70,6 +107,10 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             c.scale(c.getWidth() / 1280f, c.getHeight() / 720f);
             c.drawColor(0xff08101a);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+            if (Settings.filter) {
+                episode(c,p);
+                return;
+            }
             p.setColor(Color.WHITE);
             p.setTextSize(32);
             c.drawText("Test programme", 96, 182, p);
@@ -84,7 +125,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             triangle.lineTo(117, 388);
             triangle.close();
             c.drawPath(triangle, p);
-            c.drawText(Settings.filter ? "Reprendre" : "Resume", 143, 386, p);
+            c.drawText("Resume", 143, 386, p);
             p.setColor(0xff007fff);
             c.drawCircle(104, 442, 7, p);
             p.setColor(0xff090e14);
@@ -93,7 +134,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             c.drawLine(103, 445, 108, 439, p);
             p.setColor(Color.WHITE);
             p.setTextSize(14);
-            c.drawText(Settings.filter ? "Inclus avec Prime" : "Included with Prime", 120, 447, p);
+            c.drawText("Included with Prime", 120, 447, p);
         } finally {
             holder.unlockCanvasAndPost(c);
         }
@@ -169,8 +210,15 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                 || android.os.SystemClock.uptimeMillis() - returned < 2500 || preference() != target)) {
             throw new AssertionError("Unexpected or premature resume");
         }
-        state(PlaybackState.STATE_BUFFERING);
-        Playback.videoRate(23.97);
+        // The metadata callback has to return before the trailer can expand.
+        if (Settings.filter) {
+            Playback.videoRate(23.97);
+            state(PlaybackState.STATE_BUFFERING);
+            ui.postDelayed(() -> trailer(false), 80);
+        } else {
+            state(PlaybackState.STATE_BUFFERING);
+            Playback.videoRate(23.97);
+        }
         if (visits == 2) {
             state(PlaybackState.STATE_PLAYING);
             ui.postDelayed(() -> {
@@ -186,6 +234,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     @Override public void onPause() {
+        if (Settings.filter) trailer(true);
         state(PlaybackState.STATE_STOPPED);
         super.onPause();
     }

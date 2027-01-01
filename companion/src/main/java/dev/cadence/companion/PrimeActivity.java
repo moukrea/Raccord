@@ -67,7 +67,7 @@ public final class PrimeActivity extends TvPage {
         }
         AlertDialog confirm = new AlertDialog.Builder(this)
                 .setTitle(tr("Resume automatically after a switch?"))
-                .setMessage(tr("Experimental. Press OK on Play or Resume. After a refresh rate change, the copy can repeat OK once if it recognises the same title, play button and Included with Prime label.\n\n")
+                .setMessage(tr("Experimental. Wait for the white ▶ button above the blue Prime check. Press OK once. After a switch, the copy can repeat OK once if the title, button and inclusion label still match.\n\n")
                         + tr("Only the menu is checked on this TV. No image is saved or sent. Use an arrow to cancel. If unsure, Raccord waits for you.\n\n")
                         + tr("A visual check can be wrong. Set up Amazon purchase restrictions before enabling this option."))
                 .setNegativeButton(tr("Cancel"), null)
@@ -97,7 +97,7 @@ public final class PrimeActivity extends TvPage {
             return;
         }
         new AlertDialog.Builder(this).setTitle(tr("Hide extra offers in the copy?"))
-                .setMessage(tr("Hide Subscriptions, Store and recognised extra offers in the menu and search. ") +
+                .setMessage(tr("Hide Subscriptions, Store, channel shortcuts (even free ones) and recognised offers in menus and search. ") +
                         tr("Use the arrows to skip hidden items.\n\n") +
                         tr("The filter processes the menu on this TV. It saves and sends no images. ") +
                         tr("Videos and the official app stay unchanged.\n\n") +

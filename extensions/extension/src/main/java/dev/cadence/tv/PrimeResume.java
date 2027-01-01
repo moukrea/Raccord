@@ -30,7 +30,7 @@ final class PrimeResume {
 
     private PrimeAction current;
     private Object source;
-    private long first, latest, down;
+    private long first, latest, previous, down;
     private int key;
     private Press pressed, checking;
     private long after;
@@ -41,6 +41,7 @@ final class PrimeResume {
         source = null;
         pressed = checking = null;
         stable = false;
+        previous = -1;
         key = 0;
     }
 
@@ -54,9 +55,11 @@ final class PrimeResume {
             return;
         }
         if (menu != source || !action.same(current) || sampled < latest || sampled - latest > FRESH_MS) {
+            previous = -1;
             stable = false;
             first = sampled;
         } else if (sampled - first >= 110) {
+            previous = stable ? latest : -1;
             stable = true;
         }
         current = action;
@@ -66,8 +69,13 @@ final class PrimeResume {
 
     /** Only the remote's unmodified initial OK or Enter can reach this method. */
     void down(Object menu, int code, long time, long now) {
-        PrimeAction match = stable && source == menu && time >= latest && time - latest <= FRESH_MS
-                && now >= time && now - time <= FRESH_MS ? current : null;
+        // A remote event can wait behind a PixelCopy completion on the main
+        // thread. Still require two matching observations before the press
+        // and reject any intervening difference, including a newer sample.
+        long before = time >= latest ? latest : previous;
+        PrimeAction match = stable && source == menu && before >= 0 && time >= before
+                && time - before <= FRESH_MS && now >= latest && now >= time
+                && now - time <= FRESH_MS ? current : null;
         boolean busy = key != 0 || pressed != null || checking != null;
         clear();
         if (busy || match == null || menu == null || code == 0) return;
@@ -106,8 +114,16 @@ final class PrimeResume {
         Press p = checking;
         if (p == null) return -1;
         if (menu == null || menu != p.menu.get() || sampled < after || sampled > now
-                || now - sampled > 230 || now - after > CONFIRM_MS
+                || now - after > CONFIRM_MS
                 || now - p.time > MAX_RETURN_MS || !p.action.same(action)) {
+            clear();
+            return -1;
+        }
+        if (now - sampled > 230) {
+            // A cold menu worker may finish its first copy late. It cannot count
+            // as either comparison. Still require two fresh matches by the same
+            // deadline, and abandon a confirmation already in progress.
+            if (source == null) return 0;
             clear();
             return -1;
         }

@@ -83,6 +83,127 @@ public final class PrimeResumeTests {
         return PrimeAction.scan(image.getRGB(0, 0, W, H, null, 0, W), LABELS);
     }
 
+    private static PrimeAction episode(String label, String change) {
+        BufferedImage image = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = canvas(image, 14);
+        if ("trailer".equals(change)) g.fillRect(100, 120, 470, 240);
+        if (!"blank".equals(change)) {
+            String number = change.startsWith("digit") ? change.substring(5)
+                    : "episode".equals(change) ? "4" : "5";
+            g.drawString("Season 2 episode " + number, 418, 590);
+            g.drawString("A family adventure", 418, 621);
+        }
+        if ("upsell".equals(change)) g.setColor(Color.DARK_GRAY);
+        g.fillRoundRect(98,526,"edge".equals(change) ? 287 : 286,37,12,12);
+        g.setColor(Color.BLACK);
+        if (!"missing".equals(change)) g.fillPolygon(new int[]{152,165,152},new int[]{536,544,552},3);
+        g.drawString("button".equals(change) ? "Start over" : "Resume episode 5", 176,550);
+        g.setColor("upsell".equals(change) || "both".equals(change) ? Color.WHITE : Color.DARK_GRAY);
+        g.fillRoundRect(98,586,286,37,12,12);
+        g.setColor(Color.WHITE);
+        g.drawString("Watch without ads", 155,610);
+        g.fillRect(107,570,"trailer".equals(change) ? 96 : 203,3);
+        g.setColor(new Color(0x007fff));
+        g.fillOval(99,638,14,14);
+        g.setColor(Color.BLACK);
+        g.setStroke(new BasicStroke(2));
+        if (!"dot".equals(change)) {
+            g.drawLine(102,645,105,648);
+            g.drawLine(105,648,110,642);
+        }
+        g.setColor(Color.WHITE);
+        if ("edge".equals(change)) g.setColor(new Color(0xf6f6f6));
+        g.drawString(label,123,650);
+        if ("gold".equals(change)) {
+            g.setColor(new Color(0xffcd00));
+            g.fillRect(99,630,12,13);
+        }
+        g.dispose();
+        return PrimeAction.scan(image.getRGB(0,0,W,H,null,0,W), LABELS);
+    }
+
+    private static PrimeGrid.Box secondary(String text, boolean focused) {
+        BufferedImage image = new BufferedImage(W,H,BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = canvas(image, 16);
+        g.setColor(focused ? Color.WHITE : Color.DARK_GRAY);
+        g.fillRoundRect(98,586,286,37,12,12);
+        g.setColor(focused ? Color.BLACK : Color.WHITE);
+        g.drawString(text,241 - g.getFontMetrics().stringWidth(text) / 2,610);
+        g.dispose();
+        return PrimeGrid.adFree(image.getRGB(0,0,W,H,null,0,W), LABELS);
+    }
+
+    private static void offers() {
+        for (boolean focused : new boolean[]{true,false}) {
+            for (String phrase : new String[]{"Regarder sans publicité","Watch without ads","Watch ad-free","Go ad-free"}) {
+                PrimeGrid.Box box = secondary(phrase,focused);
+                check(box != null && box.focused == focused && box.contains(200,602)
+                        && !box.contains(200,544) && !box.contains(200,645), "ad-free offer " + phrase);
+            }
+            for (String text : new String[]{"", "Reprendre l’épisode 1","Regarder maintenant","Bande-annonce",
+                    "Watch with ads","Watch episode 3","Watch for free","Start over","Trailer","More episodes"}) {
+                check(secondary(text,focused) == null, "keep regular actions " + text);
+            }
+        }
+    }
+
+    // The Android 11 renderer leaves three columns between "avec" and
+    // "Amazon". Place the words by ink bounds so this test is font independent.
+    private static boolean narrowLabel(String suffix, int gap) {
+        BufferedImage image = new BufferedImage(W,H,BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = canvas(image,14);
+        g.drawString("Inclus avec",123,650);
+        g.drawString(suffix,250,650);
+        g.dispose();
+        int[] p = image.getRGB(0,0,W,H,null,0,W);
+        int end = 0, start = W;
+        for (int y = 635; y < 655; y++) {
+            for (int x = 123; x < 420; x++) {
+                if ((p[y * W + x] & 255) < 112) continue;
+                if (x < 250) end = Math.max(end, x);
+                else start = Math.min(start, x);
+            }
+        }
+        int shift = start - end - 1 - gap;
+        for (int y = 635; y < 655; y++) {
+            System.arraycopy(p, y * W + 250, p, y * W + 250 - shift, 180);
+        }
+        return LABELS.included(p,115,645);
+    }
+
+    private static void episodes() {
+        check(narrowLabel("Amazon Prime", 3), "narrow space before Amazon");
+        check(!narrowLabel("Amazon Prime", 2), "touching words");
+        for (String other : new String[]{"Amazon Max","Amazon Crime","Apple Prime","Prime +"}) {
+            check(!narrowLabel(other, 3), "narrow space before " + other);
+        }
+        for (String phrase : new String[]{"Inclus avec Amazon Prime", "Included with Amazon Prime"}) {
+            PrimeAction choice = episode(phrase, "");
+            check(choice != null && choice.same(episode(phrase,"trailer")), "static episode UI " + phrase);
+            check(choice.same(episode(phrase,"edge")), "antialiasing and edge variation " + phrase);
+            PrimeAction[] digits = new PrimeAction[10];
+            for (int i = 0; i < digits.length; i++) {
+                digits[i] = episode(phrase,"digit" + i);
+                check(digits[i] != null, "episode " + i);
+                for (int j = 0; j < i; j++) {
+                    check(!digits[i].same(digits[j]), "different numbers " + i + " and " + j);
+                }
+            }
+            for (String change : new String[]{"blank","missing","dot","gold","upsell","both"}) {
+                check(episode(phrase,change) == null, "episode rejected " + change);
+            }
+            for (String change : new String[]{"episode","button"}) {
+                check(!choice.same(episode(phrase,change)), "episode details changed " + change);
+            }
+        }
+        for (String other : new String[]{"Inclus avec Amazon Max","Inclus avec Amazon Prime +",
+                "Louez avec Amazon Prime","Inclus avec autres Prime","Included with Amazon Crime",
+                "Included with Amazon Prime Video","Included with your Prime","Included with Amazon",
+                "Exclusive with Amazon Prime","Watch with Amazon Prime","Included with Apple Prime"}) {
+            check(episode(other,"") == null, "not confirmed " + other);
+        }
+    }
+
     private static PrimeResume stable(PrimeAction action) {
         PrimeResume guard = new PrimeResume();
         guard.observe(MENU, action, 1000, 1010);
@@ -105,6 +226,16 @@ public final class PrimeResumeTests {
         g.down(MENU, OK, 1300, 1310);
         g.up(OK, 1300, 1320);
         check(g.take(1400) == null, "one frame cannot arm");
+        g = stable(action);
+        g.observe(MENU,action,1324,1370);
+        g.down(MENU,OK,1300,1371);
+        g.up(OK,1300,1390);
+        check(g.take(1520) != null, "remote event queued behind an identical third frame");
+        g = stable(action);
+        g.observe(MENU,frame(EN,"episode"),1324,1370);
+        g.down(MENU,OK,1300,1371);
+        g.up(OK,1300,1390);
+        check(g.take(1520) == null, "later change vetoes a queued event");
         for (String invalid : new String[]{"stale", "long", "other", "repeat", "navigation", "late",
                 "unreleased", "focus", "early", "slow", "replacement", "other surface"}) {
             g = stable(action);
@@ -131,6 +262,13 @@ public final class PrimeResumeTests {
         check(g.verify(MENU, action, 6090, 6110) == OK, "verified");
         check(g.verify(MENU, action, 6340, 6350) < 0 && !g.begin(p, 6400), "no replay");
         check(!g.begin(press(action), 17000), "expired hand-off");
+        check(g.begin(press(action),6000), "cold worker");
+        check(g.verify(MENU,action,6010,6360) == 0, "discard slow first observation");
+        check(g.verify(MENU,action,6490,6530) == 0, "still require two fresh observations");
+        check(g.verify(MENU,action,6680,6710) == OK, "second fresh observation");
+        check(g.begin(press(action),6000), "several cold scans");
+        check(g.verify(MENU,action,6010,6700) == 0 && g.verify(MENU,action,6900,7510) < 0,
+                "slow menu cannot extend the confirmation deadline");
         for (String invalid : new String[]{"episode", "button", "missing", "gold", "other", "focus",
                 "cancel", "different menu", "old frame", "too late", "slow"}) {
             check(g.begin(press(action), 6000), "begin " + invalid);
@@ -168,6 +306,8 @@ public final class PrimeResumeTests {
         check(!action.same(frame(EN, "episode")) && !action.same(frame(EN, "button")), "changed details");
         check(PrimeAction.scan(new int[0], LABELS) == null, "no data");
         selections(action);
+        episodes();
+        offers();
         retry(action);
         System.out.println("Prime resume · synthetic labels, changed actions, deadlines and one-use input passed");
     }

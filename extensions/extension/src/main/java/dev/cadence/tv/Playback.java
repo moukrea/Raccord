@@ -93,9 +93,14 @@ public final class Playback {
             synchronized (Playback.class) {
                 current = controller;
                 if (current == null || separatePlayer != dedicated) return;
-                token = launch.offer(SystemClock.uptimeMillis());
+                long now = SystemClock.uptimeMillis();
+                if (!dedicated) launch.remember(rate, now);
+                token = launch.offer(now);
             }
-            if (token != 0) current.beforeDecoder(token, null, rate);
+            if (token != 0) {
+                if (dedicated) current.beforeDecoder(token, null, rate);
+                else current.bufferedRate(token, rate);
+            }
         } catch (RuntimeException | LinkageError e) { warn(e); }
     }
 
@@ -170,7 +175,10 @@ public final class Playback {
             streams.remove(c);
             if (s == null || f == null) return;
             String mime = f.getString(MediaFormat.KEY_MIME);
-            if (mime != null && mime.startsWith("video/")) streams.put(c, new Stream(s, f));
+            if (mime != null && mime.startsWith("video/")) {
+                if (controller != null && !separatePlayer) launch.configured();
+                streams.put(c, new Stream(s, f));
+            }
         } catch (RuntimeException | LinkageError e) { warn(e); }
     }
 
@@ -276,8 +284,14 @@ public final class Playback {
             int value = state == null ? PlaybackState.STATE_NONE : state.getState();
             sessions.put(session, value);
             if (controller != null && !separatePlayer) {
-                if (value == PlaybackState.STATE_BUFFERING) launch.primeBuffer(SystemClock.uptimeMillis());
-                else if (value == PlaybackState.STATE_PLAYING || value == PlaybackState.STATE_PAUSED) launch.play();
+                if (value == PlaybackState.STATE_BUFFERING) {
+                    long now = SystemClock.uptimeMillis();
+                    double rate = launch.primeBuffer(now);
+                    if (rate > 0) {
+                        long token = launch.offer(now);
+                        if (token != 0) controller.bufferedRate(token, rate);
+                    }
+                } else if (value == PlaybackState.STATE_PLAYING || value == PlaybackState.STATE_PAUSED) launch.play();
                 else if (value == PlaybackState.STATE_NONE || value == PlaybackState.STATE_STOPPED
                         || value == PlaybackState.STATE_ERROR) launch.stop();
             }

@@ -358,6 +358,12 @@ final class WindowController implements Application.ActivityLifecycleCallbacks, 
         Log.i(Playback.TAG, "Requested mode #" + owned);
     }
 
+    // Prime needs its metadata callback to return before it can resize the trailer
+    // surface. A BUFFERING callback may also hold the session monitor.
+    void bufferedRate(long token, double rate) {
+        ui.post(() -> beforeDecoder(token, null, rate));
+    }
+
     /** A bounded wait gives a newly created player surface time to occupy the screen.
      * Do not block the main looper or a MediaSession lock. Never switch from a late format. */
     void beforeDecoder(long token, Surface target, double fps) {

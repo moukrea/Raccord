@@ -47,7 +47,6 @@ final class PrimeCatalogue implements Runnable {
     private final Cover cover;
     private final PrimeTabs tabs;
     private final PrimeResume resume;
-    private PrimeLabel labels;
     private IntConsumer completion;
     private boolean interrupted;
     private PrimeMenu chrome = PrimeMenu.NONE;
@@ -144,7 +143,8 @@ final class PrimeCatalogue implements Runnable {
         }
         return menu != null && player != null && menu.getParent() == player.getParent()
                 && browsing() && (player.getChildCount() == 0 ? !Playback.videoActive()
-                    : PrimeSurfaces.previews(player, root) || PrimeSurfaces.retained(player, root))
+                    : PrimeSurfaces.previews(player, root) || PrimeSurfaces.retained(player, root)
+                            || PrimeSurfaces.backdrop(player, root))
                 && menu.isShown() && menu.getWidth() >= 640 && menu.getHeight() >= 360
                 && root.getWidth() == menu.getWidth() && root.getHeight() == menu.getHeight()
                 && Math.abs(9 * menu.getWidth() - 16 * menu.getHeight()) <= menu.getWidth() / 8
@@ -159,7 +159,8 @@ final class PrimeCatalogue implements Runnable {
     private boolean readyForPress() {
         return !closed && original != null && window.getCallback() == wrapper && !cover.hasFocus()
                 && !touch && blocked == KeyEvent.KEYCODE_UNKNOWN && held == KeyEvent.KEYCODE_UNKNOWN
-                && Playback.menuSession() && Playback.released() && !Playback.videoActive();
+                && Playback.menuSession() && (Playback.released() && !Playback.videoActive()
+                        || PrimeSurfaces.backdrop(player, root));
     }
 
     PrimeResume.Press takePress() {
@@ -236,7 +237,8 @@ final class PrimeCatalogue implements Runnable {
             SurfaceView source = menu;
             Surface buffer = source.getHolder().getSurface();
             long sampled = SystemClock.uptimeMillis();
-            boolean inspectPlay = resume != null && Playback.menuSession() && Playback.released();
+            boolean inspectPlay = resume != null && Playback.menuSession()
+                    && (Playback.released() || PrimeSurfaces.backdrop(player, root));
             pending = true;
             if (!background.post(() -> request(stamp, source, buffer, sampled, inspectPlay))) {
                 pending = false;
@@ -274,9 +276,13 @@ final class PrimeCatalogue implements Runnable {
                 scratch.getPixels(pixels, 0, PrimeGrid.W, 0, 0, PrimeGrid.W, PrimeGrid.H);
                 state = PrimeMenu.scan(pixels);
                 if (tabs.filter) boxes = PrimeGrid.scan(pixels, state);
-                if (inspectPlay && !state.top() && !state.expanded && !state.store) {
-                    if (labels == null) labels = PrimeTemplates.create();
-                    action = PrimeAction.scan(pixels, labels);
+                if (!state.top() && !state.expanded && !state.store && (inspectPlay || tabs.filter && state.rail)) {
+                    PrimeLabel labels = PrimeTemplates.get();
+                    if (inspectPlay) action = PrimeAction.scan(pixels, labels);
+                    if (tabs.filter && state.rail && boxes.isEmpty()) {
+                        PrimeGrid.Box offer = PrimeGrid.adFree(pixels, labels);
+                        if (offer != null) boxes = Collections.singletonList(offer);
+                    }
                 }
                 ok = true;
             }
@@ -341,7 +347,7 @@ final class PrimeCatalogue implements Runnable {
                     if (result != 0) complete(result);
                 } else resume.observe(source, play, sampled, scanned);
             }
-            next(scanned < moving ? 70 : play != null ? 190 : 375);
+            next(resume != null && resume.checking() ? 115 : scanned < moving ? 70 : play != null ? 190 : 375);
         } catch (RuntimeException | LinkageError | OutOfMemoryError problem) {
             close();
         }
@@ -538,12 +544,16 @@ final class PrimeCatalogue implements Runnable {
 
         void update(List<PrimeGrid.Box> value, PrimeMenu state) {
             if (menu.end == state.end && menu.selected == state.selected && menu.rail == state.rail
+                    && menu.channelLeft == state.channelLeft && menu.channelFocused == state.channelFocused
                     && menu.expanded == state.expanded && menu.store == state.store && boxes.size() == value.size()) {
                 boolean same = true;
                 for (int i = 0; i < value.size(); i++) {
                     PrimeGrid.Box a = boxes.get(i), b = value.get(i);
                     if (a.left != b.left || a.right != b.right || a.top != b.top || a.bottom != b.bottom
-                            || a.focused != b.focused || a.detail != b.detail) { same = false; break; }
+                            || a.focused != b.focused || a.detail != b.detail || a.secondary != b.secondary) {
+                        same = false;
+                        break;
+                    }
                 }
                 if (same) return;
             }
@@ -553,7 +563,8 @@ final class PrimeCatalogue implements Runnable {
         }
 
         boolean hasFocus() {
-            if (menu.store && tabs.filter || menu.selected >= 0 && !tabs.visible(menu.selected)) return true;
+            if ((menu.store || menu.channelFocused) && tabs.filter
+                    || menu.selected >= 0 && !tabs.visible(menu.selected)) return true;
             for (PrimeGrid.Box b : boxes) if (b.focused) return true;
             return false;
         }
@@ -561,7 +572,10 @@ final class PrimeCatalogue implements Runnable {
         boolean hit(float x, float y) {
             if (getBounds().isEmpty()) return false;
             float cx = x * PrimeGrid.W / getBounds().width(), cy = y * PrimeGrid.H / getBounds().height();
-            if (menu.top() && cy >= 30 && cy <= 74 && cx >= 84 && cx < menu.end) return true;
+            if (menu.top() && cy >= 30 && cy <= 74 && cx >= 84 && cx < menu.end) {
+                return tabs.filter || menu.channelLeft == 0 || cx < menu.channelLeft
+                        || !tabs.visible(PrimeTabs.SUBSCRIPTIONS) && cx >= menu.subscriptions - 11;
+            }
             if (menu.rail && tabs.filter && (menu.expanded ? cx < 175 && cy > 430 && cy < 477
                     : cx < 73 && cy > 415 && cy < 456)) return true;
             for (PrimeGrid.Box b : boxes) {
@@ -581,12 +595,18 @@ final class PrimeCatalogue implements Runnable {
             if (!menu.top()) return;
             paint.setTextSize(16);
             float size = 0;
-            for (int i = 0; i < labels.length; i++) {
+            boolean preserve = !tabs.filter && menu.channelLeft != 0;
+            int count = preserve ? PrimeTabs.SUBSCRIPTIONS : labels.length;
+            for (int i = 0; i < count; i++) {
                 if (tabs.visible(i)) size += paint.measureText(labels[i]) + 27;
             }
-            canvas.drawRoundRect(82,26,Math.max(menu.end + 6, 105 + size),78,12,12,paint);
+            float right = preserve ? menu.channelLeft : Math.max(menu.end + 6, 105 + size);
+            canvas.drawRoundRect(82,26,right,78,12,12,paint);
+            if (preserve && !tabs.visible(PrimeTabs.SUBSCRIPTIONS)) {
+                canvas.drawRoundRect(menu.subscriptions - 11,26,menu.end + 6,78,10,10,paint);
+            }
             float left = 96;
-            for (int i = 0; i < labels.length; i++) {
+            for (int i = 0; i < count; i++) {
                 if (!tabs.visible(i)) continue;
                 boolean selected = i == menu.selected;
                 float width = paint.measureText(labels[i]) + 21;
@@ -644,6 +664,16 @@ final class PrimeCatalogue implements Runnable {
                     continue;
                 }
                 float x = (b.left + b.right) / 2f, y = (b.top + b.bottom) / 2f;
+                if (b.secondary) {
+                    paint.setColor(b.focused ? 0xff163239 : 0xff00040c);
+                    canvas.drawRoundRect(b.left,b.top,b.right,b.bottom,7,7,paint);
+                    if (b.focused) {
+                        paint.setColor(0xffebfaf7);
+                        paint.setTextSize(16);
+                        canvas.drawText(french ? "↑   Offre masquée   ↓" : "↑   Offer hidden   ↓", x, y+5, paint);
+                    }
+                    continue;
+                }
                 paint.setColor(b.focused ? 0xff163239 : 0xff101c26);
                 canvas.drawRoundRect(b.left, b.top, b.right, b.bottom, 7, 7, paint);
                 if (b.right - b.left < 190 || b.bottom - b.top < 105) continue;

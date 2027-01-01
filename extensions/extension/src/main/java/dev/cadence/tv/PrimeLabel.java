@@ -3,17 +3,21 @@ package dev.cadence.tv;
 import static dev.cadence.tv.PrimeGrid.W;
 
 /**
- * Match three whole words against locally rendered labels. A blue check alone can mean
+ * Match whole words against locally rendered labels. A blue check alone can mean
  * that a title was bought or comes with a channel. Do not recognise arbitrary text.
  */
 final class PrimeLabel {
     private static final String[][] LABELS = {
-        {"Included", "with", "Prime"},
-        {"Inclus", "avec", "Prime"}
+        {"Included", "with", "Prime", "Amazon"},
+        {"Inclus", "avec", "Prime", "Amazon"}
+    };
+    private static final String[][] OFFERS = {
+        {"Regarder", "sans", "publicité"}, {"Watch", "without", "ads"},
+        {"Watch", "ad-free"}, {"Go", "ad-free"}
     };
     static final int COLS = 144, ROWS = 32;
     private static final int LEVEL = 112;
-    private final Word[][][] labels;
+    private final Word[][][] labels, offers;
 
     interface Render {
         /** Black background, white type, one word at a time. */
@@ -21,16 +25,23 @@ final class PrimeLabel {
     }
 
     PrimeLabel(Render render, int samples) {
-        labels = new Word[LABELS.length][samples][3];
+        labels = templates(render, samples, LABELS);
+        offers = templates(render, samples, OFFERS);
+    }
+
+    private static Word[][][] templates(Render render, int samples, String[][] phrases) {
+        Word[][][] result = new Word[phrases.length][samples][];
         int[] pixels = new int[COLS * ROWS];
-        for (int language = 0; language < LABELS.length; language++) {
+        for (int language = 0; language < phrases.length; language++) {
             for (int s = 0; s < samples; s++) {
-                for (int w = 0; w < 3; w++) {
-                    render.paint(LABELS[language][w], pixels, COLS, ROWS, s);
-                    labels[language][s][w] = read(pixels, COLS, 0, COLS, 0, ROWS);
+                result[language][s] = new Word[phrases[language].length];
+                for (int w = 0; w < phrases[language].length; w++) {
+                    render.paint(phrases[language][w], pixels, COLS, ROWS, s);
+                    result[language][s][w] = read(pixels, COLS, 0, COLS, 0, ROWS);
                 }
             }
         }
+        return result;
     }
 
     private static int intensity(int c) {
@@ -85,6 +96,19 @@ final class PrimeLabel {
     // stem and upper bowl, a separate dot above the i, and no other ascender. A global
     // similarity score alone also accepts words of the same length such as "Crime".
     private static boolean primeGlyphs(int[] p, Word word) {
+        if (primeGlyphs(p, word, LEVEL)) return true;
+        // A 9 px capital can gain a row of faint pixels on a downsampled TV menu.
+        // Re-trim that exact word at adjacent levels. Keep every glyph requirement.
+        int top = word.bottom - word.height, right = word.left + word.width;
+        for (int threshold : new int[]{132, 94}) {
+            Word edge = read(p, W, word.left - 1, right + 1, top - 1, word.bottom + 1, threshold);
+            if (edge != null && Math.abs(edge.width - word.width) <= 1
+                    && Math.abs(edge.height - word.height) <= 1 && primeGlyphs(p, edge, threshold)) return true;
+        }
+        return false;
+    }
+
+    private static boolean primeGlyphs(int[] p, Word word, int threshold) {
         int w = word.width, h = word.height;
         if (w < 26 || w > 52 || h < 8 || w * 10 < h * 29 || w * 10 > h * 41) return false;
         int top = (word.bottom - h) * W + word.left;
@@ -93,7 +117,7 @@ final class PrimeLabel {
             int row = top + j * W;
             boolean vertical = false, edge = false, centre = false;
             for (int i = 0; i < w; i++) {
-                if (intensity(p[row + i]) < LEVEL) continue;
+                if (intensity(p[row + i]) < threshold) continue;
                 int x = (100 * i + 50) / w;
                 if (j < h / 4) {
                     if (x < 22) cap++;
@@ -112,10 +136,14 @@ final class PrimeLabel {
     }
 
     private static Word read(int[] p, int stride, int start, int end, int top, int bottom) {
+        return read(p, stride, start, end, top, bottom, LEVEL);
+    }
+
+    private static Word read(int[] p, int stride, int start, int end, int top, int bottom, int threshold) {
         int l = end, t = bottom, r = start, b = top;
         for (int y = top; y < bottom; y++) {
             for (int x = start; x < end; x++) {
-                if (intensity(p[y * stride + x]) < LEVEL) continue;
+                if (intensity(p[y * stride + x]) < threshold) continue;
                 l = Math.min(l,x);
                 t = Math.min(t,y);
                 r = Math.max(r,x+1);
@@ -162,22 +190,82 @@ final class PrimeLabel {
         return true;
     }
 
-    private boolean matches(int[] p, Word[] words) {
+    private boolean matches(int[] p, Word[] words, int count) {
         for (int index = 0; index < labels.length; index++) {
             boolean english = index == 0;
             if (!prefix(p, words[0], words[1], english)) continue;
+            // Hinting can change independently for each word. Require the size
+            // ratios to fit one font and compare "avec" at both ink boundaries.
+            Word alternate = null;
+            if (!english) {
+                Word w = words[1];
+                alternate = read(p, W, w.left, w.left + w.width, w.bottom - w.height, w.bottom, 140);
+                if (alternate != null && (alternate.width < w.width - 1
+                        || alternate.height < w.height - 1)) alternate = null;
+            }
             Word[][] language = labels[index];
             for (Word[] model : language) {
                 double sum = 0;
-                for (int w = 0; w < 3; w++) {
+                for (int w = 0; w < count; w++) {
                     if (model[w] == null || model[2] == null) break;
                     double expected = (double) words[2].width * model[w].width / model[2].width;
                     if (Math.abs(words[w].width - expected) > 2 + expected * .10) break;
                     double score = words[w].score(model[w]);
-                    if (score < (english ? .80 : .87)) break;
+                    if (w == 1 && alternate != null) score = Math.max(score, alternate.score(model[w]));
+                    double minimum = w == 3 ? .90 : (english || w == 1 && count == 4) ? .80 : .87;
+                    if (score < minimum) break;
                     sum += score;
                 }
-                if (sum >= (english ? 2.55 : 2.72)) return true;
+                if (sum >= (count == 4 ? (english ? 3.45 : 3.54) : (english ? 2.55 : 2.72))) return true;
+            }
+        }
+        return false;
+    }
+
+    // The ad-free subscription is a separate button below Resume. This check can
+    // only add a mask. It has no role in approving a second selection.
+    boolean adFree(int[] p, boolean focused) {
+        int[] line = new int[250 * 24];
+        for (int j = 0; j < 24; j++) {
+            for (int i = 0; i < 250; i++) {
+                int c = p[(593 + j) * W + 116 + i];
+                int v = intensity(c);
+                if (focused) v = 255 - v;
+                if (v >= 143) line[j * 250 + i] = 0xff000000 | v * 0x010101;
+            }
+        }
+        int prev = -1, start = -1, count = 0;
+        Word[] words = new Word[3];
+        for (int x = 0; x < 250; x++) {
+            boolean lit = false;
+            for (int j = 0; j < 24; j++) {
+                if (line[j * 250 + x] != 0) { lit = true; break; }
+            }
+            if (!lit) continue;
+            if (start < 0) start = x;
+            else if (x - prev >= 5) {
+                if (count >= 2 || x - prev > 11) return false;
+                words[count++] = read(line,250,start,prev + 1,0,24);
+                start = x;
+            }
+            prev = x;
+        }
+        if (count == 0) return false;
+        words[count++] = read(line,250,start,prev + 1,0,24);
+        int width = prev + 1 - words[0].left;
+        if (Math.abs(words[0].left + prev - 249) > 10 || width < 70 || width > 220) return false;
+        for (Word[][] phrase : offers) {
+            for (Word[] model : phrase) {
+                if (model.length != count || model[0] == null) continue;
+                double sum = 0;
+                for (int w = 0; w < count; w++) {
+                    double score = words[w].score(model[w]);
+                    if (score < .78 || words[w].height < 8 || words[w].height > 18) break;
+                    double expected = (double) words[0].width * model[w].width / model[0].width;
+                    if (Math.abs(words[w].width - expected) > 2 + expected * .10) break;
+                    sum += score;
+                }
+                if (sum >= .85 * count) return true;
             }
         }
         return false;
@@ -186,7 +274,8 @@ final class PrimeLabel {
     boolean included(int[] p, int start, int cy) {
         int top = cy - 10, bottom = cy + 10;
         int n = 0, from = -1, prev = -1;
-        Word[] words = new Word[3];
+        boolean narrowSpace = false;
+        Word[] words = new Word[4];
         for (int x = start; x < start + 229; x++) {
             boolean lit = false;
             for (int y = top; y < bottom; y++) {
@@ -196,20 +285,26 @@ final class PrimeLabel {
             if (from < 0) {
                 if (x < start + 2 || x > start + 16) return false;
                 from = x;
-            } else if (x - prev >= 5) {
-                if (x - prev > 12 || n == 2) return false;
+            } else if (x - prev >= 5 || n == 1 && x - prev == 4 && prev - from >= 17) {
+                // At 14 px Roboto leaves only three blank columns between
+                // "avec" and "Amazon". Still require all four complete words.
+                if (x - prev == 4) narrowSpace = true;
+                if (x - prev > 12 || n == 3) return false;
                 words[n++] = read(p,W,from,prev+1,top,bottom);
                 from = x;
             }
             prev = x;
         }
-        if (n != 2 || prev > start + 201) return false;
+        if (n < 2 || narrowSpace && n != 3 || prev > start + 201) return false;
+        // The last word must always be Prime. Only the optional Amazon can precede it.
+        if (n == 3) words[3] = words[2];
         words[2] = read(p,W,from,prev+1,top,bottom);
-        for (Word word : words) {
+        for (int i = 0; i <= n; i++) {
+            Word word = words[i];
             if (word == null || word.width < 18 || word.width > 78 || word.height < 6
                     || word.height > 16 || Math.abs(word.bottom - words[2].bottom) > 2
                     || Math.abs(word.bottom - word.height / 2 - cy) > 3) return false;
         }
-        return primeGlyphs(p, words[2]) && matches(p, words);
+        return primeGlyphs(p, words[2]) && matches(p, words, n + 1);
     }
 }

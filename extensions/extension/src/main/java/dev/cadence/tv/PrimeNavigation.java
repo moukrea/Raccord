@@ -25,6 +25,15 @@ final class PrimeNavigation {
         until = now + 1400;
         last = -1;
         int i = menu.selected;
+        if (menu.channelFocused && arrow == RIGHT && !tabs.visible(PrimeTabs.SUBSCRIPTIONS)) {
+            reset();
+            return true;
+        }
+        if (!tabs.filter && menu.channelLeft != 0 && (i == PrimeTabs.PRIME && arrow == RIGHT
+                || i == PrimeTabs.SUBSCRIPTIONS && arrow == LEFT)) {
+            reset();
+            return false;
+        }
         if (i < 0 || Math.abs(arrow) != 1) return false;
         goal = tabs.next(i, arrow);
         if (goal < 0 && arrow == RIGHT) {
@@ -37,6 +46,15 @@ final class PrimeNavigation {
 
     int step(PrimeMenu menu, long now) {
         if (now > until) reset();
+        if (menu.channelFocused) {
+            if (!tabs.filter) { last = -1; reset(); return 0; }
+            if (from == PrimeTabs.COUNT) return 0;
+            from = last = PrimeTabs.COUNT;
+            goal = tabs.next(PrimeTabs.SUBSCRIPTIONS, LEFT);
+            direction = LEFT;
+            until = now + 1400;
+            return LEFT;
+        }
         if (menu.expanded) {
             // A single frame during the animation can resemble the expanded rail.
             // Keep the edge move until the next real press or until the timer runs out.

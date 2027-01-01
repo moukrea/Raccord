@@ -61,6 +61,25 @@ public final class PrimeGridTests {
         badge(1219, 534, 14);
         r = scan();
         require(r.size() == 6 && r.get(4).right == W, "clipped trailing tile");
+        for (int row = 1; row <= 3; row++) {
+            for (int col = 0; col < 6; col++) rect(118 + col * 44,119 + row * 45,4,10,WHITE);
+        }
+        r = scan();
+        require(r.size() == 6 && r.get(0).focused && r.get(2).contains(900,410)
+                && r.get(5).detail, "sports synopsis must not turn a five-card row into search results");
+        rect(97,571,51,12,WHITE);
+        rect(97,591,72,8,0xffa0a0a0);
+        r = scan();
+        require(r.get(0).contains(110,599) && !r.get(0).contains(110,616)
+                && !r.get(1).contains(398,599), "mask only the paid card's caption");
+        rect(1206,573,29,9,0xffa0a0a0);
+        require(!scan().get(4).contains(1279,599), "a single line is not a match listing");
+        rect(1206,592,30,9,0xff464646);
+        r = scan();
+        require(r.get(4).contains(1279,599) && !r.get(4).contains(1206,610)
+                && !r.get(3).contains(1049,599), "faded match caption at the right edge");
+        rect(1206,563,23,2,WHITE);
+        require(!scan().get(4).contains(1279,599), "keep a clipped next row clear");
         Arrays.fill(menu, INK);
         badge(204, 518, 12);
         require(scan().size() == 1 && scan().get(0).left == 191, "ranked tile");

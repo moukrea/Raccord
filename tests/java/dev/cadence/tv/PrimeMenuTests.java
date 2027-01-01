@@ -45,7 +45,7 @@ public final class PrimeMenuTests {
             rect(left,46,right,56,i == selected && i != PrimeTabs.PRIME ? INK : PAPER);
         }
         PrimeMenu m = PrimeMenu.scan(PIXELS);
-        check(m.rail && !m.expanded && m.top() && m.end == 699 && m.selected == selected,
+        check(m.rail && !m.expanded && m.top() && m.end == 853 && m.selected == selected,
                 "tab " + selected + " was " + m.selected + " end " + m.end);
         return m;
     }
@@ -78,6 +78,39 @@ public final class PrimeMenuTests {
         check(plain.step(top(6),680) == -1, "do not strand focus on hidden Subscriptions");
     }
 
+    private static PrimeMenu channel(int selected) {
+        top(selected == 5 ? 5 : -1);
+        rect(560,30,850,75,INK);
+        if (selected == 6) rect(569,36,688,68,0xff242424);
+        rect(582,45,675,59,PAPER);
+        if (selected == 7) rect(689,36,839,68,PAPER);
+        int bg = selected == 7 ? PAPER : INK, fg = selected == 7 ? INK : PAPER;
+        for (int i = 0; i < 3; i++) {
+            int x = 699 + (i % 2) * 9, y = 44 + (i / 2) * 9;
+            rect(x,y,x+7,y+7,fg);
+            rect(x+1,y+1,x+6,y+6,bg);
+        }
+        rect(708,56,715,57,fg);
+        rect(711,53,712,60,fg);
+        rect(725,46,830,58,fg);
+        PrimeMenu m = PrimeMenu.scan(PIXELS);
+        check(m.channelLeft == 566 && m.subscriptions == 699 && m.end > 839, "full translated bar");
+        check(m.channelFocused == (selected == 6), "channel focus");
+        check(m.selected == (selected == 7 ? 6 : selected == 5 ? 5 : -1), "identify rightmost tab");
+        return m;
+    }
+
+    private static void shortcuts() {
+        PrimeMenu prime = channel(5), station = channel(6), subs = channel(7);
+        PrimeNavigation nav = new PrimeNavigation(new PrimeTabs(true,0,0));
+        check(nav.key(prime,1,100), "filtered edge at Prime");
+        check(nav.step(subs,240) == -1 && nav.step(station,490) == -1
+                && nav.step(station,520) == 0 && nav.step(prime,710) == 0, "back past shortcut");
+        nav = new PrimeNavigation(new PrimeTabs(false,64,0));
+        check(!nav.key(prime,1,1400) && nav.step(station,1600) == 0, "let the user open a provider");
+        check(nav.key(station,1,1800) && !nav.key(station,-1,2050), "hide only subscriptions");
+    }
+
     private static void featured() {
         PrimeMenu movies = top(1);
         rect(98,314,102+72,324,0xffffd63e);
@@ -85,6 +118,8 @@ public final class PrimeMenuTests {
         rect(98,314,174,324,INK);
         rect(602,405,616,408,PAPER);
         check(PrimeGrid.scan(PIXELS,movies).size() == 1, "rotating free trial promotion");
+        rect(98,201,275,257,0xff0578ff);
+        check(PrimeGrid.scan(PIXELS,movies).size() == 1, "blue sports logo below a missing wordmark");
         rect(100,105,143,115,0xff0578ff);
         check(PrimeGrid.scan(PIXELS,movies).isEmpty(), "keep included Prime presentation");
         PrimeMenu prime = top(5);
@@ -105,6 +140,7 @@ public final class PrimeMenuTests {
         rect(489,40,492,64,INK);
         check(!PrimeMenu.scan(PIXELS).top(), "no bar without divider");
         navigation();
+        shortcuts();
         featured();
         System.out.println("PASS — Prime tabs, startup, rail, focus transitions and timeout");
     }
