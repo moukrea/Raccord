@@ -165,7 +165,9 @@ If playback fails, switch off matching for that copy and test the original.
 2. Rebuild your Prime copy if Raccord offers a patch update. Open **Prime Video → Auto-resume
    after switch**, read the warning and choose **Enable**. The offer filter is independent.
 3. Reopen the tile with the white Raccord mark. On a title page, let the menu settle. Briefly
-   press **OK** on the focused ▶ button above **Included with Prime** or **Inclus avec Prime**.
+   press **OK** on the white ▶ button above the blue check. Look for **Included with Prime**
+   or **Included with Amazon Prime**. Both French equivalents are supported too.
+   On episode pages, leave **Resume** selected above the separate ad-free offer.
 4. If the screen switches, leave the remote alone. An arrow cancels. Once the mode is stable,
    the copy checks the menu again. It can repeat OK once if the same title, button, blue check
    and inclusion label are still visible. If prompted, check the selection and press OK yourself.
@@ -178,13 +180,17 @@ Turn it off in the same menu and reopen the copy to return to manual confirmatio
 
 In the official app, start with the Prime tab or select a channel you subscribe to.
 In Raccord, open **Prime Video · Offers and purchases → Hide extra offers**. This option applies
-to a managed Prime Video copy. The filter hides Subscriptions and Store, looks for the yellow
-shopping bag in supported rows and search results, and masks recognized promotional banners.
+to a managed Prime Video copy. The filter hides Subscriptions, Store and recognized channel
+shortcuts between Prime and Subscriptions, including free channels. It looks for the yellow
+shopping bag in supported rows and search results. On the Sports tab, the mask can also
+cover the match name and date. On episode pages, it hides the separate ad-free offer
+when it recognizes the button. It also masks recognized promotional banners.
 It does not know what your subscription covers. Offers can slip through and included titles can
 be hidden. It cannot stop a purchase, rental or subscription.
 
 Open **Tabs and start page** to show or hide Home, Movies, TV shows, Sports, Live TV, Prime
-or Subscriptions. Turn off the offer filter to change Subscriptions independently. Hiding Home
+or Subscriptions. To keep channel shortcuts while hiding Subscriptions, turn off the offer
+filter and hide just that tab. Hiding Home
 or your current start page asks which visible tab to open instead. Cancel leaves it in place.
 Reopen the copy after editing. Use **Restore all tabs** to undo your choices. The filter
 continues to hide Subscriptions and Store while enabled.

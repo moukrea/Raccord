@@ -18,6 +18,31 @@ startup patch. The frame rate is chosen from modes at the current resolution.
 | Disney+ 26.23.1+rc1-2026.12.17 | One press. The first player closed. Android reported 23.976 Hz before the replacement received the playback request. Decoder configuration followed about 4 seconds after the new mode appeared. Playback started about 10 seconds after selection and continued until paused after 19 seconds. Back restored 60 Hz. |
 | Prime Video 6.24.15+v16.0.1.422-allAbis | The first decoder closed and the session went idle before the display request. A second press on Resume at 23.976 Hz started playback. It continued until paused after about 21 seconds. Leaving the player restored 60 Hz. |
 
+On the same Prime version, a later development build tested the optional second selection
+on a French episode page. The selected button was above an ad-free subscription offer,
+with a blue check and “Inclus avec Amazon Prime” below it. Three runs used one
+remote press each. The app closed the first attempt, requested 3840 × 2160 at 24 Hz, and
+checked the menu again after the mode settled. Android reported the active 24 Hz mode
+before the second buffering phase in all three runs.
+
+| Run | 24 Hz observed | Playing | Position advanced before pause | After Back |
+| --- | --- | --- | --- | --- |
+| First | 3.3 s | 9.3 s | 19.5 s | 60 Hz |
+| Second | 4.6 s | 10.5 s | 20.4 s | 60 Hz |
+| Without diagnostic logging | 3.9 s | 9.7 s | 20.2 s | 60 Hz |
+
+Times are sampled from the remote command. These checks cover the Android display mode
+and playback session. They cannot measure individual frame intervals at the panel.
+Pressing Left during preparation cancelled a separate run. The player stayed idle at 60 Hz.
+When the button could not be verified, the request expired after about 32 seconds.
+
+On this French account the filter hid the Subscriptions tab, an extra channel shortcut,
+the Store link and a separate ad-free offer below Resume. In a search, the first paid
+result and its details were covered. Moving right revealed an included title and its
+blue check. The Sports test found five paid cards in one row. The last, partially visible
+caption needed a separate check for faded text. These are sample menu checks. The copy
+does not have access to an entitlement list and the filter cannot prevent purchases.
+
 A 23.976 fps Prime preview stayed at 60 Hz. A separate Live TV navigation test showed why
 full-window bounds and buffering alone are insufficient. The copy now also requires a recent
 selection. The official observer cannot see that press and only measures on ambiguous Ignite
@@ -36,15 +61,17 @@ included in the test fixtures.
 
 ## Prime auto-resume on an emulator
 
-The hardware result above used a manual second press. [Android TV 11](https://github.com/moukrea/Raccord/actions/runs/52928415432/job/163866812886)
+Earlier [Android TV 11](https://github.com/moukrea/Raccord/actions/runs/52928415432/job/163866812886)
 and [Android TV 14](https://github.com/moukrea/Raccord/actions/runs/52928415432/job/163866812959)
 emulators tested auto-resume with synthetic menu artwork, an Android menu surface and a
 simulated mode list. The copy issued one selection after the mode settled on the same
 included episode in English and in French with the offer filter enabled. A changed episode
 or a disabled option required manual input. An arrow cancelled the retry and released the mode.
 Host tests also reject similar channel and offer labels, stale frames and long presses.
-An independent window test kept a one-pixel overlay across two activities and restored
-the test app's overlay permission. A single-mode emulator cannot verify HDMI continuity.
+An independent window test kept a one-pixel overlay across two activities of the test app.
+On the Shield the overlay held 23.976 Hz for about 3.3 seconds across the transition.
+The test restored the original overlay permission. The Prime and Disney+ copies do not
+need this permission. A single-mode emulator cannot verify HDMI continuity.
 
 ## Earlier guest and emulator checks
 

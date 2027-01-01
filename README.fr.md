@@ -47,7 +47,8 @@ qui saute des images ou les saccades présentes dans le film demandent d’autre
   Netflix utilise uniquement l’original.
 - **Choisis ton menu Prime.** Masque chaque rubrique séparément et choisis la page de démarrage
   quand tu masques Accueil. Le [filtre expérimental](https://moukrea.github.io/Raccord/fr/#prime)
-  masque Abonnements, Boutique ainsi que les promotions et vignettes payantes reconnues, recherche comprise.
+  masque Abonnements, Boutique et les raccourcis de chaînes reconnus. Il couvre aussi les promotions
+  et vignettes payantes repérées, recherche comprise. Certaines offres peuvent encore apparaître.
   Active les [restrictions d’achat Amazon](https://www.primevideo.com/settings/parental-controls)
   pour protéger les achats et abonnements.
 - **Mets à jour depuis la TV.** Un bouton apparaît en haut de l’écran pour les nouvelles versions

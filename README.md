@@ -46,7 +46,8 @@ already present in the film have other causes.
   Look for the small white Raccord mark under the player's logo. Netflix uses the original only.
 - **Choose your Prime menu.** Hide individual tabs and pick the opening page when hiding Home.
   The experimental [offer filter](https://moukrea.github.io/Raccord/en/#prime) hides Subscriptions,
-  Store and recognized promotions and paid cards, including search results.
+  Store and recognized channel shortcuts. It also covers paid cards and promotions it can
+  identify, including search results. Some offers can still appear.
   Use [Amazon purchase restrictions](https://www.primevideo.com/settings/parental-controls)
   to protect purchases and subscriptions.
 - **Update from the TV.** A button in the top bar shows new Raccord releases. Separate alerts
