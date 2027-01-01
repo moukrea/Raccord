@@ -23,8 +23,8 @@ public final class PrepareScreen extends Activity {
         message.setTextSize(19);
         java.util.Locale locale = java.util.Locale.getDefault();
         String note = "fr".equals(locale.getLanguage())
-                ? "Préparation de l’écran…  Après la bascule, relance la lecture."
-                : "Preparing the display…  Select Play again after the switch.";
+                ? "Préparation de l’écran…\nVérifie la fiche avant de relancer la lecture."
+                : "Preparing the display…\nCheck the title before choosing Play again.";
         if (getIntent().getBooleanExtra("resume", false)) {
             note = "fr".equals(locale.getLanguage())
                     ? "Reprise si la fiche reste identique.\nAppuie sur une flèche pour annuler."

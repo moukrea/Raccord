@@ -29,6 +29,7 @@ final class PrimeResume {
     }
 
     private PrimeAction current;
+    private Object source;
     private long first, latest, down;
     private int key;
     private Press pressed, checking;
@@ -37,31 +38,35 @@ final class PrimeResume {
 
     void clear() {
         current = null;
+        source = null;
         pressed = checking = null;
         stable = false;
         key = 0;
     }
 
     /** Invalidate the old frame on navigation. An already selected button can naturally disappear. */
-    void observe(PrimeAction action, long sampled, long now) {
-        if (action == null || sampled > now || now - sampled > FRESH_MS) {
+    void observe(Object menu, PrimeAction action, long sampled, long now) {
+        if (pressed != null && now - pressed.time > MAX_START_MS) clear();
+        if (menu == null || action == null || sampled > now || now - sampled > FRESH_MS) {
             current = null;
+            source = null;
             stable = false;
             return;
         }
-        if (!action.same(current) || sampled < latest || sampled - latest > FRESH_MS) {
+        if (menu != source || !action.same(current) || sampled < latest || sampled - latest > FRESH_MS) {
             stable = false;
             first = sampled;
         } else if (sampled - first >= 110) {
             stable = true;
         }
         current = action;
+        source = menu;
         latest = sampled;
     }
 
     /** Only the remote's unmodified initial OK or Enter can reach this method. */
     void down(Object menu, int code, long time, long now) {
-        PrimeAction match = stable && time >= latest && time - latest <= FRESH_MS
+        PrimeAction match = stable && source == menu && time >= latest && time - latest <= FRESH_MS
                 && now >= time && now - time <= FRESH_MS ? current : null;
         boolean busy = key != 0 || pressed != null || checking != null;
         clear();
@@ -106,7 +111,7 @@ final class PrimeResume {
             clear();
             return -1;
         }
-        observe(action, sampled, now);
+        observe(menu, action, sampled, now);
         if (!stable) return 0;
         clear();
         return p.key;

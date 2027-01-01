@@ -36,10 +36,12 @@ included in the test fixtures.
 
 ## Prime auto-resume on an emulator
 
-The hardware result above used a manual second press. An Android 11 emulator tested the
-optional second press with synthetic menu artwork, an actual Android menu surface and a
-simulated mode list. With the same included episode, the copy issued one selection after
-the mode settled. Changing the episode or turning the option off required manual input.
+The hardware result above used a manual second press. [Android TV 11](https://github.com/moukrea/Raccord/actions/runs/52928415432/job/163866812886)
+and [Android TV 14](https://github.com/moukrea/Raccord/actions/runs/52928415432/job/163866812959)
+emulators tested auto-resume with synthetic menu artwork, an Android menu surface and a
+simulated mode list. The copy issued one selection after the mode settled on the same
+included episode in English and in French with the offer filter enabled. A changed episode
+or a disabled option required manual input. An arrow cancelled the retry and released the mode.
 Host tests also reject similar channel and offer labels, stale frames and long presses.
 An independent window test kept a one-pixel overlay across two activities and restored
 the test app's overlay permission. A single-mode emulator cannot verify HDMI continuity.
@@ -76,14 +78,15 @@ quality nor suppression of a later rating request was verified.
 
 ## Local build and launcher checks
 
-For the 0.6 artwork, the desktop builder processed the following originals offline. Each
-output preserved the native libraries byte for byte. The banner extracted from the rebuilt
-base APK matched the local preview. The release includes the Raccord mask, with no service artwork.
+The 0.8 copy builder processed both originals offline. All 40 APKs passed signature
+verification. Each output preserved the native libraries byte for byte. The banner extracted
+from the rebuilt base APK matched the local preview. The release includes the Raccord mask,
+with no service artwork.
 
 | Original Android TV build | APKs | DEX files | Video calls checked | Native libraries |
 | --- | ---: | ---: | ---: | ---: |
-| Prime Video 6.24.15+v16.0.1.422-allAbis | 20 | 4 | 63 | 6 |
-| Disney+ 26.23.1+rc1-2026.12.17 | 20 | 14 | 31 | 5 |
+| Prime Video 6.24.15+v16.0.1.422-allAbis | 20 | 4 | 71 | 6 |
+| Disney+ 26.23.1+rc1-2026.12.17 | 20 | 16 | 36 | 5 |
 
 An isolated Android 11 emulator used a 720p TV device profile and a Google APIs x86
 image with ARM translation. Raccord 0.5.1 built and installed both copies. After a signed

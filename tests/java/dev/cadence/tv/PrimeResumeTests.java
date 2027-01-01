@@ -85,8 +85,8 @@ public final class PrimeResumeTests {
 
     private static PrimeResume stable(PrimeAction action) {
         PrimeResume guard = new PrimeResume();
-        guard.observe(action, 1000, 1010);
-        guard.observe(action, 1200, 1210);
+        guard.observe(MENU, action, 1000, 1010);
+        guard.observe(MENU, action, 1200, 1210);
         return guard;
     }
 
@@ -101,16 +101,18 @@ public final class PrimeResumeTests {
 
     private static void selections(PrimeAction action) {
         PrimeResume g = new PrimeResume();
-        g.observe(action, 1200, 1210);
+        g.observe(MENU, action, 1200, 1210);
         g.down(MENU, OK, 1300, 1310);
         g.up(OK, 1300, 1320);
         check(g.take(1400) == null, "one frame cannot arm");
         for (String invalid : new String[]{"stale", "long", "other", "repeat", "navigation", "late",
-                "unreleased", "focus", "early", "slow"}) {
+                "unreleased", "focus", "early", "slow", "replacement", "other surface"}) {
             g = stable(action);
-            if ("focus".equals(invalid)) g.observe(null, 1220, 1230);
+            if ("focus".equals(invalid)) g.observe(null, null, 1220, 1230);
+            if ("replacement".equals(invalid)) g.observe(new Object(), action, 1220, 1230);
             long time = "stale".equals(invalid) ? 1910 : "early".equals(invalid) ? 1190 : 1300;
-            g.down(MENU, OK, time, time + ("slow".equals(invalid) ? 650 : 5));
+            g.down("other surface".equals(invalid) ? new Object() : MENU, OK, time,
+                    time + ("slow".equals(invalid) ? 650 : 5));
             if ("repeat".equals(invalid)) g.down(MENU, OK, time, time + 40);
             if (!"unreleased".equals(invalid)) {
                 g.up("other".equals(invalid) ? 66 : OK, time, time + ("long".equals(invalid) ? 500 : 50));

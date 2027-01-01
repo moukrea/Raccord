@@ -204,7 +204,7 @@ final class PrimeCatalogue implements Runnable {
     private void reset(long delay) {
         generation++;
         if (resume != null) {
-            resume.observe(null, 0, 0);
+            resume.observe(null, null, 0, SystemClock.uptimeMillis());
             if (resume.checking()) complete(-1);
         }
         chrome = PrimeMenu.NONE;
@@ -339,7 +339,7 @@ final class PrimeCatalogue implements Runnable {
                 if (resume.checking()) {
                     int result = resume.verify(source, play, sampled, scanned);
                     if (result != 0) complete(result);
-                } else resume.observe(play, sampled, scanned);
+                } else resume.observe(source, play, sampled, scanned);
             }
             next(scanned < moving ? 70 : play != null ? 190 : 375);
         } catch (RuntimeException | LinkageError | OutOfMemoryError problem) {

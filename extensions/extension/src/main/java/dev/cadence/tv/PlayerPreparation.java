@@ -91,6 +91,13 @@ final class PlayerPreparation {
         if (pending != null && pending.prime) pending.cancel();
     }
 
+    // A second gesture can arrive between requesting the preparation screen and onPause.
+    static void input(Activity a) {
+        PlayerPreparation p = pending;
+        if (p != null && p.prime && p.source.get() == a) p.press = null;
+        if (returning(a)) left(a);
+    }
+
     private void cancel() {
         if (pending != this) return;
         pending = null;

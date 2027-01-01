@@ -50,7 +50,7 @@ final class WindowController implements Application.ActivityLifecycleCallbacks, 
         Activity a = current.get();
         if (a == null) return;
         if (prepared != null) prepared.press = null;
-        if (PlayerPreparation.returning(a)) PlayerPreparation.left(a);
+        PlayerPreparation.input(a);
         if (PlayerPreparation.PLAYER.equals(a.getClass().getName())) interrupted = true;
         boolean select = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
                 || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A
@@ -103,7 +103,8 @@ final class WindowController implements Application.ActivityLifecycleCallbacks, 
         boolean fr = "fr".equals(java.util.Locale.getDefault().getLanguage());
         String prefix = onTarget(a) ? String.format(java.util.Locale.getDefault(), "%.3f Hz  ·  ", prepared.target.hz)
                 : fr ? "Fréquence inchangée  ·  " : "Display unchanged  ·  ";
-        String instruction = fr ? "Appuie à nouveau sur Lecture ou Reprendre" : "Choose Play or Resume again";
+        String instruction = fr ? "Si le titre est inclus, choisis Lecture ou Reprendre"
+                : "If the title is included, choose Play or Resume";
         android.widget.Toast.makeText(a, prefix + instruction, android.widget.Toast.LENGTH_LONG).show();
     }
 
