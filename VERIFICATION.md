@@ -20,16 +20,17 @@ startup patch. The frame rate is chosen from modes at the current resolution.
 
 On the same Prime version, a later development build tested the optional second selection
 on a French episode page. The selected button was above an ad-free subscription offer,
-with a blue check and “Inclus avec Amazon Prime” below it. Three runs used one
+with a blue check and “Inclus avec Amazon Prime” below it. Four runs used one
 remote press each. The app closed the first attempt, requested 3840 × 2160 at 24 Hz, and
 checked the menu again after the mode settled. Android reported the active 24 Hz mode
-before the second buffering phase in all three runs.
+before the second buffering phase in all four runs.
 
 | Run | 24 Hz observed | Playing | Position advanced before pause | After Back |
 | --- | --- | --- | --- | --- |
 | First | 3.3 s | 9.3 s | 19.5 s | 60 Hz |
 | Second | 4.6 s | 10.5 s | 20.4 s | 60 Hz |
 | Without diagnostic logging | 3.9 s | 9.7 s | 20.2 s | 60 Hz |
+| With late buffering checks | 4.0 s | 10.1 s | 20.2 s | 60 Hz |
 
 Times are sampled from the remote command. These checks cover the Android display mode
 and playback session. They cannot measure individual frame intervals at the panel.
@@ -39,9 +40,8 @@ When the button could not be verified, the request expired after about 32 second
 On this French account the filter hid the Subscriptions tab, an extra channel shortcut,
 the Store link and a separate ad-free offer below Resume. In a search, the first paid
 result and its details were covered. Moving right revealed an included title and its
-blue check. The Sports test found five paid cards in one row. The last, partially visible
-caption needed a separate check for faded text. These are sample menu checks. The copy
-does not have access to an entitlement list and the filter cannot prevent purchases.
+blue check. The Sports test covered five paid cards in one row, including the partially
+visible caption on the right. The filter cannot prevent purchases.
 
 A 23.976 fps Prime preview stayed at 60 Hz. A separate Live TV navigation test showed why
 full-window bounds and buffering alone are insufficient. The copy now also requires a recent
@@ -49,9 +49,8 @@ selection. The official observer cannot see that press and only measures on ambi
 surfaces. Disney+ catalogue surfaces are excluded. The observer skips disruptive mode
 changes for both services once playback has started.
 
-The Prime menu checks included a hidden Store, a hidden Subscriptions tab, an alternate
-start page, a trial banner and paid search results beside included titles. Some promotions
-can appear before the next menu scan. Offers without a recognized marker and changes in
+Other checks included an alternate start page and a trial banner. Some promotions can
+appear before the next menu scan. Offers without a recognized marker and changes in
 layout can defeat the filter. It has no access to the account's entitlements.
 
 These are short checks of particular versions on one HDMI chain. They do not establish
