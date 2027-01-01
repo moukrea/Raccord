@@ -16,16 +16,19 @@ final class PrimeStart {
     private double pending;
     private long selectedAt = -1;
     private long epoch;
-    private long since, dispatched;
+    private long since, dispatched = -1;
     private boolean buffering, tried, playing, preview, ended = true;
 
     void input(boolean select, long now) {
         pending = 0;
         selectedAt = select && ended ? now : -1;
         if (select) preview = false;
-        if (!select && !ended) {
+        if (!ended) {
+            // A second gesture invalidates the first one, even if the player
+            // immediately sends BUFFERING again for the same session.
             buffering = false;
             tried = true;
+            dispatched = -1;
         }
     }
 
@@ -56,6 +59,7 @@ final class PrimeStart {
     void buffer(long now) {
         if (ended) {
             epoch++;
+            dispatched = -1;
             tried = false;
             playing = ended = false;
             since = now;
@@ -70,19 +74,22 @@ final class PrimeStart {
         playing = tried = true;
     }
 
-    // Reject a queued request once the video decoder is configured, even if
-    // the session has not yet reported PLAYING.
+    // Prime can configure the decoder before its first BUFFERING callback.
+    // Revoke both a pending selection and any display work already queued.
     void configured() {
-        if (buffering) {
-            tried = true;
-            dispatched = -1;
-        }
+        selectedAt = -1;
+        pending = 0;
+        dispatched = -1;
+        if (!ended) tried = true;
     }
 
     void stop() {
+        // An idle session can announce NONE while a selection is opening.
+        // Once metadata arrives, a stop ends that attempt even before BUFFERING.
+        if (!ended || pending != 0) selectedAt = -1;
         pending = 0;
+        dispatched = -1;
         epoch++;
-        if (!ended) selectedAt = -1;
         ended = true;
         buffering = playing = preview = false;
     }

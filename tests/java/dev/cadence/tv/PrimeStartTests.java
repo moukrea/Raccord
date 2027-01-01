@@ -129,6 +129,36 @@ public final class PrimeStartTests {
         }
     }
 
+    private static void interruptions() {
+        PrimeStart start = new PrimeStart();
+        for (int reason = 0; reason < 3; reason++) {
+            start.input(true, 1000);
+            if (reason != 0) start.remember(24, 1100);
+            if (reason == 2) start.stop();
+            else start.configured();
+            start.remember(24,1150);
+            check(start.primeBuffer(1160) == 0 && start.offer(1170) == 0,
+                    "decoder or stop before buffering " + reason);
+            start.stop();
+        }
+        for (boolean select : new boolean[]{false,true}) {
+            start.input(true,2000);
+            start.primeBuffer(2010);
+            long token = start.offer(2020);
+            check(start.canRequest(token,2030), "initial request");
+            start.input(select,2040);
+            start.primeBuffer(2050);
+            check(!start.canRequest(token,2060) && start.offer(2060) == 0,
+                    "a repeated buffering signal must not revive the request");
+            start.stop();
+        }
+        start.input(true,3000);
+        start.stop();
+        start.remember(24,3100);
+        check(start.primeBuffer(3120) == 24 && start.canRequest(start.offer(3120),3130),
+                "idle notification before selection metadata");
+    }
+
     private static void display() {
         DisplayWait wait = new DisplayWait(1000);
         check(wait.sample(1001,true) == DisplayWait.WAIT, "one matching frame");
@@ -148,6 +178,7 @@ public final class PrimeStartTests {
         playback();
         previews();
         earlyVariant();
+        interruptions();
         tabs();
         display();
         System.out.println("PASS — early fullscreen gating, retries and every Prime menu combination");
