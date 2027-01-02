@@ -191,6 +191,38 @@ public final class PrimeGridTests {
         require(!PrimeGrid.hasMarkedRow(summary), "details cannot confirm a row");
     }
 
+    private static List<PrimeGrid.Box> atFocus(int color) {
+        Arrays.fill(menu,INK);
+        rect(96,408,256,144,color);
+        rect(100,403,243,2,WHITE);
+        badge(110,534,14);
+        List<PrimeGrid.Box> boxes = scan();
+        require(boxes.size() == 1 && boxes.get(0).focused, "marked card under the fixed ring");
+        return boxes;
+    }
+
+    private static void scrolling() {
+        PrimeFocus f = new PrimeFocus(new dev.cadence.core.PrimeTabs(true,0,0));
+        PrimeMenu m = PrimeMenu.NONE;
+        List<PrimeGrid.Box> first = atFocus(0xff524439), next = atFocus(0xffdfc5ae);
+        require(f.frame(m,first,10,14) == 0 && f.blocksSelection(20),"paid card cannot be opened");
+        require(f.arrow(m,1,false,25),"allow user movement on shelf");
+        require(f.frame(m,first,260,266) == PrimeFocus.WAIT,"ignore stale highlight");
+        require(f.frame(m,next,370,381) == PrimeFocus.WAIT,"a single changed frame is not a new tile");
+        require(f.frame(m,next,475,480) == 1,"skip next stable marked tile in fixed focus");
+        require(f.blocksSelection(530),"do not forward OK during scrolling");
+        require(f.frame(m,List.of(),630,635) == PrimeFocus.WAIT,"wait for included tile");
+        require(f.frame(m,List.of(),732,741) == PrimeFocus.WAIT,"confirm leaving paid row");
+        require(f.frame(m,List.of(),914,922) == 0 && !f.blocksSelection(925),"release before another press");
+        f.reset();
+        require(f.frame(m,first,10,16) == 0 && f.arrow(m,-1,false,30),"left at the shelf edge");
+        require(f.frame(m,next,300,330) == PrimeFocus.WAIT,"ignore one changed frame");
+        require(f.frame(m,first,420,436) == PrimeFocus.WAIT,"outgoing tile returned");
+        require(f.frame(m,first,730,745) == PrimeFocus.WAIT,"same offer at edge");
+        require(f.frame(m,first,844,855) == 0 && f.blocksSelection(855) && !f.busy(),"no runaway scroll");
+        require(f.frame(m,first,1100,1110) == 0 && f.blocksSelection(1190),"unchanged edge cannot trigger a new move");
+    }
+
     private static void bounds() {
         Random random = new Random(276);
         for (int attempt = 0; attempt < 50; attempt++) {
@@ -213,6 +245,7 @@ public final class PrimeGridTests {
         basic();
         search();
         arrangement();
+        scrolling();
         retainedPlayer();
         bounds();
         System.out.println("PASS — Prime menu markers, focus, clipping, negatives and bounds");

@@ -19,16 +19,18 @@ final class PrimeGrid {
         final boolean secondary;
         final Layout layout;
         final int cardX, cardY;
+        final long tones;
 
         Box(int x, int y, int w, int h, boolean focus, boolean detail) {
             this(x, y, w, h, focus, detail, false);
         }
 
         private Box(int x, int y, int w, int h, boolean focus, boolean detail, boolean secondary) {
-            this(x, y, w, h, focus, detail, secondary, null);
+            this(x, y, w, h, focus, detail, secondary, null, 0);
         }
 
-        private Box(int x, int y, int w, int h, boolean focus, boolean detail, boolean secondary, Layout layout) {
+        private Box(int x, int y, int w, int h, boolean focus, boolean detail, boolean secondary, Layout layout,
+                long tones) {
             left = Math.max(0, x);
             top = Math.max(0, y);
             right = Math.min(W, x + w);
@@ -37,6 +39,7 @@ final class PrimeGrid {
             this.detail = detail;
             this.secondary = secondary;
             this.layout = layout;
+            this.tones = tones;
             cardX = x + 1;
             cardY = y + 2;
         }
@@ -153,6 +156,29 @@ final class PrimeGrid {
         return false;
     }
 
+    // Prime sometimes scrolls a shelf under a fixed focus ring. Compare
+    // sixteen coarse brightness levels well inside that ring. A clipped
+    // card has too little information to authorize another arrow.
+    private static long tones(int[] p, int x, int y, Layout layout) {
+        if (x < 0 || y < 0 || x + layout.width > W || y + layout.height > H) return 0;
+        long result = 0;
+        for (int i = 1; i <= 4; i++) {
+            int row = (y + i * layout.height / 5) * W;
+            for (int j = 1; j <= 4; j++) {
+                int centre = row + x + j * layout.width / 5;
+                int sum = 0;
+                for (int dy = -3; dy <= 3; dy += 3) {
+                    for (int dx = -3; dx <= 3; dx += 3) {
+                        int c = p[centre + dy * W + dx];
+                        sum += 3 * red(c) + 4 * (c >>> 8 & 255) + (c & 255);
+                    }
+                }
+                result = (result << 4) | (1 + sum / (9 * 8 * 18));
+            }
+        }
+        return result;
+    }
+
     private static boolean gap(int[] p, int left, int bottom, int width, int height) {
         int total = 0, dark = 0;
         for (int y = Math.max(0, bottom - height + 10); y < Math.min(H, bottom - 6); y += 9) {
@@ -220,7 +246,7 @@ final class PrimeGrid {
                     // Only include the caption when both caption lines and the gap are present.
                     int extra = layout == LANDSCAPE && caption(p, x, bottom) ? 54 : 0;
                     Box box = new Box(x - 1, top - 2, layout.width + 2, layout.height + 4 + extra,
-                            focus, false, false, layout);
+                            focus, false, false, layout, focus ? tones(p,x,top,layout) : 0);
                     boolean overlaps = false;
                     for (Box b : result) {
                         if (b.left < box.right && box.left < b.right && b.top < box.bottom && box.top < b.bottom) {

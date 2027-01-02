@@ -14,6 +14,7 @@ final class PrimeFocus {
     private final PrimeTabs tabs;
     private final PrimeNavigation path;
     private long sent, changed, observed;
+    private long skippedTones, lastTones, pendingTones, pendingSince;
     private int direction, queued, candidate, steps, previous, skipped, lastOffer;
     private boolean moving, hidden, protectedPage, settling;
     private boolean top, expanded, interruptedBar;
@@ -30,6 +31,7 @@ final class PrimeFocus {
         moving = hidden = protectedPage = settling = false;
         direction = queued = candidate = skipped = steps = previous = lastOffer = 0;
         observed = uncertain = 0;
+        skippedTones = lastTones = pendingTones = pendingSince = 0;
         heroSteps = 0;
         top = expanded = interruptedBar = false;
     }
@@ -57,6 +59,7 @@ final class PrimeFocus {
         previous = before;
         moving = true;
         candidate = 0;
+        pendingTones = 0;
         sent = now;
         direction = arrow;
     }
@@ -77,6 +80,7 @@ final class PrimeFocus {
         queued = 0;
         steps = heroSteps = 0;
         skipped = lastOffer;
+        skippedTones = lastTones;
         moving = settling = false;
         if (path.key(menu,arrow,now)) return false;
         start(arrow,position(menu),now);
@@ -99,15 +103,38 @@ final class PrimeFocus {
         return offer == null ? 0 : 1 + offer.left + PrimeGrid.W * offer.top;
     }
 
-    private int skip(PrimeGrid.Box offer, boolean carousel) {
+    private static int differences(long a, long b) {
+        int n = 0;
+        for (int i = 0; i < 16; i++, a >>>= 4, b >>>= 4) {
+            if (Math.abs((int)(a & 15) - (int)(b & 15)) >= 3) n++;
+        }
+        return n;
+    }
+
+    private int skip(PrimeGrid.Box offer, boolean carousel, long sampled) {
         if (offer == null || direction == 0 || steps >= 6) return 0;
         int key = location(offer);
         // A promotional carousel can have two vertically stacked actions
         // inside exactly the same hero. Limit extra arrows to those actions.
         if (carousel && offer.detail) {
             if (++heroSteps > 2) return 0;
-        } else if (skipped == key) return 0;
+        } else if (skipped == key) {
+            // A second offer can arrive at exactly the same coordinates.
+            // Require a substantial change followed by a stable sample.
+            // A moving thumbnail, loading frame or a hard edge is ambiguous.
+            if (skippedTones == 0 || offer.tones == 0 || differences(skippedTones,offer.tones) < 8) {
+                pendingTones = 0;
+                return 0;
+            }
+            if (pendingTones == 0 || differences(pendingTones,offer.tones) > 1) {
+                pendingTones = offer.tones;
+                pendingSince = sampled;
+                return WAIT;
+            }
+            if (sampled - pendingSince < STABLE) return WAIT;
+        }
         skipped = key;
+        skippedTones = offer.tones;
         // An expanded carousel is not a page. Go straight to its first shelf
         // or back to the tabs. Never issue Select, Play or a pointer tap.
         if (offer.detail || offer.secondary) {
@@ -137,7 +164,8 @@ final class PrimeFocus {
         if (moving && now - sent < MAX_MOVE) {
             if (path.crossingTabs() && (position == previous
                     || menu.selected < 0 && !menu.channelFocused)) return WAIT;
-            if (position == previous && candidate != 0 && (steps > 0 || menu.selected >= 0)) return WAIT;
+            if (position == previous && candidate != 0 &&
+                    (menu.selected >= 0 || steps > 0 && (menu.expanded || menu.top()))) return WAIT;
             if (previous >= 20 && !horizontal && (position == previous || position == 13)
                     && now - sent < 620) return WAIT;
         }
@@ -156,8 +184,12 @@ final class PrimeFocus {
         if (moving && next == 0 && menu.store && tabs.filter && previous != position && steps == 0) {
             next = direction == PrimeNavigation.DOWN ? PrimeNavigation.DOWN : PrimeNavigation.UP;
         }
+        if (offer == null) pendingTones = 0;
         if (moving && next == 0 && offer != null && !menu.expanded && menu.selected < 0
-                && (previous != position || sampled - sent >= 210)) next = skip(offer, menu.top());
+                && (previous != position || sampled - sent >= 210)) {
+            next = skip(offer,menu.top(),sampled);
+            if (next == WAIT) return WAIT;
+        }
         if (next != 0 && steps < 8) {
             steps++;
             start(next,position,now);
@@ -189,6 +221,8 @@ final class PrimeFocus {
         top = menu.top();
         expanded = menu.expanded;
         lastOffer = location(offer);
+        lastTones = offer == null ? 0 : offer.tones;
+        skippedTones = pendingTones = 0;
         // Stable tabs and rail items change only after a directional move,
         // which immediately disables selection. A carousel or tile can change
         // under the cursor, so its original sample deadline remains strict.
