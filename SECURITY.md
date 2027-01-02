@@ -68,9 +68,10 @@ Test artifacts use temporary keys. Install public builds from GitHub Releases.
   retry within the same app and task. The Prime copy checks for a recent remote selection.
   These operations send no title, intent, key input or session data to Raccord.
 - **Prime menus.** Enabling a menu change, offer filtering or auto-resume allows the copy to examine its
-  own supported menu surface in memory. It clears the working pixels after each scan. It never
-  captures the display, player buffer or a secure window. Navigation can forward arrow presses
-  to skip hidden tabs or Store.
+  own supported menu surface in memory. It clears working pixels after each scan. A filtered menu
+  can retain the last accepted frame inside its own window while a selection moves. The display
+  buffer is cleared when hidden. Raccord never captures the display, player buffer or a secure
+  window. Navigation can forward arrows to skip tabs, Store or recognized offers. It never queues OK.
 - **Prime auto-resume.** Off by default. Only a managed Prime copy with automatic matching and
   explicit consent can repeat a short OK or Enter once inside the same foreground window.
   The check uses temporary comparisons of the title area, focused play button, check mark and

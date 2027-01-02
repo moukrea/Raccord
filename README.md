@@ -46,8 +46,8 @@ already present in the film have other causes.
   Look for the small white Raccord mark under the player's logo. Netflix uses the original only.
 - **Choose your Prime menu.** Hide individual tabs and pick the opening page when hiding Home.
   The experimental [offer filter](https://moukrea.github.io/Raccord/en/#prime) hides Subscriptions,
-  Store and recognized channel shortcuts. It also covers paid cards and promotions it can
-  identify, including search results. Some offers can still appear.
+  Store and recognized channel shortcuts. It moves the remaining titles together and brings
+  the first row up when it recognizes a paid banner. Some offers can still appear.
   Use [Amazon purchase restrictions](https://www.primevideo.com/settings/parental-controls)
   to protect purchases and subscriptions.
 - **Update from the TV.** A button in the top bar shows new Raccord releases. Separate alerts
@@ -98,17 +98,18 @@ To revoke both permissions, run the installer again and choose action **4**.
 on the TV and follow the [Prime Video and Disney+ instructions](https://moukrea.github.io/Raccord/en/#copies).
 Keep your originals. A service may refuse to start, sign in or play with a copy.
 
-**Already using a copy?** Update Raccord, then open **Patched copies → Rebuild copy → Prepare →
-Install copy** for the player showing a patch update. Updating the manager alone leaves the old
-playback code in place.
+**Already using a copy?** Install the Raccord update first. Choose the app on the home screen
+and select **Update copy → Rebuild copy → Prepare → Install copy** for a new patch.
+Your settings stay in place. Updating Raccord alone leaves the previous code in the copy.
 
 **For offline instructions**, extract the [complete pack](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
 and open `Start.html`.
 
 ## First steps
 
-1. Open Raccord. Check the rates under **Display**. If only one rate is listed, there is no
-   other mode to request at this resolution.
+1. Choose **Prime Video**, **Netflix** or **Disney+** to open the player or change its settings.
+   Each page controls tracking for that official app. Prime Video and Disney+ also have their
+   own copy, patch sources and update alerts. Press Back to return to the display controls.
 2. Select **Observe without switching** and play a title for a minute. Reopen Raccord to see
    what it measured. If setup is incomplete, follow **ADB setup and permissions**.
 3. Choose **Match frame rate** and play the title again. Check the TV or receiver's signal
@@ -121,7 +122,7 @@ and open `Start.html`.
 
 ## Optional Morphe patches
 
-Open **Patched copies**, choose Prime Video or Disney+, then **Morphe patches**. Install the
+Choose **Prime Video** or **Disney+**, then **Morphe sources and patches**. Install the
 module offered by Raccord. Browse **TV Stream Patches**, add a GitHub repository or open a
 signed `.mpp` file. Check the author before accepting. Added code runs with the player's
 permissions. Each selection applies to one player when you rebuild and install its copy.
@@ -138,8 +139,9 @@ Under **Settings and updates**, use **Check now** or turn off automatic checks. 
 contacts GitHub for release information and the APK you choose to download. Playback timing,
 app selections and signing keys stay on your TV.
 
-For copies, enable **Turn on alerts** in **Patched copies**. After Google Play updates an
-original, choose **Update copy**. When Raccord offers a new patch for the same player version,
+To receive updates for one copy, choose the player, open **Manage copy and updates** and turn
+on **Update alerts for this copy**. After Google Play updates the original, choose **Update copy**.
+When Raccord offers a new patch for the same player version,
 choose **Rebuild copy**. This also refreshes the launcher tile. Confirm with the remote.
 
 ## Uninstall

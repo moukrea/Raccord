@@ -8,9 +8,13 @@
 | --- | --- | --- |
 | Measure Prime Video, Netflix or Disney+ | Observe without switching | ADB once for DUMP |
 | Match the refresh rate with the original apps | Match frame rate | ADB once for DUMP and display over apps |
-| Run a separate Prime Video or Disney+ | Patched copies | Android's app installation prompt |
-| Hide marked offers in a Prime Video copy | Prime Video · Offers and purchases | Same copy, optional filter |
+| Run a separate Prime Video or Disney+ | Prime Video or Disney+ → Create copy | Android's app installation prompt |
+| Hide marked offers in a Prime Video copy | Prime Video | Same copy, optional filter |
 | Review Raccord updates | Settings and updates | GitHub over HTTPS, then the installation prompt |
+
+The home screen opens on **Prime Video**. Press Down to choose **Netflix** or **Disney+**.
+Press OK for that player's page. Each **Include in automatic tracking** switch affects only
+the original app. Press Back and then Right to reach the shared display controls.
 
 There is no fixed rate to set per player. Use the official apps first if you can. A service can
 reject a copy at launch, during sign-in or during playback. Netflix always uses the original.
@@ -108,8 +112,8 @@ A protected surface, tunneled video, a menu preview or missing timestamps can pr
 
 ## Build and update a copy
 
-1. Keep the official Android TV version installed from Google Play. Open **Patched copies** and
-   select Prime Video or Disney+. Choose **Create copy → Prepare**. Raccord verifies the publisher,
+1. Keep the official Android TV version installed from Google Play. Choose **Prime Video** or
+   **Disney+**. Open **Create copy**. Select **Create copy → Prepare**. Raccord verifies the publisher,
    builds a separate package and signs it with a key in this installation's Android Keystore.
 2. If prompted, allow Raccord to install apps. Select **Install copy** and confirm in Android.
    The original keeps its data. The copy has separate storage and may ask you to sign in again.
@@ -117,7 +121,7 @@ A protected surface, tunneled video, a menu preview or missing timestamps can pr
    the launcher shows a neutral tile with the player's name.
 3. The copy requests display modes in its own window. Its **Frame rate matching** switch works
    independently of the observer for the official apps. You can turn it off and keep the Prime filter.
-4. Select **Turn on alerts**. Raccord compares the player and patch versions on the TV.
+4. Turn on **Update alerts for this copy** for each copy you want to follow. Raccord compares the player and patch versions on the TV.
    Android may delay notifications. After Google Play updates the original, select
    **Update copy → Prepare → Install copy**. For a new patch on the same player version,
    select **Rebuild copy → Prepare → Install copy**. This also refreshes the launcher tile.
@@ -127,14 +131,14 @@ A protected surface, tunneled video, a menu preview or missing timestamps can pr
 
 ## Choose extra patches on the TV
 
-1. Open **Patched copies** and select Prime Video or Disney+. Choose **Morphe patches →
+1. Select **Prime Video** or **Disney+**. Choose **Morphe sources and patches →
    Install patch module**. Confirm in Android. This optional app has no tile of its own.
 2. Choose **TV Stream Patches**, **Add from GitHub** (a public `owner/repository`) or
    **Import a .mpp file**. Only open a signed bundle from an author you trust. Check the
    signing fingerprint before choosing **Trust and list**. Even listing loads code.
 3. Review the compatible entries. Select a patch, then **Save selection**. Its code will
    run with access to the copy's permissions and data. Nothing is selected automatically.
-4. Choose **Back to copies**. Create, update or rebuild the copy and confirm installation.
+4. Choose **Back** to return to the app page. Create or update the copy and confirm installation.
    To undo, select **Clear selection**, then rebuild and install that copy again.
 5. Update the module from the same screen after updating Raccord. Third-party bundles are
    fetched only on request. Check each update yourself. See [module details](morphe/README.md).
@@ -145,9 +149,10 @@ The official observer sees timing only after frames start arriving. With Prime V
 it skips changes that would interrupt HDMI. When Prime uses the same full-screen window for a
 preview and a film, the observer reports timing only. Use a copy to prepare the display earlier.
 
-1. If your copy predates this update, choose **Patched copies → Rebuild copy → Prepare → Install copy**.
+1. If your copy predates this update, choose the app on the home screen. Select
+   **Update copy → Rebuild copy → Prepare → Install copy**.
    Keep the same installation of Raccord to preserve its signing key.
-2. Check that **Frame rate matching** is set to **Auto** for this copy. Open the tile with the
+2. Turn on **Frame rate matching** for this copy. Open the tile with the
    white mark and start an included title. Wait through the brief black screen.
 3. **Disney+** can return briefly to details and open its full-screen player again. Give it
    a few seconds. Back cancels the transition.
@@ -179,12 +184,16 @@ Turn it off in the same menu and reopen the copy to return to manual confirmatio
 ## Prime Video and purchases
 
 In the official app, start with the Prime tab or select a channel you subscribe to.
-In Raccord, open **Prime Video · Offers and purchases → Hide extra offers**. This option applies
+In Raccord, open **Prime Video → Hide extra offers**. This option applies
 to a managed Prime Video copy. The filter hides Subscriptions, Store and recognized channel
 shortcuts between Prime and Subscriptions, including free channels. It looks for the yellow
-shopping bag in supported rows and search results. On the Sports tab, the mask can also
-cover the match name and date. On episode pages, it hides the separate ad-free offer
-when it recognizes the button. It also masks recognized promotional banners.
+shopping bag in supported rows and search results. Recognized offers leave no replacement
+card. Nearby titles move into the space, and the first shelf moves up in place of a paid
+banner. On episode pages, it hides the separate ad-free offer when it recognizes the button.
+
+Use the remote's arrows to move between the remaining tabs and titles. Raccord waits for
+a visible selection before accepting OK. A burst of presses can move fewer places than you
+expect. Let the selection settle, then press OK once. Press Back to leave a page.
 It does not know what your subscription covers. Offers can slip through and included titles can
 be hidden. It cannot stop a purchase, rental or subscription.
 

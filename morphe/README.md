@@ -7,7 +7,7 @@ and [component notices](notices/components.txt).
 
 ## On the TV
 
-In Raccord, select **Patched copies → Prime Video or Disney+ → Morphe patches**.
+In Raccord, select **Prime Video** or **Disney+**, then **Morphe sources and patches**.
 Choose **Install patch module** and confirm in Android. The module has no launcher activity.
 Update it from the same screen when Raccord changes version. If installing from a release
 manually, use `raccord.apk` and `raccord-morphe.apk` from the same release. The service

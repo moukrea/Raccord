@@ -47,8 +47,9 @@ qui saute des images ou les saccades présentes dans le film demandent d’autre
   Netflix utilise uniquement l’original.
 - **Choisis ton menu Prime.** Masque chaque rubrique séparément et choisis la page de démarrage
   quand tu masques Accueil. Le [filtre expérimental](https://moukrea.github.io/Raccord/fr/#prime)
-  masque Abonnements, Boutique et les raccourcis de chaînes reconnus. Il couvre aussi les promotions
-  et vignettes payantes repérées, recherche comprise. Certaines offres peuvent encore apparaître.
+  masque Abonnements, Boutique et les raccourcis de chaînes reconnus. Il rapproche les titres
+  restants et remonte la première rangée quand il reconnaît un bandeau payant.
+  Certaines offres peuvent encore apparaître.
   Active les [restrictions d’achat Amazon](https://www.primevideo.com/settings/parental-controls)
   pour protéger les achats et abonnements.
 - **Mets à jour depuis la TV.** Un bouton apparaît en haut de l’écran pour les nouvelles versions
@@ -100,17 +101,18 @@ accès, relance l’assistant et choisis **4** au menu des actions.
 sur la TV et suis [le parcours sans ADB](https://moukrea.github.io/Raccord/fr/#copies) pour Prime Video
 ou Disney+. Garde les originaux. Une copie peut être refusée au démarrage, à la connexion ou à la lecture.
 
-**Tu as déjà une copie ?** Mets Raccord à jour, puis choisis **Copies patchées → Recréer la copie →
-Préparer → Installer la copie** pour le lecteur qui signale un nouveau patch. La mise à jour de Raccord seule conserve
-l’ancien code de lecture dans les copies.
+**Tu as déjà une copie ?** Mets Raccord à jour. Choisis l’appli sur l’accueil, puis **Mettre à jour
+la copie → Recréer la copie → Préparer → Installer la copie** pour appliquer le nouveau patch.
+Tes réglages sont conservés. Si tu mets seulement Raccord à jour, la copie garde son ancien code.
 
 **Pour garder le guide hors ligne**, décompresse le [pack complet](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
 et ouvre `Start.html`.
 
 ## Premiers pas
 
-1. Vérifie les fréquences sous **Écran**. Si une seule est disponible, Raccord ne peut pas
-   en demander une autre à cette résolution.
+1. Choisis **Prime Video**, **Netflix** ou **Disney+** pour ouvrir l’appli ou régler son suivi.
+   Les fiches de Prime Video et Disney+ regroupent aussi la copie, les sources de patchs et les
+   alertes de mise à jour. Appuie sur Retour pour retrouver les commandes de l’écran.
 2. Choisis **Observer sans changer l’écran**. Lance une vidéo pendant une minute, puis reviens
    lire la mesure. S’il manque une autorisation, ouvre **Guide ADB et autorisations**.
 3. Choisis **Adapter automatiquement** et relance la vidéo. Regarde les informations du signal
@@ -123,7 +125,7 @@ et ouvre `Start.html`.
 
 ## Patchs Morphe facultatifs
 
-Dans **Copies patchées**, choisis Prime Video ou Disney+, puis **Patchs Morphe**. Installe le
+Choisis **Prime Video** ou **Disney+**, puis **Sources et patchs Morphe**. Installe le
 module proposé par Raccord. Tu peux consulter **TV Stream Patches**, ajouter un dépôt GitHub
 ou ouvrir un fichier `.mpp` signé. Vérifie l’auteur avant d’accepter. Le code ajouté s’exécute
 avec les autorisations du lecteur. Chaque sélection concerne une seule appli et prend effet
@@ -141,8 +143,9 @@ Dans **Réglages et mises à jour**, choisis **Vérifier maintenant** ou désact
 automatique. Raccord contacte GitHub pour consulter les versions et télécharger l’APK que
 tu choisis. Les mesures de lecture, la sélection des applications et les clés restent sur la TV.
 
-Dans **Copies patchées**, choisis **Activer les alertes**. Après une mise à jour de l’original
-par Google Play, choisis **Mettre à jour la copie**. Si Raccord indique **Patch disponible**,
+Choisis l’appli, puis **Gérer la copie et ses mises à jour** et active **Alertes de mise à jour
+de la copie**. Après une mise à jour de l’original par Google Play, choisis **Mettre à jour la copie**.
+Si Raccord indique **Patch disponible**,
 choisis **Recréer la copie**. La nouvelle tuile sera installée en même temps. Confirme dans Android.
 
 ## Désinstallation

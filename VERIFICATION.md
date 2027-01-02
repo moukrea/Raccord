@@ -37,7 +37,7 @@ and playback session. They cannot measure individual frame intervals at the pane
 Pressing Left during preparation cancelled a separate run. The player stayed idle at 60 Hz.
 When the button could not be verified, the request expired after about 32 seconds.
 
-On this French account the filter hid the Subscriptions tab, an extra channel shortcut,
+With the earlier filter, the French menu hid the Subscriptions tab, an extra channel shortcut,
 the Store link and a separate ad-free offer below Resume. In a search, the first paid
 result and its details were covered. Moving right revealed an included title and its
 blue check. The Sports test covered five paid cards in one row, including the partially
@@ -57,6 +57,20 @@ These are short checks of particular versions on one HDMI chain. They do not est
 support for other players, devices, titles, live streams, HDR, audio formats or episode
 transitions. No subscriber data, screenshots of these accounts or third-party APKs are
 included in the test fixtures.
+
+## Prime menu on Android TV
+
+A development build on the same Shield TV Pro moved the first shelf into the space
+left by a recognized promotion. The visible tabs were Home, Movies, TV shows and
+Prime. Repeated left and right presses crossed Sports and Live TV. In the side menu,
+Down reached Settings and Up returned to My Stuff without landing on Store.
+
+The device test also exposed an incomplete Prime logo and a dark strip over a
+moving preview. The follow-up emulator test checks the logo, transparency and
+original menu restoration. It uses synthetic artwork and interleaves direction
+changes with OK and Enter. The test records the actual Android display output
+and which selections reached the fixture. The filter uses the visible menu layout.
+It cannot guarantee that a new layout, a changed badge or a late frame will be recognized.
 
 ## Prime auto-resume on an emulator
 
@@ -143,8 +157,8 @@ commit. See [the build guide](CONTRIBUTING.md) to repeat the checks.
 | Window lifecycle | A real window with simulated available modes exercises selection at the same resolution, pause and withdrawal. |
 | Early playback | Synthetic players exercise a full-window preview, manual and automatic Prime selection, a changed episode and the one-time Disney+ player restart. A separate DEX test verifies the exact frame rate arguments and the launch call in both patchers. |
 | Patched playback | Seven generated H.264 clips cover synchronous and asynchronous MediaCodec, boolean release and an explicit surface hint, from 23.976 to 59.94 fps. |
-| Prime menu | A synthetic grid checks masks, adjacent included titles, navigation and secure windows. Without a menu rail, a retained full-size player must be idle and two markers must align. An autoplay preview can keep an already visible menu while the rail remains on screen. Selecting a programme or losing the rail suspends that preview check. |
-| Android TV 11 and 14 copies | A separate test manager accepts the synthetic signer only. It checks the start page chooser, creates version 700, notices the updated original and installs 701 over the copy after confirmation. |
+| Prime menu | A synthetic grid checks removal, compaction, adjacent titles, navigation and secure windows. Without a menu rail, a retained full-size player must be idle and two markers must align. An autoplay preview can keep an already visible menu while the rail remains on screen. Selecting a programme or losing the rail suspends that preview check. |
+| Android TV 11 and 14 copies | A separate test manager accepts the synthetic signer only. It checks the start page chooser, independent patch and notification settings, the Netflix page, and the upgrade from 700 to 701 after confirmation. |
 | Optional module | A synthetic signed bundle exercises install confirmation, rejected checksum, explicit trust, package and version filtering, a DEX marker in the installed copy and removal on rebuild. |
 | Getting started | Offline English and French navigation at four widths, installer choices, clipboard fallback and timing comparisons for judder, micro-stutters, uneven pacing and a matched control. |
 | Raccord updater | An offline fixture starts at 0.0.1, displays release notes and exercises the Android confirmation, installation time and restart. |
