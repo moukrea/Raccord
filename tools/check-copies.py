@@ -176,6 +176,30 @@ def extra_patch():
     print("PASS · module install, checksum refusal, explicit trust, TV and version filters")
 
 
+def restore_module():
+    # This disposable module was installed above. The manager owns both
+    # the source and the selection. Removing the helper must not lose either.
+    if b"Success" not in adb("uninstall", MODULE):
+        raise RuntimeError("Unable to remove the lab module")
+    open_prime()
+    control("Install patch module", click=False)
+    open_copies()
+    control("Install patch module")
+    control("Download", click=False)
+    control("Cancel")
+    control("Saved sources.*1", click=False)
+    control("Install patch module")
+    control("Download")
+    control("Install|Installer", installer="Raccord · Patch module")
+    # PackageManager can report a compatible module before the installer
+    # delivers its result. Wait for the buttons to return to their final slots.
+    control("Patch module installed.", click=False)
+    control("Selected patches.*1", click=False)
+    shell("input", "keyevent", "KEYCODE_BACK")
+    control("Create copy", click=False)
+    print("PASS · saved patches survive module removal, cancellation and reinstallation")
+
+
 def verify_caption(app, expected):
     line = shell("pm", "path", app).splitlines()[0]
     if not line.startswith("package:/data/app/") or not line.endswith("/base.apk"):
@@ -218,7 +242,7 @@ def main():
         open_prime()
         prime_tabs()
         extra_patch()
-        open_copies()
+        restore_module()
         control("Update alerts for this copy", checked=False)
         first = install_copy(700)
         verify_caption(ORIGINAL, False)

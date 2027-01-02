@@ -72,7 +72,7 @@ public final class PlayerActivity extends ObserverPage {
                     toast(tr("Finish or cancel the current copy before changing sources."));
                     return;
                 }
-                startActivity(new Intent(this,PatchesActivity.class).putExtra("player",original));
+                startActivity(PatchesActivity.intent(this,app,state != null && !state.moduleAction.isEmpty()));
             });
             if (app == PRIME) {
                 link(right,tr("Set up the Amazon PIN"),39,v -> startActivity(new Intent(this,PinActivity.class)));
@@ -177,6 +177,8 @@ public final class PlayerActivity extends ObserverPage {
         lastStage = CopyWork.stage;
         boolean preparing = app == CopyWork.app && CopyWork.busy();
         boolean ready = app == CopyWork.app && lastStage == CopyWork.Stage.READY;
+        boolean needsModule = s != null && !s.moduleAction.isEmpty() &&
+                !CopyWork.busy() && lastStage != CopyWork.Stage.READY;
         update(status,preparing ? tr("Preparing copy…") : ready ? tr("Ready to install")
                 : s == null ? tr("Checking…") : s.status());
         update(manage,preparing || ready ? tr("Continue installation") : s == null || !s.available() ?
@@ -184,11 +186,13 @@ public final class PlayerActivity extends ObserverPage {
                 s.own ? tr("Manage copy and updates") : tr("Create copy"));
         launch.setVisibility(s != null && s.own && !preparing && !ready ? View.VISIBLE : View.GONE);
         update(note,s == null ? tr("Checking versions and signatures…") :
+                needsModule ? tr("Your extra patches need the matching Morphe module before you build.") :
                 s.updateAvailable() ? tr("Rebuild this copy to apply the latest patches.") :
                 s.currentPatch() ? tr("Reopen the copy to apply your settings.") :
                 s.available() ? tr("Create the copy to use these patches.") : s.reason());
-        note.setTextColor(s != null && (!s.available() || s.updateAvailable()) ? WARM : MUTED);
-        update(sources,s != null && !s.patchSet.isEmpty() ? tr("Morphe sources   ·   Selection saved") : tr("Morphe sources and patches"));
+        note.setTextColor(needsModule || s != null && (!s.available() || s.updateAvailable()) ? WARM : MUTED);
+        update(sources,needsModule ? s.moduleAction : s != null && s.hasExtras() ?
+                tr("Morphe sources   ·   Selection saved") : tr("Morphe sources and patches"));
         update(foot,app == PRIME ?
                 tr("The filter can miss an offer or hide an included title. Purchases remain possible.\n") +
                 tr("Turn on Amazon purchase restrictions to prevent accidental charges.") :

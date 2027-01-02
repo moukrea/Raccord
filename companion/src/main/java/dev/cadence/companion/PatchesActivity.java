@@ -2,6 +2,7 @@ package dev.cadence.companion;
 
 import static dev.cadence.copy.Words.tr;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -36,14 +37,20 @@ public final class PatchesActivity extends TvPage {
     private PlayerState state;
     private TextView activity;
     private Future<?> running;
-    private boolean ready, waiting, runningTask, resumed;
+    private boolean ready, waiting, runningTask, resumed, offerModule;
     private int generation;
     private String previousInstall = "";
     private Runnable whenVisible;
 
+    static Intent intent(Context context, PlayerApp player, boolean offerModule) {
+        return new Intent(context,PatchesActivity.class).putExtra("player",player.original)
+                .putExtra("offerModule",offerModule);
+    }
+
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         PlayerApp app = PlayerApp.original(getIntent().getStringExtra("player"));
+        offerModule = saved == null && getIntent().getBooleanExtra("offerModule",false);
         store = new PatchStore(this, app);
         page(tr("Morphe sources"), 46);
         update(status, app.title);
@@ -143,6 +150,12 @@ public final class PatchesActivity extends TvPage {
         if (!message.isEmpty()) activity.setContentDescription(message);
         update(status, store.player.title + (state.source == null ? "" : "   ·   " + PlayerState.version(state.source)));
         (focus == null ? back : focus).requestFocus();
+        if (offerModule) {
+            offerModule = false;
+            // Direct entry from a copy with saved patches. Confirm every
+            // download, and keep the sources page available on Cancel.
+            if (state.available() && count > 0 && !ready && !waiting) install();
+        }
     }
 
     private void install() {

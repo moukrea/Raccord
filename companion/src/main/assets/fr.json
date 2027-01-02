@@ -437,6 +437,7 @@
   "You have the latest version.": "Tu as la dernière version.",
   "You’ll need it once to give Raccord access to video timing in the official apps. Open the guide on your computer. The QR code is for reading along on your phone.": "Il sert une fois pour autoriser la mesure de la cadence des applis officielles. Ouvre le guide sur l’ordinateur. Le QR code permet de suivre aussi sur ton téléphone.",
   "You’re ready": "Tout est prêt",
+  "Your extra patches need the matching Morphe module before you build.": "Tes patchs supplémentaires nécessitent la même version du module Morphe que Raccord.",
   "missing": "absente",
   "owner/repository": "auteur/dépôt"
 }

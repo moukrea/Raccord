@@ -27,6 +27,7 @@ final class PlayerState {
     final boolean trusted, own;
     final String key;
     final String patchSet;
+    final String moduleAction;
 
     static PackageInfo find(Context c, String id) {
         try {
@@ -59,6 +60,11 @@ final class PlayerState {
         key = SigningKeys.current(app);
         own = installed != null && !key.isEmpty() && key.equals(signer(installed));
         patchSet = new PatchStore(context, app).current();
+        moduleAction = available() && hasExtras() ? PatchClient.requiredAction(context) : "";
+    }
+
+    boolean hasExtras() {
+        return !patchSet.isEmpty() && !"invalid".equals(patchSet);
     }
 
     boolean available() {

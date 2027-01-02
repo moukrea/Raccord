@@ -42,9 +42,18 @@ final class PatchClient {
     }
 
     static boolean ready(Context c) {
+        return requiredAction(c).isEmpty();
+    }
+
+    // A selected source survives app upgrades. Only its helper needs to
+    // match the current release. Built-in patches work without the helper.
+    static String requiredAction(Context c) {
         PackageInfo here = PlayerState.find(c, c.getPackageName()), module = PlayerState.find(c, MODULE);
-        return module != null && here != null && sameSigner(c) && PlayerState.code(here) == PlayerState.code(module)
-                && here.versionName != null && here.versionName.equals(module.versionName);
+        if (module == null) return tr("Install patch module");
+        if (!sameSigner(c)) return tr("Morphe sources and patches");
+        return here != null && PlayerState.code(here) == PlayerState.code(module)
+                && here.versionName != null && here.versionName.equals(module.versionName)
+                ? "" : tr("Update patch module");
     }
 
     private static final class Connection implements ServiceConnection {

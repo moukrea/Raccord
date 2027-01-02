@@ -163,6 +163,10 @@ public final class CopiesActivity extends TvPage {
             PatchStore patches = new PatchStore(this, selected);
             java.util.List<PatchStore.Source> sources = patches.read();
             if (!PatchStore.identity(sources).equals(s.patchSet)) { load(); toast(tr("Source changed. Try again.")); return; }
+            if (s.hasExtras() && !PatchClient.ready(this)) {
+                startActivity(PatchesActivity.intent(this,selected,true));
+                return;
+            }
             for (PatchStore.Source source : sources) if (!source.selected.isEmpty()) {
                 extra += "\n" + source.label + "  ·  " + PatchStore.selection(source,", ");
             }
@@ -214,19 +218,22 @@ public final class CopiesActivity extends TvPage {
         update(status,ready ? tr("Ready to install") : s.status());
         update(versions,tr("Original") + "   ·   " + PlayerState.version(s.source) +
                 "\n" + tr("Copy") + "   ·   " + PlayerState.version(s.installed));
-        boolean message = mine && !CopyWork.description().isEmpty() &&
+        boolean needsModule = !s.moduleAction.isEmpty() && !building && !ready && !waiting && !otherCopy();
+        boolean message = !needsModule && mine && !CopyWork.description().isEmpty() &&
                 (stage != CopyWork.Stage.DONE || (s.own && !s.updateAvailable()));
-        String help = s.available() ? s.newer() ? tr("The original changed. Rebuild the copy from the new version.") :
+        String help = needsModule ? tr("Your extra patches need the matching Morphe module before you build.") :
+                s.available() ? s.newer() ? tr("The original changed. Rebuild the copy from the new version.") :
                 s.oldPatch() ? tr("Rebuild the copy once to control it from Raccord.") :
                 s.changedSelection() ? tr("Rebuild to apply your new Morphe selection.") :
                 s.patchAvailable() ? tr("Rebuild to apply the latest Raccord patch. Your settings stay in place.") :
                         selected == PlayerApp.PRIME ? tr("After a refresh rate change, press Play again only if prompted.") :
                         tr("Wait a few seconds. The full-screen player may briefly return to details and open again.") : s.reason();
         update(note, message ? CopyWork.description() : help);
-        note.setTextColor((mine && stage == CopyWork.Stage.ERROR) || !s.available() || s.oldPatch() ? WARM : ACCENT);
+        note.setTextColor(needsModule || (mine && stage == CopyWork.Stage.ERROR) || !s.available() || s.oldPatch() ? WARM : ACCENT);
         action.setVisibility((otherCopy() || s.available() || ready || building) && !waiting && stage != CopyWork.Stage.WRITE
                 ? View.VISIBLE : View.GONE);
         update(action, otherCopy() ? tr("Finish copy for ") + CopyWork.app.title :
+                needsModule ? s.moduleAction :
                 building ? tr("Cancel preparation") : ready ? getPackageManager().canRequestPackageInstalls() ?
                 tr("Install copy") : tr("Allow installation") : s.installed == null ?
                 tr("Create copy") : s.newer() ? tr("Update copy") : tr("Rebuild copy"));
