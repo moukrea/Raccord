@@ -27,7 +27,7 @@ APK = ROOT / "companion/build/raccord.apk"
 MODULE = ROOT / "morphe/build/raccord-morphe.apk"
 PUBLIC = ROOT / "morphe-signing.pub"
 SCREENSHOTS = tuple(f"docs/screenshots/{screen}-{theme}-{language}.png"
-                    for screen in ("home", "settings", "prime", "prime-resume", "tabs", "copies", "patches",
+                    for screen in ("home", "settings", "prime", "prime-resume", "netflix", "disney", "tabs", "copies", "patches",
                                    "setup", "setup-2", "setup-3", "setup-4")
                     for theme in ("light", "dark") for language in ("en", "fr"))
 GUIDES = ("Start.html", "GUIDE.md", "README.md", "README.fr.md", "VERIFICATION.md",
@@ -144,7 +144,7 @@ def verify_apk(apk):
     if permissions != {"android.permission." + p for p in expected} | {"dev.cadence.companion.permission.MORPHE"} or \
             "ACCESSIBILITY_SERVICE" in manifest or not re.search(r':protectionLevel\(.*?\)=0x00000002\b', manifest):
         raise ValueError("Unexpected permissions")
-    for marker in ("Dashboard", "GuideActivity", "CopiesActivity", "PrimeActivity", "PinActivity", "CopySettings",
+    for marker in ("Dashboard", "GuideActivity", "CopiesActivity", "PlayerActivity", "PrimeTabsActivity", "PinActivity", "CopySettings",
                    "dev.cadence.companion.control", "SyncService", "Updates", "PatchesActivity",
                    "AppUpdate", "SettingsActivity", "RaccordApp", "InstallResult", "android.permission.BIND_JOB_SERVICE", "LEANBACK_LAUNCHER"):
         if marker not in manifest:
@@ -170,6 +170,7 @@ def verify_apk(apk):
         if any(name.startswith("assets/fixture/") for name in z.namelist()):
             raise ValueError("Update fixture leaked into the public APK")
         for marker in (b"Ljavax/net/ssl/HttpsURLConnection;", b"https://api.github.com/repos/moukrea/Raccord/releases/latest",
+                       b"Ldev/cadence/companion/TvDialog;", b"Ldev/cadence/companion/ObserverPage;",
                        b"Ldev/cadence/copy/TileComposer;", b"Ldev/cadence/companion/AppUpdate;"):
             if marker not in main:
                 raise ValueError("Missing TV code " + repr(marker))
@@ -182,6 +183,7 @@ def verify_apk(apk):
             raise ValueError("Official Netflix observer missing")
         for marker in (b"PrimeCatalogue;", b"PrimeGrid;", b"LocalOptions;", b"ignite_surface",
                        b"PrimeAction;", b"PrimeResume;", b"PrimeTemplates;", b"PrimeLabel;",
+                       b"PrimeFocus;", b"PrimeNavigation;", b"PrimeFrame;", b"PrimeReflow;",
                        b"playback_surfaces_container", b"dev.cadence.tv.catalogue", b"dev.cadence.tv.managed"):
             if marker not in payload:
                 raise ValueError("Missing opt-in Prime menu code: " + repr(marker))

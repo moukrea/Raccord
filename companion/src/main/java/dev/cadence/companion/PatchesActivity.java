@@ -2,7 +2,6 @@ package dev.cadence.companion;
 
 import static dev.cadence.copy.Words.tr;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -46,14 +45,13 @@ public final class PatchesActivity extends TvPage {
         super.onCreate(saved);
         PlayerApp app = PlayerApp.original(getIntent().getStringExtra("player"));
         store = new PatchStore(this, app);
-        page(tr("Morphe patches"), 46);
+        page(tr("Morphe sources"), 46);
         update(status, app.title);
         update(foot, tr("Only continue if you trust these authors. Added code runs in the player with its permissions."));
     }
 
-    private AlertDialog.Builder dialog(String title) {
-        return new AlertDialog.Builder(this, dark ? android.R.style.Theme_Material_Dialog_Alert :
-                android.R.style.Theme_Material_Light_Dialog_Alert).setTitle(title).setNegativeButton(tr("Cancel"), null);
+    private TvDialog dialog(String title) {
+        return new TvDialog(this).setTitle(title).setNegativeButton(tr("Cancel"), null);
     }
 
     private void refresh(String message) {
@@ -104,20 +102,27 @@ public final class PatchesActivity extends TvPage {
             button(left, tr("Saved sources") + "   ·   " + sources.size(), 44, v -> saved());
             button(left, tr("Clear selection"), 44, v -> clearChoices());
         }
-        View back = button(left, tr("Back to copies"), 44, v -> finish());
+        View back = button(left, tr("Back"), 44, v -> finish());
         tag(right, ready ? tr("Selected patches") + "   ·   " + count : tr("Optional module"));
         if (!state.available()) {
             line(right, state.reason(), 18, 110, PAPER, true);
+            line(right,tr("Raccord checks each optional patch against the installed app version."),16,84,MUTED,false);
+            if (state.source == null) {
+                focus = link(right,tr("View on Google Play"),44,v -> Players.store(this,store.player.original));
+            }
         } else if (!ready) {
             line(right, tr("Add features to the copy"), 21, 43, PAPER, true);
             line(right, tr("Android installs a separate module from the same Raccord release. It runs Morphe locally, without network access or copy signing keys."), 16, 104, MUTED, false);
-            line(right, tr("For frame rate matching and the Prime filter, you already have everything you need."), 16, 79, PAPER, false);
+            line(right, tr("The built-in patches are already available on the app page."), 16, 79, PAPER, false);
         } else if (count == 0) {
             line(right, tr("Choose a patch source"), 21, 43, PAPER, true);
             line(right, store.player == PlayerApp.PRIME ?
                     tr("TV Stream Patches offers an experimental quality setting on supported Prime Video versions.") :
                     tr("On supported Disney+ versions you can skip the launch animation or hide the rating prompt."), 16, 83, PAPER, false);
-            line(right, tr("Use Saved sources to review options. Only compatible patches are listed. No patch is selected automatically."), 16, 97, MUTED, false);
+            line(right, sources.isEmpty() ?
+                    tr("Choose a source to see which patches work with this version. Select the patches you want before you rebuild the copy.") :
+                    tr("Use Saved sources to review options. Only compatible patches are listed. No patch is selected automatically."),
+                    16, 97, MUTED, false);
         } else {
             ScrollView scroll = new ScrollView(this);
             LinearLayout list = new LinearLayout(this);
@@ -128,11 +133,11 @@ public final class PatchesActivity extends TvPage {
                 TextView label = line(list, source.label, 14, 25, MUTED, true);
                 label.setSingleLine(true);
                 for (String name : source.selected) {
-                    TextView item = line(list, "✓   " + title(source, name), 16, 30, PAPER, true);
+                    TextView item = line(list, "✓   " + PatchStore.title(source, name), 16, 30, PAPER, true);
                     item.setSingleLine(true);
                 }
             }
-            line(right, tr("Use Back to copies, then prepare and install the copy. Rebuild again to remove a patch."), 16, 83, MUTED, false);
+            line(right, tr("Go back to the app page, then prepare and install the copy. Rebuild again to remove a patch."), 16, 83, MUTED, false);
         }
         activity = line(right, message, 15, 86, ACCENT, true);
         if (!message.isEmpty()) activity.setContentDescription(message);
@@ -229,7 +234,7 @@ public final class PatchesActivity extends TvPage {
                 .setPositiveButton(tr("Trust and list"), (d, i) ->
                         task(tr("Checking compatible patches…"), () -> store.approve(source, state), saved -> {
                             render("");
-                            choose(saved.first, saved.second, new ArrayList<>());
+                            choose(saved.first, saved.second, new ArrayList<>(),0);
                         }))
                 .setOnDismissListener(d -> { if (!runningTask) store.discard(); }).show();
     }
@@ -247,10 +252,10 @@ public final class PatchesActivity extends TvPage {
     }
 
     private void manage(PatchStore.Source source) {
-        AlertDialog.Builder builder = dialog(source.label).setMessage(
+        TvDialog builder = dialog(source.label).setMessage(
                 (source.repo.isEmpty() ? tr("Local file") : source.repo) + "\n" + tr("Signing key   ·   ") +
                 source.fingerprint + "\n\n" + tr("Selected patches") + "   ·   " + source.selected.size() +
-                "\n" + String.join("\n", source.selected) + "\n\n" + tr("Changes take effect when you rebuild the copy."));
+                "\n" + PatchStore.selection(source,"\n") + "\n\n" + tr("Changes take effect when you rebuild the copy."));
         if (ready && state.available()) builder.setPositiveButton(tr("Choose patches"), (d, i) -> edit(source));
         builder.setNeutralButton(tr("Remove source"), (d, i) ->
                 task(tr("Saving…"), () -> { store.replace(source, null); return ""; }, s -> refresh(tr("Source removed."))));
@@ -269,35 +274,28 @@ public final class PatchesActivity extends TvPage {
                         () -> { store.clearChoices(); return ""; }, s -> refresh(tr("Selection saved.")))).show();
     }
 
-    private static String title(PatchStore.Source source, String name) {
-        if (!PatchSource.isFeatured(source.digest)) return name;
-        switch (name) {
-            case "Force highest quality": return tr("Force highest quality");
-            case "Skip launch video": return tr("Skip launch video");
-            case "Hide rating prompt": return tr("Hide rating prompt");
-            default: return name;
-        }
-    }
-
     private void edit(PatchStore.Source source) {
         task(tr("Checking compatible patches…"), () -> store.options(source, state), entries -> {
             if (entries.length() == 0) {
                 refresh(tr("No compatible patches for this version. Remove this source or clear your selection."));
                 return;
             }
-            choose(source, entries, new ArrayList<>(source.selected));
+            choose(source, entries, new ArrayList<>(source.selected),0);
         });
     }
 
-    private void choose(PatchStore.Source source, JSONArray entries, List<String> selected) {
+    private void choose(PatchStore.Source source, JSONArray entries, List<String> selected, int focus) {
+        boolean[] checked = new boolean[entries.length()];
         List<String> names = new ArrayList<>(), labels = new ArrayList<>();
         for (int i = 0; i < entries.length(); i++) {
             String name = entries.optJSONObject(i).optString("name");
             names.add(name);
-            labels.add((selected.contains(name) ? "●   " : "○   ") + title(source, name));
+            checked[i] = selected.contains(name);
+            labels.add(PatchStore.title(source, name));
         }
         selected.retainAll(names);
         dialog(store.player.title + "   ·   " + source.label)
+                .checkedItems(checked).focusedItem(focus)
                 .setItems(labels.toArray(new String[0]), (d, i) -> {
                     String name = names.get(i);
                     JSONObject item = entries.optJSONObject(i);
@@ -311,11 +309,11 @@ public final class PatchesActivity extends TvPage {
                     if (!related.isEmpty()) summary += "\n\n" + tr("Also required   ·   ") + related;
                     if (item.optInt("options") > 0) summary += "\n\n" + tr("Uses the author’s default options.");
                     boolean enabled = selected.contains(name);
-                    AlertDialog.Builder details = dialog(title(source, name)).setMessage(summary)
+                    TvDialog details = dialog(PatchStore.title(source, name)).setMessage(summary)
                             .setPositiveButton(enabled ? tr("Deselect") : tr("Select patch"), (row, n) -> {
                                 if (enabled) selected.remove(name); else selected.add(name);
                             });
-                    details.setOnDismissListener(row -> choose(source, entries, selected)).show();
+                    details.setOnDismissListener(row -> choose(source, entries, selected,i)).show();
                 })
                 .setPositiveButton(tr("Save selection"), (d, i) -> task(tr("Saving…"), () -> {
                     store.replace(source, source.selection(selected));

@@ -328,6 +328,6 @@ elif [[ $action == --observe ]]; then
     say 'Open Raccord on the TV and choose Observe without switching.' \
         'Ouvre Raccord sur la TV et choisis Observer sans changer l’écran.'
 else
-    say 'Open Raccord on the TV and choose Patched copies.' 'Ouvre Raccord sur la TV et choisis Copies patchées.'
+    say 'Open Raccord on the TV, choose Prime Video or Disney+, then Create copy.' 'Ouvre Raccord sur la TV, choisis Prime Video ou Disney+, puis Créer la copie.'
 fi
 finish_setup

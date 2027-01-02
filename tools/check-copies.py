@@ -43,7 +43,7 @@ def wait_for(predicate, description, timeout=80):
     raise RuntimeError(f"Timeout waiting for {description}")
 
 
-def control(pattern, *, click=True, installer=False, button=False):
+def control(pattern, *, click=True, installer=False, button=False, checked=None):
     # This file exists only in the temporary QEMU image. No dump from a real Android session.
     def match():
         raw = shell("uiautomator dump /sdcard/raccord-test.xml >/dev/null && cat /sdcard/raccord-test.xml",
@@ -55,7 +55,9 @@ def control(pattern, *, click=True, installer=False, button=False):
         if installer and not any(node["text"] == installer for node in nodes):
             return None
         for node in nodes:
-            if node["enabled"] != "true" or not re.fullmatch(pattern, node["text"], re.I):
+            if node["enabled"] != "true" or not re.fullmatch(pattern, node["text"], re.I | re.S):
+                continue
+            if checked is not None and (node["checkable"] != "true" or node["checked"] != str(checked).lower()):
                 continue
             if button and not node["class"].endswith("Button"):
                 continue
@@ -72,9 +74,34 @@ def control(pattern, *, click=True, installer=False, button=False):
         time.sleep(1)
 
 
-def open_copies():
+def open_prime():
     shell("am", "start", "-W", "-S", "-n", MANAGER + "/.Dashboard")
-    control("Patched copies.*")
+    control("Prime Video.*")
+    control("Tabs and start page", click=False)
+
+
+def open_copies():
+    control("Create copy|Manage copy and updates|Update copy")
+    control("Update alerts for this copy", click=False)
+
+
+def separate_settings():
+    shell("am", "start", "-W", "-S", "-n", MANAGER + "/.Dashboard")
+    control(r"Disney\+.*")
+    control("Frame rate matching", checked=True, click=False)
+    control("Morphe sources and patches")
+    control("TV Stream Patches.*", click=False)
+    control("Selected patches.*0", click=False)
+    control("Back")
+    open_copies()
+    control("Update alerts for this copy", checked=False, click=False)
+    control("Back")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    control("Netflix.*")
+    control("Netflix uses the official app", click=False)
+    if "Morphe sources" in shell("cat", "/sdcard/raccord-test.xml"):
+        raise RuntimeError("Netflix must only offer official app controls")
+    print("PASS · separate sources, alert preferences and Netflix official app controls")
 
 
 def install_copy(code):
@@ -93,40 +120,37 @@ def install_copy(code):
 
 
 def prime_tabs():
-    control("Prime offers and purchases")
-    control("Auto-resume after switch.*No")
+    control("Auto-resume after switch", checked=False)
     control("Cancel")
-    control("Auto-resume after switch.*No")
+    control("Auto-resume after switch", checked=False)
     control("Enable")
-    control("Auto-resume after switch.*Yes")
-    control("Auto-resume after switch.*No", click=False)
-    control("Hide extra offers.*No")
+    control("Auto-resume after switch", checked=True)
+    control("Auto-resume after switch", checked=False, click=False)
+    control("Hide extra offers", checked=False)
     control("Enable")
     control("Tabs and start page")
     control("Subscriptions.*Hidden by filter", click=False)
-    control("Home.*Shown")
+    control("Home", checked=True)
     control("Cancel")
-    control("Home.*Shown")
+    control("Home", checked=True)
     control("Prime")
     control("Start page.*Prime")
     control("Movies")
     control("Start page.*Movies", click=False)
     control("Back")
-    control("Hide extra offers.*Yes")
+    control("Hide extra offers", checked=True)
     control("Tabs and start page")
-    control("Subscriptions.*Shown", click=False)
+    control("Subscriptions", checked=True, click=False)
     control("Start page.*Movies", click=False)
     control("Restore all tabs")
     control("Start page.*Home", click=False)
     control("Back")
-    # Android can drop a second Back press while it is still closing the first window.
     control("Tabs and start page", click=False)
-    control("Back")
 
 
 def extra_patch():
     # No third-party code or network traffic. A signed lab bundle only changes a log message.
-    control("Morphe patches.*Prime Video.*")
+    control("Morphe sources.*")
     control("Install patch module")
     control("Download")
     control("Install|Installer", installer="Raccord · Patch module")
@@ -135,18 +159,20 @@ def extra_patch():
     control("Download")
     control("The download did not match its checksum.", click=False)
     control("Add from GitHub")
+    control("owner/repository", click=False)
     shell("input", "text", "lab/raccord")
+    control("lab/raccord", click=False)
     control("Download")
     control("Trust and list")
     control("Save selection", click=False)
     xml = shell("cat", "/sdcard/raccord-test.xml")
     if "Phone only" in xml or "Other version" in xml:
         raise RuntimeError("Incorrect form factor or version filtering")
-    control("○.*Lab caption")
+    control("Lab caption")
     control("Select patch")
     control("Save selection")
     control("Selection saved.*", click=False)
-    control("Back to copies")
+    control("Back")
     print("PASS · module install, checksum refusal, explicit trust, TV and version filters")
 
 
@@ -189,14 +215,18 @@ def main():
         if shell("getprop", "ro.build.version.sdk") == "34":
             # Keep notification delivery separate from Android's runtime permission UI.
             shell("pm", "grant", MANAGER, "android.permission.POST_NOTIFICATIONS")
-        open_copies()
+        open_prime()
         prime_tabs()
         extra_patch()
-        control("Turn on alerts")
+        open_copies()
+        control("Update alerts for this copy", checked=False)
         first = install_copy(700)
         verify_caption(ORIGINAL, False)
         verify_caption(COPY, True)
+        separate_settings()
+        open_prime()
         open_copies()
+        control("Update alerts for this copy", checked=True, click=False)
         control("Rebuild copy", click=False)
         screen("copies")
         if alert():
@@ -205,13 +235,15 @@ def main():
         wait_for(alert, "update notification")
         control("Update copy", click=False)
         screen("mise-a-jour")
-        control("Morphe patches.*Prime Video.*")
+        control("Back")
+        control("Morphe sources.*")
         control("Clear selection")
-        # Android 11 capitalises the button. On Android 14 the title and button are identical.
+        # The modal heading and its action have the same text.
         control("Keep the sources and deselect every extra patch for this player[?]", click=False)
         control("Clear selection", button=True)
         control("Selection saved.", click=False)
-        control("Back to copies")
+        control("Back")
+        open_copies()
         if first != install_copy(701):
             raise RuntimeError("The Android install date changed")
         verify_caption(COPY, False)

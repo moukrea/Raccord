@@ -56,7 +56,9 @@ def control(pattern, *, click=True, installer=False):
         if installer and not any("Raccord" in n.get("text", "") for n in items):
             return None
         for node in items:
-            if node.get("enabled") != "true" or not re.fullmatch(pattern, node.get("text", ""), re.I):
+            if node.get("enabled") != "true" or not re.fullmatch(pattern, node.get("text", ""), re.I | re.S):
+                continue
+            if click and node.get("clickable") != "true":
                 continue
             if node["package"] not in (INSTALLERS if installer else {PKG}):
                 raise RuntimeError("Unexpected foreground application")

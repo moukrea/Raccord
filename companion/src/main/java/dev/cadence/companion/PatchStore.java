@@ -92,6 +92,22 @@ final class PatchStore {
         }
     }
 
+    static String title(Source source, String name) {
+        if (!PatchSource.isFeatured(source.digest)) return name;
+        switch (name) {
+            case "Force highest quality": return tr("Force highest quality");
+            case "Skip launch video": return tr("Skip launch video");
+            case "Hide rating prompt": return tr("Hide rating prompt");
+            default: return name;
+        }
+    }
+
+    static String selection(Source source, String separator) {
+        List<String> names = new ArrayList<>();
+        for (String name : source.selected) names.add(title(source,name));
+        return String.join(separator,names);
+    }
+
     static String identity(List<Source> sources) {
         List<String> keys = new ArrayList<>();
         for (Source source : sources) for (String name : source.selected) keys.add(source.digest + " " + name);

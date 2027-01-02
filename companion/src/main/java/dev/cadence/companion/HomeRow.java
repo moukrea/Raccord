@@ -10,7 +10,7 @@ import android.widget.TextView;
 
 /** Small, density-aware marks for the home page. No publisher logos are packaged with Raccord. */
 final class HomeRow extends Drawable {
-    static final int SWITCH = -1, ARROW = -2, STATUS = -3;
+    static final int SWITCH = -1, ARROW = -2, STATUS = -3, CHECK = -4;
     private static final int[] TINT = {0xff246cbf, 0xffc13b40, 0xff05756f};
     private static final int[] LIGHT = {0xff9ecbff, 0xffffb1b5, 0xff83e2d8};
     private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -23,8 +23,8 @@ final class HomeRow extends Drawable {
         this.kind = kind;
         this.label = label;
         dark = page.dark;
-        int w = kind == STATUS ? 9 : kind == SWITCH ? 35 : kind == ARROW ? 13 : 28;
-        int h = kind == STATUS ? 9 : kind == SWITCH ? 20 : kind == ARROW ? 16 : 28;
+        int w = kind == STATUS ? 9 : kind == SWITCH ? 35 : kind == CHECK ? 20 : kind == ARROW ? 13 : 28;
+        int h = kind == STATUS ? 9 : kind == SWITCH ? 20 : kind == CHECK ? 20 : kind == ARROW ? 16 : 28;
         setBounds(0, 0, page.dp(w), page.dp(h));
         brush.setTypeface(label.getTypeface());
     }
@@ -59,7 +59,19 @@ final class HomeRow extends Drawable {
         int mark = dark ? 0xff63e4cb : 0xff007666;
         boolean focused = label.hasFocus();
         brush.setStyle(Paint.Style.FILL);
-        if (kind == SWITCH) {
+        if (kind == CHECK) {
+            if (!active) return;
+            brush.setColor(label.getCurrentTextColor());
+            brush.setStyle(Paint.Style.STROKE);
+            brush.setStrokeWidth(w * .116f);
+            brush.setStrokeCap(Paint.Cap.ROUND);
+            brush.setStrokeJoin(Paint.Join.ROUND);
+            Path check = new Path();
+            check.moveTo(.13f * w,.52f * h);
+            check.lineTo(.41f * w,.8f * h);
+            check.lineTo(.9f * w,.23f * h);
+            canvas.drawPath(check,brush);
+        } else if (kind == SWITCH) {
             brush.setColor(active ? focused ? 0xff141414 : mark : focused ? 0x66000000 : dark ? 0xff535357 : 0xffc5c5c1);
             canvas.drawRoundRect(0, 0, w, h, h / 2, h / 2, brush);
             brush.setColor(0xffffffff);

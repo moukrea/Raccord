@@ -40,7 +40,7 @@ launch
 device shell dumpsys package "$pkg" | tr -d '\r' | grep -F "versionName=$version" >/dev/null
 mkdir -p .work/runs
 device exec-out screencap -p > .work/runs/home.png
-device shell input keyevent KEYCODE_DPAD_CENTER
+device shell input keyevent KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
 sleep 3
 device shell dumpsys activity activities | grep -E '(mResumedActivity:|topResumedActivity=)' | grep -F "$pkg/.GuideActivity" >/dev/null
 device shell am force-stop "$pkg"

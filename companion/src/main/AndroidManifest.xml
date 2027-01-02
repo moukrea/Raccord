@@ -42,7 +42,7 @@
             android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout|density"
             android:screenOrientation="landscape"/>
         <activity android:name=".PrimeTabsActivity" android:exported="false" android:screenOrientation="landscape"/>
-        <activity android:name=".PrimeActivity" android:exported="false"
+        <activity android:name=".PlayerActivity" android:exported="false"
             android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout|density"
             android:screenOrientation="landscape"/>
         <activity android:name=".PinActivity" android:exported="false"

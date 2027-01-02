@@ -22,6 +22,7 @@ trap 'scripts/setup-tv.sh "$serial" --revoke' EXIT
 device shell am start -W -S -n dev.cadence.companion/.Dashboard
 sleep 2
 device exec-out screencap -p > "$out/home.png"
+device shell input keyevent KEYCODE_DPAD_RIGHT
 for page in 1 2 3; do
     device shell input keyevent KEYCODE_DPAD_CENTER
     sleep 2

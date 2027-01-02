@@ -3,7 +3,6 @@ package dev.cadence.companion;
 import static dev.cadence.copy.Words.tr;
 
 import android.Manifest;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -21,122 +20,77 @@ import dev.cadence.copy.PlayerApp;
 public final class CopiesActivity extends TvPage {
     private static final String SELECT = "player";
     private static final int ALERTS = 42;
-    private static final PlayerApp[] APPS = PlayerApp.values();
-    private final TextView[] tabs = new TextView[APPS.length];
-    private final PlayerState[] states = new PlayerState[APPS.length];
     private PlayerApp selected;
-    private TextView heading, versions, note, action, open, store, alerts, discard, automatic, extras;
+    private PlayerState state;
+    private TextView heading, versions, note, action, open, store, discard;
+    private Toggle alerts;
     private CopyWork.Stage lastStage;
     private long checked;
     private int revision;
-    private boolean chooseNewer;
+    private boolean initialFocus = true;
 
     static Intent intent(Context c, PlayerApp p) {
-        Intent i = new Intent(c, CopiesActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (p != null) i.putExtra(SELECT, p.original);
-        return i;
+        return new Intent(c,CopiesActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(SELECT,p.original);
     }
 
-    private PlayerApp preferred(Intent i) {
-        if ((CopyWork.busy() || CopyWork.stage == CopyWork.Stage.READY) && CopyWork.app != null) return CopyWork.app;
-        for (PlayerApp p : APPS) if (p.original.equals(i.getStringExtra(SELECT))) return p;
-        for (PlayerState state : states) if (state != null && state.updateAvailable()) return state.app;
-        return CopyWork.app != null ? CopyWork.app : APPS[0];
+    private boolean select(Intent i) {
+        for (PlayerApp app : PlayerApp.values()) {
+            if (app.original.equals(i.getStringExtra(SELECT))) {
+                selected = app;
+                state = null;
+                initialFocus = true;
+                return true;
+            }
+        }
+        finish();
+        return false;
     }
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        page(tr("Patched copies"), 43);
+        if (!select(getIntent())) return;
+        page(tr("Copy and updates"),51);
         CopyWork.initialize(this);
         Updates.initialize(this);
-        tag(left, tr("Android TV players"));
-        for (PlayerApp app : APPS) {
-            tabs[app.ordinal()] = button(left, "", 46, v -> {
-                if (app != CopyWork.app && (CopyWork.busy() || CopyWork.stage == CopyWork.Stage.READY)) {
-                    toast(tr("Finish or cancel the current copy before switching players."));
-                    return;
-                }
-                chooseNewer = false;
-                selected = app;
-                if (states[selected.ordinal()] == null) { load(); return; }
-                refresh(true);
-                if (action.getVisibility() == View.VISIBLE) action.requestFocus();
-                else store.requestFocus();
-            });
-        }
-        extras = button(left, tr("Morphe patches"), 44, v -> {
-            if (CopyWork.busy() || CopyWork.stage == CopyWork.Stage.READY) {
-                toast(tr("Finish or cancel the current copy before switching players."));
-                return;
-            }
-            startActivity(new Intent(this, PatchesActivity.class).putExtra(SELECT, selected.original));
+        tag(left,tr("On this TV"));
+        heading = line(left,selected.title,25,48,PAPER,true);
+        versions = line(left,"",16,75,MUTED,false);
+        note = line(left,"",16,110,ACCENT,false);
+        alerts = new Toggle(left,tr("Update alerts for this copy"),44,v -> alerts());
+        tag(right,tr("Installation"));
+        action = button(right,"",45,v -> act());
+        open = link(right,tr("Open copy"),45,v -> Players.copy(this,selected));
+        discard = button(right,"",45,v -> {
+            if (selected == CopyWork.app) CopyWork.stop();
         });
-        button(left, tr("Prime offers and purchases"), 44, v -> startActivity(PrimeActivity.intent(this)));
-        alerts = button(left, "", 44, v -> alerts());
-        button(left, tr("Back to home"), 44, v -> home());
-        heading = line(right, "", 24, 34, PAPER, true);
-        versions = line(right, "", 16, 50, MUTED, false);
-        note = line(right, "", 15, 60, ACCENT, false);
-        action = button(right, "", 41, v -> act());
-        open = button(right, tr("Open copy"), 41, v -> Players.copy(this, selected));
-        discard = button(right, tr("Cancel preparation"), 41, v -> CopyWork.stop());
-        automatic = button(right, "", 41, v -> {
-            String key = CopySettings.automatic(selected);
-            prefs.edit().putBoolean(key, !prefs.getBoolean(key, true)).apply();
-            refresh(false);
-            toast(tr("Your change takes effect when you reopen the copy."));
-        });
-        store = button(right, tr("View original on Google Play"), 41, v -> Players.store(this, selected.original));
-        chooseNewer = b == null;
-        selected = preferred(getIntent());
-        if (b != null) {
-            String id = b.getString(SELECT);
-            for (PlayerApp app : APPS) if (app.original.equals(id)) selected = app;
-        }
-        refresh(false);
-        tabs[selected.ordinal()].requestFocus();
+        store = link(right,tr("View original on Google Play"),45,v -> Players.store(this,selected.original));
+        button(right,tr("Back"),45,v -> finish());
+        showState();
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
-        chooseNewer = true;
-        selected = preferred(i);
+        if (!select(i)) return;
+        showState();
         load();
-        refresh(false);
-        tabs[selected.ordinal()].requestFocus();
-    }
-
-    @Override protected void onSaveInstanceState(Bundle b) {
-        super.onSaveInstanceState(b);
-        b.putString(SELECT, selected.original);
-    }
-
-    private void home() {
-        startActivity(new Intent(this, Dashboard.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
-        finish();
     }
 
     private void load() {
         checked = SystemClock.elapsedRealtime();
         int token = ++revision;
-        snapshots(APPS, current -> {
-            if (token != revision) return;
+        snapshots(new PlayerApp[]{selected},current -> {
+            if (token != revision || current[0].app != selected) return;
             checked = SystemClock.elapsedRealtime();
-            System.arraycopy(current, 0, states, 0, current.length);
-            if (chooseNewer) {
-                chooseNewer = false;
-                PlayerApp next = preferred(getIntent());
-                if (next != selected && tabs[selected.ordinal()].hasFocus()) tabs[next.ordinal()].requestFocus();
-                selected = next;
-            }
-            refresh(false);
+            state = current[0];
+            showState();
         });
     }
 
     private void alerts() {
-        if (Updates.enabled(this) && Updates.allowed(this)) {
-            Updates.enable(this, false);
+        if (Updates.enabled(this,selected) && Updates.allowed(this)) {
+            Updates.enable(this, selected, false);
         } else if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ALERTS);
@@ -148,8 +102,8 @@ public final class CopiesActivity extends TvPage {
                 toast(tr("Allow notifications for Raccord in Android settings."));
             }
         } else {
-            Updates.enable(this, true);
-            toast(tr("Raccord will tell you when a player or patch update is available."));
+            Updates.enable(this, selected, true);
+            toast(tr("Raccord will tell you when this copy needs an update."));
         }
         refresh(false);
     }
@@ -158,7 +112,7 @@ public final class CopiesActivity extends TvPage {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code != ALERTS) return;
         boolean granted = results.length == 1 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
-        Updates.enable(this, granted);
+        Updates.enable(this, selected, granted);
         if (!granted) toast(tr("You can still see updates in Raccord."));
         refresh(false);
     }
@@ -176,7 +130,16 @@ public final class CopiesActivity extends TvPage {
         }
     }
 
+    private boolean otherCopy() {
+        return CopyWork.app != null && CopyWork.app != selected
+                && (CopyWork.busy() || CopyWork.stage == CopyWork.Stage.READY);
+    }
+
     private void act() {
+        if (otherCopy()) {
+            startActivity(CopiesActivity.intent(this,CopyWork.app));
+            return;
+        }
         if (CopyWork.stage == CopyWork.Stage.PREPARE) {
             CopyWork.stop();
             return;
@@ -187,7 +150,7 @@ public final class CopiesActivity extends TvPage {
             return;
         }
         if (CopyWork.busy()) return;
-        PlayerState s = states[selected.ordinal()];
+        PlayerState s = state;
         if (s == null) { load(); return; }
         if (!s.available()) {
             refresh(true);
@@ -201,19 +164,20 @@ public final class CopiesActivity extends TvPage {
             java.util.List<PatchStore.Source> sources = patches.read();
             if (!PatchStore.identity(sources).equals(s.patchSet)) { load(); toast(tr("Source changed. Try again.")); return; }
             for (PatchStore.Source source : sources) if (!source.selected.isEmpty()) {
-                extra += "\n" + source.label + "  ·  " + String.join(", ", source.selected);
+                extra += "\n" + source.label + "  ·  " + PatchStore.selection(source,", ");
             }
             if (!extra.isEmpty()) extra = "\n\n" + tr("Morphe patches") + extra +
-                    "\n" + tr("Only continue if you trust these authors. Added code runs in the player with its permissions.");
+                    "\n" + tr("Only trust authors you know. These patches run with the player’s permissions.");
         } catch (java.io.IOException bad) { toast(bad.getMessage()); return; }
         String feature = selected == PlayerApp.PRIME && prefs.getBoolean(CopySettings.HIDE_EXTRAS, false)
                 ? tr(" The paid offer filter is on.") : "";
-        new AlertDialog.Builder(this).setTitle(tr("Prepare a copy of ") + selected.title + " ?")
-                .setMessage(tr("Raccord reads the installed APKs, adds your settings and signs the copy on this TV.") + feature + "\n\n" +
-                        tr("The name stays the same. Look for the Raccord banner. Your accounts and data stay in the original.\n\n") +
-                        risk + tr(" Keep Raccord and its data to retain the signing key for future updates.") + extra)
+        new TvDialog(this).setTitle(tr("Prepare a copy of ") + selected.title + " ?")
+                .setMessage(tr("Raccord signs the copy on this TV. Your original stays intact.") + feature + "\n\n" +
+                        tr("Look for the Raccord mark under the player logo. ") +
+                        risk + tr(" Keep Raccord’s data for future updates.") + extra)
                 .setNegativeButton(tr("Cancel"), null)
                 .setPositiveButton(tr("Prepare"), (dialog, id) -> {
+                    if (s.app != selected || otherCopy()) { refresh(true); return; }
                     CopyWork.prepare(this, s);
                     refresh(false);
                 }).show();
@@ -222,62 +186,61 @@ public final class CopiesActivity extends TvPage {
     private void refresh(boolean scan) {
         CopyWork.Stage stage = CopyWork.stage;
         if (scan || lastStage != stage || SystemClock.elapsedRealtime() - checked > 15000) load();
-        lastStage = stage;
+        showState();
+    }
+
+    private void showState() {
+        lastStage = CopyWork.stage;
+        boolean mine = selected == CopyWork.app;
+        CopyWork.Stage stage = mine ? lastStage : CopyWork.Stage.IDLE;
         boolean building = stage == CopyWork.Stage.PREPARE || stage == CopyWork.Stage.WRITE;
         boolean ready = stage == CopyWork.Stage.READY;
         boolean waiting = stage == CopyWork.Stage.WAIT;
         if (building) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (states[0] == null) {
-            update(status, tr("Checking…"));
-            for (PlayerApp p : APPS) update(tabs[p.ordinal()], p.title);
-            update(alerts, tr("Update alerts"));
-            update(heading, selected.title);
-            update(versions, tr("Checking versions and signatures…"));
-            for (TextView t : new TextView[]{action, open, automatic, store, discard}) t.setVisibility(View.GONE);
+        boolean notify = Updates.enabled(this,selected);
+        alerts.set(notify && Updates.allowed(this));
+        update(alerts.label,notify && !Updates.allowed(this) ? tr("Notifications blocked") : tr("Update alerts for this copy"));
+        update(heading,selected.title);
+        PlayerState s = state;
+        if (s == null) {
+            update(status,tr("Checking…"));
+            update(versions,tr("Checking versions and signatures…"));
+            update(note,"");
+            update(foot,"");
+            for (TextView t : new TextView[]{action,open,store,discard}) t.setVisibility(View.GONE);
             return;
         }
-        int changes = 0;
-        for (PlayerState state : states) {
-            if (state.updateAvailable()) changes++;
-            update(tabs[state.app.ordinal()], (state.app == selected ? "●  " : "    ") + state.app.title +
-                    "   ·   " + state.status());
-        }
-        PlayerState s = states[selected.ordinal()];
-        update(extras, tr("Morphe patches") + "   ·   " + selected.title + (s.patchSet.isEmpty() ? "" : "   ●"));
-        update(status, changes == 0 ? tr("On this TV") : changes + (changes > 1 ? tr(" updates") : tr(" update")));
-        update(alerts, !Updates.enabled(this) ? tr("Turn on alerts") :
-                Updates.allowed(this) ? tr("●   Update alerts") : tr("Notifications blocked"));
-        update(heading, selected.title);
-        update(versions, tr("Official version    ") + PlayerState.version(s.source) +
-                tr("\nLocal copy           ") + PlayerState.version(s.installed));
-        boolean mine = selected == CopyWork.app;
+        update(status,ready ? tr("Ready to install") : s.status());
+        update(versions,tr("Original") + "   ·   " + PlayerState.version(s.source) +
+                "\n" + tr("Copy") + "   ·   " + PlayerState.version(s.installed));
         boolean message = mine && !CopyWork.description().isEmpty() &&
                 (stage != CopyWork.Stage.DONE || (s.own && !s.updateAvailable()));
         String help = s.available() ? s.newer() ? tr("The original changed. Rebuild the copy from the new version.") :
                 s.oldPatch() ? tr("Rebuild the copy once to control it from Raccord.") :
                 s.changedSelection() ? tr("Rebuild to apply your new Morphe selection.") :
                 s.patchAvailable() ? tr("Rebuild to apply the latest Raccord patch. Your settings stay in place.") :
-                        selected == PlayerApp.PRIME ? tr("After a switch, press Play again only if prompted. Auto-resume is in Prime offers and purchases.") :
+                        selected == PlayerApp.PRIME ? tr("After a refresh rate change, press Play again only if prompted.") :
                         tr("Wait a few seconds. The full-screen player may briefly return to details and open again.") : s.reason();
         update(note, message ? CopyWork.description() : help);
         note.setTextColor((mine && stage == CopyWork.Stage.ERROR) || !s.available() || s.oldPatch() ? WARM : ACCENT);
-        automatic.setVisibility(!building && !ready && !waiting && (s.available() || s.configurable())
-                && !s.oldPatch() ? View.VISIBLE : View.GONE);
-        update(automatic, tr("Frame rate matching   ·   ") +
-                (prefs.getBoolean(CopySettings.automatic(selected), true) ? "Auto" : tr("Off")));
-        action.setVisibility((s.available() || ready || building) && !waiting && stage != CopyWork.Stage.WRITE
+        action.setVisibility((otherCopy() || s.available() || ready || building) && !waiting && stage != CopyWork.Stage.WRITE
                 ? View.VISIBLE : View.GONE);
-        update(action, building ? tr("Cancel preparation") : ready ? getPackageManager().canRequestPackageInstalls() ?
+        update(action, otherCopy() ? tr("Finish copy for ") + CopyWork.app.title :
+                building ? tr("Cancel preparation") : ready ? getPackageManager().canRequestPackageInstalls() ?
                 tr("Install copy") : tr("Allow installation") : s.installed == null ?
                 tr("Create copy") : s.newer() ? tr("Update copy") : tr("Rebuild copy"));
         open.setVisibility(s.own && !building && !ready && !waiting ? View.VISIBLE : View.GONE);
         discard.setVisibility(ready || waiting ? View.VISIBLE : View.GONE);
         update(discard, waiting ? tr("Cancel installation") : tr("Discard prepared copy"));
         store.setVisibility(building || ready || waiting ? View.GONE : View.VISIBLE);
+        if (initialFocus && !building && !waiting) {
+            initialFocus = false;
+            (action.getVisibility() == View.VISIBLE ? action : store).requestFocus();
+        }
         update(foot, ready ? tr("Android will ask for confirmation. The original and the copy keep separate data.\n") +
                 tr("You can revoke installation access in Android settings.") :
-                tr("Google Play updates the original. Raccord lets you know when to rebuild a copy.\n") +
+                tr("Google Play updates the original. Rebuild here to update this copy.\n") +
                 tr("The service may refuse playback. You can still use the original."));
     }
 
@@ -286,10 +249,10 @@ public final class CopiesActivity extends TvPage {
             CopyWork.Stage stage = CopyWork.stage;
             if (lastStage != stage || SystemClock.elapsedRealtime() - checked > 15000) {
                 refresh(false);
-            } else if (stage == CopyWork.Stage.PREPARE || stage == CopyWork.Stage.WRITE) {
+            } else if (selected == CopyWork.app && (stage == CopyWork.Stage.PREPARE || stage == CopyWork.Stage.WRITE)) {
                 update(note, CopyWork.description());
             }
-            Intent pending = CopyWork.takeConfirmation();
+            Intent pending = selected == CopyWork.app ? CopyWork.takeConfirmation() : null;
             if (pending != null) {
                 try { startActivity(pending); }
                 catch (RuntimeException e) {
@@ -303,10 +266,11 @@ public final class CopiesActivity extends TvPage {
 
     @Override public void onResume() {
         super.onResume();
-        boolean fromSettings = CopyWork.returningFromSettings();
+        if (selected == null) return;
+        boolean fromSettings = selected == CopyWork.app && CopyWork.returningFromSettings();
         if (Updates.enabled(this)) Updates.checkLater(this);
         refresh(true);
-        if ((fromSettings || CopyWork.stage == CopyWork.Stage.READY) && action.isShown()) action.requestFocus();
+        if ((fromSettings || selected == CopyWork.app && CopyWork.stage == CopyWork.Stage.READY) && action.isShown()) action.requestFocus();
         ticker.run();
     }
 

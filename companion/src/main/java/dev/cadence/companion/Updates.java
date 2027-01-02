@@ -40,7 +40,14 @@ public final class Updates extends JobService {
     }
 
     static boolean enabled(Context context) {
-        return prefs(context).getBoolean("notifyCopies", false);
+        for (PlayerApp app : PlayerApp.values()) if (enabled(context,app)) return true;
+        return false;
+    }
+
+    static boolean enabled(Context context, PlayerApp app) {
+        SharedPreferences p = prefs(context);
+        // Existing installations used one switch for both copies.
+        return p.getBoolean("notify." + app.copy,p.getBoolean("notifyCopies",false));
     }
 
     static boolean allowed(Context c) {
@@ -49,8 +56,8 @@ public final class Updates extends JobService {
         return m.areNotificationsEnabled() && (channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE);
     }
 
-    static void enable(Context c, boolean yes) {
-        prefs(c).edit().putBoolean("notifyCopies", yes).apply();
+    static void enable(Context c, PlayerApp app, boolean yes) {
+        prefs(c).edit().putBoolean("notify." + app.copy,yes).apply();
         initialize(c);
         checkLater(c);
     }
@@ -110,7 +117,7 @@ public final class Updates extends JobService {
             int id = NOTICE + (app == PlayerApp.PRIME ? 0 : 2);
             String key = "noticed." + app.copy;
             PlayerState state = new PlayerState(c, app);
-            if (!state.updateAvailable() || !enabled(c)) {
+            if (!state.updateAvailable() || !enabled(c,app)) {
                 manager.cancel(id);
                 if (p.contains(key)) p.edit().remove(key).apply();
                 continue;

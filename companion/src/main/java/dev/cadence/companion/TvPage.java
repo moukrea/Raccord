@@ -157,6 +157,37 @@ abstract class TvPage extends Activity {
         return t;
     }
 
+    TextView link(LinearLayout parent, String label, int height, View.OnClickListener action) {
+        TextView item = button(parent,label,height,action);
+        HomeRow.attach(this,item,HomeRow.ARROW);
+        return item;
+    }
+
+    final class Toggle {
+        final TextView label;
+        private final HomeRow mark;
+        private boolean checked;
+
+        Toggle(LinearLayout parent, String name, int height, View.OnClickListener action) {
+            label = button(parent,name,height,action);
+            mark = HomeRow.attach(TvPage.this,label,HomeRow.SWITCH);
+            label.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override public void onInitializeAccessibilityNodeInfo(View v,
+                        android.view.accessibility.AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(v,info);
+                    info.setClassName("android.widget.Switch");
+                    info.setCheckable(true);
+                    info.setChecked(checked);
+                }
+            });
+        }
+
+        void set(boolean enabled) {
+            checked = enabled;
+            mark.active(enabled);
+        }
+    }
+
     void paint(TextView t, boolean focused) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(focused ? FOCUS : TILE);
@@ -170,6 +201,12 @@ abstract class TvPage extends Activity {
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
     }
 
+    Drawable mark(int size) {
+        Drawable logo = getDrawable(getApplicationInfo().icon);
+        logo.setBounds(0,0,dp(size),dp(size));
+        return logo;
+    }
+
     void page(String title, int leftPercent) {
         prefs = getSharedPreferences("cadence", MODE_PRIVATE);
         palette();
@@ -179,9 +216,7 @@ abstract class TvPage extends Activity {
         head = box(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         titleView = text(title, 23, PAPER, true);
-        Drawable icon = getDrawable(getApplicationInfo().icon);
-        icon.setBounds(0, 0, dp(36), dp(36));
-        titleView.setCompoundDrawables(icon, null, null, null);
+        titleView.setCompoundDrawables(mark(36), null, null, null);
         titleView.setCompoundDrawablePadding(dp(12));
         titleView.setSingleLine(true);
         head.addView(titleView, new LinearLayout.LayoutParams(0, MATCH_PARENT, 1));

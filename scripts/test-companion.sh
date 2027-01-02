@@ -20,7 +20,7 @@ trap '"$setup" "$serial" --revoke' EXIT
 device shell am start -W -S -n dev.cadence.companion/.Dashboard
 sleep 1
 device exec-out screencap -p > "$out/dashboard.png"
-device shell 'input keyevent KEYCODE_DPAD_DOWN; input keyevent KEYCODE_DPAD_CENTER'
+device shell 'input keyevent KEYCODE_DPAD_RIGHT; input keyevent KEYCODE_DPAD_DOWN; input keyevent KEYCODE_DPAD_CENTER'
 pid=$(device shell pidof dev.cadence.companion | tr -d '\r')
 [[ "$pid" =~ ^[0-9]+$ ]] || exit 1
 log="$out/companion.log"

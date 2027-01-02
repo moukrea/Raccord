@@ -93,7 +93,7 @@ public final class GuideActivity extends TvPage {
 
     private void pageContent() {
         update(status, tr("Step ") + (step + 1) + tr(" of 4"));
-        update(back, step == 0 ? tr("Back to home") : tr("Previous step"));
+        update(back, step == 0 ? tr("Back") : tr("Previous step"));
         link.setVisibility(step == 0 ? View.VISIBLE : View.GONE);
         body.getLayoutParams().height = dp(step == 0 ? 121 : 190);
         tip.setVisibility(step == 0 ? View.GONE : View.VISIBLE);

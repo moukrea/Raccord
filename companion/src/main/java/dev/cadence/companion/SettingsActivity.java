@@ -2,7 +2,6 @@ package dev.cadence.companion;
 
 import static dev.cadence.copy.Words.tr;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -12,7 +11,8 @@ import android.widget.TextView;
 
 /** Settings and the update review. Only show Android's confirmation over a visible settings page. */
 public final class SettingsActivity extends TvPage {
-    private TextView language, theme, automatic, state, check, install, about;
+    private TextView language, theme, state, check, install, about;
+    private Toggle automatic;
     private static final String[] LANGUAGES = {"system", "en", "fr"};
     private static final String[] THEMES = {"system", "light", "dark"};
 
@@ -22,13 +22,13 @@ public final class SettingsActivity extends TvPage {
         tag(left, tr("Appearance"));
         String[] langs = {tr("System"), "English", "Français"};
         String[] themes = {tr("System"), tr("Light"), tr("Dark")};
-        language = button(left, tr("Language") + "    ·    " + langs[index("language", LANGUAGES)], 45,
+        language = link(left, tr("Language") + "    ·    " + langs[index("language", LANGUAGES)], 45,
                 v -> choose("language", tr("Language"), LANGUAGES, langs));
-        theme = button(left, tr("Theme") + "    ·    " + themes[index("theme", THEMES)], 45,
+        theme = link(left, tr("Theme") + "    ·    " + themes[index("theme", THEMES)], 45,
                 v -> choose("theme", tr("Theme"), THEMES, themes));
         tag(left, "");
         tag(left, tr("Updates"));
-        automatic = button(left, "", 45, v -> {
+        automatic = new Toggle(left, tr("Automatic checks"), 45, v -> {
             AppUpdate.enable(this, !AppUpdate.enabled(this));
             refresh();
         });
@@ -59,8 +59,7 @@ public final class SettingsActivity extends TvPage {
     }
 
     private void choose(String key, String title, String[] values, String[] labels) {
-        new AlertDialog.Builder(this, dark ? android.R.style.Theme_Material_Dialog_Alert
-                : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new TvDialog(this)
                 .setTitle(title).setSingleChoiceItems(labels, index(key, values), (dialog, choice) -> {
                     dialog.dismiss();
                     if (choice == index(key, values)) return;
@@ -86,8 +85,7 @@ public final class SettingsActivity extends TvPage {
         boolean allowed = getPackageManager().canRequestPackageInstalls();
         String info = allowed ? tr("Download the signed APK from GitHub and open Android’s confirmation?")
                 : tr("Allow Raccord to install apps, then return here and select Update.");
-        new AlertDialog.Builder(this, dark ? android.R.style.Theme_Material_Dialog_Alert
-                : android.R.style.Theme_Material_Light_Dialog_Alert)
+        new TvDialog(this)
                 .setTitle("Raccord " + version)
                 .setMessage(notes.isEmpty() ? info : notes + "\n\n" + info)
                 .setNegativeButton(tr("Cancel"), null)
@@ -108,7 +106,7 @@ public final class SettingsActivity extends TvPage {
     private void refresh() {
         boolean enabled = AppUpdate.enabled(this);
         boolean newer = AppUpdate.available(this);
-        update(automatic, tr("Automatic checks") + "    ·    " + (enabled ? tr("On") : tr("Off")));
+        automatic.set(enabled);
         update(about, enabled ? tr("Raccord checks at launch and every six hours. You choose when to update.")
                 : tr("Automatic checks are off. Select Check now to look for a release on GitHub."));
         update(status, newer ? tr("Update available") : tr("About"));
