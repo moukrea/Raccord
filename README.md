@@ -98,9 +98,11 @@ To revoke both permissions, run the installer again and choose action **4**.
 on the TV and follow the [Prime Video and Disney+ instructions](https://moukrea.github.io/Raccord/en/#copies).
 Keep your originals. A service may refuse to start, sign in or play with a copy.
 
-**Already using a copy?** Install the Raccord update first. Choose the app on the home screen
-and select **Update copy → Rebuild copy → Prepare → Install copy** for a new patch.
-Your settings stay in place. Updating Raccord alone leaves the previous code in the copy.
+**Already using a copy?** Update Raccord and open the player's page. If you see **Update
+patch module**, choose it, confirm the download and installation, then press Back.
+Your saved sources and selections stay in place. To apply a new built-in patch, choose
+**Update copy → Rebuild copy → Prepare → Install copy**. Updating Raccord alone leaves the
+previous code in the copy.
 
 **For offline instructions**, extract the [complete pack](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
 and open `Start.html`.

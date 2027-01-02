@@ -101,9 +101,11 @@ accès, relance l’assistant et choisis **4** au menu des actions.
 sur la TV et suis [le parcours sans ADB](https://moukrea.github.io/Raccord/fr/#copies) pour Prime Video
 ou Disney+. Garde les originaux. Une copie peut être refusée au démarrage, à la connexion ou à la lecture.
 
-**Tu as déjà une copie ?** Mets Raccord à jour. Choisis l’appli sur l’accueil, puis **Mettre à jour
-la copie → Recréer la copie → Préparer → Installer la copie** pour appliquer le nouveau patch.
-Tes réglages sont conservés. Si tu mets seulement Raccord à jour, la copie garde son ancien code.
+**Tu as déjà une copie ?** Mets Raccord à jour et ouvre la fiche de l’appli. Si tu vois
+**Mettre à jour le module**, choisis cette option, confirme le téléchargement et l’installation,
+puis appuie sur Retour. Tes sources et tes choix sont conservés. Pour appliquer un nouveau patch
+intégré, choisis **Mettre à jour la copie → Recréer la copie → Préparer → Installer la copie**.
+Si tu mets seulement Raccord à jour, la copie garde son ancien code.
 
 **Pour garder le guide hors ligne**, décompresse le [pack complet](https://github.com/moukrea/Raccord/releases/latest/download/raccord.zip)
 et ouvre `Start.html`.

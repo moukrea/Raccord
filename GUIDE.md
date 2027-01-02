@@ -140,8 +140,10 @@ A protected surface, tunneled video, a menu preview or missing timestamps can pr
    run with access to the copy's permissions and data. Nothing is selected automatically.
 4. Choose **Back** to return to the app page. Create or update the copy and confirm installation.
    To undo, select **Clear selection**, then rebuild and install that copy again.
-5. Update the module from the same screen after updating Raccord. Third-party bundles are
-   fetched only on request. Check each update yourself. See [module details](morphe/README.md).
+5. After updating Raccord, look for **Update patch module** on the player's page or in
+   **Copy and updates**. Confirm the download and installation, then press Back. Your saved
+   patches remain selected. To build without them, cancel the download and choose **Clear
+   selection**. Third-party bundles are fetched only on request. See [module details](morphe/README.md).
 
 ## Before the first frame
 

@@ -72,6 +72,16 @@ changes with OK and Enter. The test records the actual Android display output
 and which selections reached the fixture. The filter uses the visible menu layout.
 It cannot guarantee that a new layout, a changed badge or a late frame will be recognized.
 
+## Updating a Prime copy with saved patches
+
+An offline Android 11 emulator with a 720p TV profile installed the signed 0.8.1
+app and module, then built a copy of Prime Video 6.24.15 with the optional
+**Force highest quality** patch from TV Stream Patches 1.3.2. Updating to the
+signed 0.9.0 app and module preserved the patch selection, update alerts, all
+seven tab settings, start page, offer filter, frame rate matching and auto-resume.
+Android retained the original install dates of Raccord, Prime Video and the rebuilt
+copy. The test did not use an account or evaluate streaming quality.
+
 ## Prime auto-resume on an emulator
 
 Earlier [Android TV 11](https://github.com/moukrea/Raccord/actions/runs/52928415432/job/163866812886)
