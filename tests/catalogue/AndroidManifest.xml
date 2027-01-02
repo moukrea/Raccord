@@ -7,7 +7,9 @@
             android:screenOrientation="landscape"/>
         <activity-alias android:name="com.amazon.ignition.IgnitionActivity" android:exported="true"
             android:targetActivity="com.amazon.ignitionshared.MainActivity"/>
-        <meta-data android:name="dev.cadence.tv.catalogue" android:value="true"/>
+        <meta-data android:name="dev.cadence.tv.managed" android:value="true"/>
+        <provider android:name="com.amazon.ignitionshared.Settings"
+            android:authorities="dev.cadence.test.catalogue" android:exported="false"/>
         <provider android:name="dev.cadence.tv.InitProvider"
             android:authorities="dev.cadence.alt.prime.test.init" android:exported="false"/>
     </application>

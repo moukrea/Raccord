@@ -6,16 +6,19 @@ import dev.cadence.core.PrimeTabs;
 final class PrimeMenu {
     private static final int W = PrimeGrid.W;
     static final PrimeMenu NONE = new PrimeMenu(0, -1, false, false, false);
-    final int end, selected, channelLeft, subscriptions;
+    final int end, selected, channelLeft, subscriptions, divider, storeY;
+    private final int[] bounds;
+    final int railIndex;
     final boolean channelFocused;
     final boolean rail, expanded, store;
 
     private PrimeMenu(int end, int selected, boolean rail, boolean expanded, boolean store) {
-        this(end, selected, rail, expanded, store, 0, 0, false);
+        this(end, selected, rail, expanded, store, 0, 0, false, 0, null,
+                !rail ? 0 : expanded ? 456 : 436, -1);
     }
 
     private PrimeMenu(int end, int selected, boolean rail, boolean expanded, boolean store,
-            int channelLeft, int subscriptions, boolean channelFocused) {
+            int channelLeft, int subscriptions, boolean channelFocused, int divider, int[] bounds, int storeY, int railIndex) {
         this.end = end;
         this.selected = selected;
         this.rail = rail;
@@ -24,9 +27,15 @@ final class PrimeMenu {
         this.channelLeft = channelLeft;
         this.subscriptions = subscriptions;
         this.channelFocused = channelFocused;
+        this.divider = divider;
+        this.bounds = bounds;
+        this.storeY = storeY;
+        this.railIndex = railIndex;
     }
 
     boolean top() { return end > 0; }
+    int left(int tab) { return bounds[2 * tab]; }
+    int right(int tab) { return bounds[2 * tab + 1]; }
 
     private static int light(int pixel) {
         return ((pixel >>> 16 & 255) + (pixel >>> 8 & 255) + (pixel & 255)) / 3;
@@ -37,7 +46,7 @@ final class PrimeMenu {
         for (int j = y - 8; j <= y + 8; j++) {
             for (int x = 38; x <= 56; x++) {
                 int i = j * W + x;
-                if ((p[i] >>> 24) > 160 && Math.abs(light(p[i]) - light(p[i - 1])) >= 32) n++;
+                if (edge(p[i], p[i-1], 32)) n++;
             }
         }
         return n > 22;
@@ -71,11 +80,19 @@ final class PrimeMenu {
         return 0;
     }
 
+    // A trailer may leave the menu background fully transparent. Both the
+    // leading and trailing edge of an opaque stroke still count in that case.
+    private static boolean edge(int a, int b, int contrast) {
+        int f = a >>> 24, g = b >>> 24;
+        if (Math.max(f,g) <= 160) return false;
+        return Math.abs(f * light(a) - g * light(b)) >= contrast * 255;
+    }
+
     private static boolean glyph(int[] p, int x) {
         int n = 0;
         for (int y = 42; y < 64; y++) {
             int i = W * y + x;
-            if ((p[i] >>> 24) > 160 && Math.abs(light(p[i]) - light(p[i - W])) > 13 && ++n >= 2) return true;
+            if (edge(p[i], p[i-W], 14) && ++n >= 2) return true;
         }
         return false;
     }
@@ -140,12 +157,36 @@ final class PrimeMenu {
         return hits * 4 > count * 3;
     }
 
+    // Signed-out menus omit My Stuff. Do not remove the bookmark on an unfamiliar rail.
+    private static boolean shoppingBag(int[] p, int y) {
+        int center = y * W + 47;
+        int background = light(p[center + W]);
+        int count = 0;
+        for (int dx = -5; dx <= 5; dx++) {
+            if (Math.abs(light(p[center - 3 * W + dx]) - background) > 40) count++;
+            if (Math.abs(light(p[center + 7 * W + dx]) - background) > 40
+                    || Math.abs(light(p[center + 8 * W + dx]) - background) > 40) count++;
+        }
+        return count >= 13;
+    }
+
     static PrimeMenu scan(int[] p) {
         if (p == null || p.length != W * PrimeGrid.H || !icon(p, 360)) return NONE;
         boolean expanded = icon(p, 312) && icon(p, 408) && icon(p, 456) && icon(p, 504);
-        if (expanded) return new PrimeMenu(0, -1, true, true, pill(p, 35, 440, 26, 31, false));
-        boolean rail = icon(p, 321) && icon(p, 397) && icon(p, 436);
-        if (!rail) return NONE;
+        if (expanded) {
+            // Two successive rail items can have the same silhouette. Check
+            // the actual highlight before releasing a queued direction.
+            int index = -1;
+            for (int i = 0; i < 5; i++) {
+                if (pill(p,35,296+48*i,26,31,false)) { index = i; break; }
+            }
+            return new PrimeMenu(0, -1, true, true, pill(p,35,440,26,31,false),
+                    0,0,false,0,null,456,index);
+        }
+        if (!icon(p, 321) || !icon(p, 397)) return NONE;
+        int storeY = icon(p, 436) ? 436 : shoppingBag(p,397) ? 397 : 0;
+        if (storeY == 0) return NONE;
+        PrimeMenu rail = new PrimeMenu(0, -1, true, false, false, 0, 0, false, 0, null, storeY, -1);
         int split = divider(p);
         if (split != 0) {
             int[] bounds = new int[PrimeTabs.COUNT * 2];
@@ -153,25 +194,25 @@ final class PrimeMenu {
                 int icon = subscriptionIcon(p, split);
                 boolean extra = icon > split + 118;
                 if (icon != 0) {
-                    bounds[10] = split + 22;
-                    bounds[11] = split + 59;
+                    bounds[10] = split + (storeY == 397 ? 16 : 22);
+                    bounds[11] = storeY == 397 ? Math.min(split + 93, icon - 19) : split + 59;
                     bounds[12] = icon;
                     bounds[13] = icon + 130;
                 } else if (groups(p, split + 10, split + 365, bounds, PrimeTabs.PRIME, 12)
-                        != PrimeTabs.COUNT) return new PrimeMenu(0, -1, true, false, false);
+                        != PrimeTabs.COUNT) return rail;
                 int selected = -1;
                 for (int i = 0; i < PrimeTabs.COUNT; i++) {
                     int left = bounds[2 * i], width = bounds[2 * i + 1] - left;
-                    if (width < 16 || width > 232) return new PrimeMenu(0, -1, true, false, false);
+                    if (width < 16 || width > 232) return rail;
                     if (pill(p, left + 6, 38, width - 12, 28, i == PrimeTabs.PRIME)) selected = i;
                 }
                 // Include translated text and the focus pill even on an illustrated background.
                 int end = icon == 0 ? Math.max(bounds[13] + 12, split + 363) : icon + 162;
                 int left = extra ? split + 76 : 0;
                 return new PrimeMenu(end, selected, true, false, false, left, icon,
-                        extra && selected < 0 && channelPill(p, left, icon - 11));
+                        extra && selected < 0 && channelPill(p, left, icon - 11), split, bounds, storeY, -1);
             }
         }
-        return new PrimeMenu(0, -1, true, false, false);
+        return rail;
     }
 }

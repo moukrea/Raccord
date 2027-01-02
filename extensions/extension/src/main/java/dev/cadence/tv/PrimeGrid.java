@@ -17,12 +17,18 @@ final class PrimeGrid {
         final boolean focused;
         final boolean detail;
         final boolean secondary;
+        final Layout layout;
+        final int cardX, cardY;
 
         Box(int x, int y, int w, int h, boolean focus, boolean detail) {
             this(x, y, w, h, focus, detail, false);
         }
 
         private Box(int x, int y, int w, int h, boolean focus, boolean detail, boolean secondary) {
+            this(x, y, w, h, focus, detail, secondary, null);
+        }
+
+        private Box(int x, int y, int w, int h, boolean focus, boolean detail, boolean secondary, Layout layout) {
             left = Math.max(0, x);
             top = Math.max(0, y);
             right = Math.min(W, x + w);
@@ -30,6 +36,9 @@ final class PrimeGrid {
             focused = focus;
             this.detail = detail;
             this.secondary = secondary;
+            this.layout = layout;
+            cardX = x + 1;
+            cardY = y + 2;
         }
 
         boolean contains(float x, float y) {
@@ -37,7 +46,7 @@ final class PrimeGrid {
         }
     }
 
-    private static final class Layout {
+    static final class Layout {
         final int[] columns;
         final int width, height, dx, dy, size;
         Layout(int w, int h, int dx, int dy, int size, int... columns) {
@@ -48,10 +57,16 @@ final class PrimeGrid {
             this.dy = dy;
             this.size = size;
         }
+
+        // A rank numeral is part of the same tile, including when its poster moves.
+        int inset() { return this == RANKING ? 96 : 0; }
+        boolean search() { return this == SEARCH || this == DISCOVER; }
+        boolean feature() { return this == POSTERS || this == FEATURED || this == LARGE || this == CHANNELS; }
+        boolean sports() { return this == LANDSCAPE; }
     }
 
     // Offsets are relative to the lower left of the card. Only layouts seen in the TV UI.
-    private static final Layout LANDSCAPE = new Layout(256,144,14,18,14, 96,373,651,928,1205);
+    static final Layout LANDSCAPE = new Layout(256,144,14,18,14, 96,373,651,928,1205);
     private static final Layout RANKING = new Layout(224,126,12,16,12, 192,536,880,1224);
     private static final Layout POSTERS = new Layout(256,384,14,18,14, 500,776,1052);
     private static final Layout FEATURED = new Layout(256,384,14,18,14, 803,1083);
@@ -131,7 +146,7 @@ final class PrimeGrid {
         return total >= 9 && 5 * light >= 4 * total;
     }
 
-    private static boolean focused(int[] p, int x, int top, int width, int bottom) {
+    static boolean focused(int[] p, int x, int top, int width, int bottom) {
         for (int d = 2; d <= 6; d++) {
             if (border(p, x, width, top - d) || border(p, x, width, bottom + d)) return true;
         }
@@ -202,9 +217,10 @@ final class PrimeGrid {
                     if (layout == LARGE && !focus && (top > 0 ||
                             (!near(p,1097,y+14,14) && !near(p,817,y+14,14)))) continue;
                     // Sports listings put a title and kickoff time below the thumbnail.
-                    // Only extend the mask when both caption lines and the gap are present.
+                    // Only include the caption when both caption lines and the gap are present.
                     int extra = layout == LANDSCAPE && caption(p, x, bottom) ? 54 : 0;
-                    Box box = new Box(x - 1, top - 2, layout.width + 2, layout.height + 4 + extra, focus, false);
+                    Box box = new Box(x - 1, top - 2, layout.width + 2, layout.height + 4 + extra,
+                            focus, false, false, layout);
                     boolean overlaps = false;
                     for (Box b : result) {
                         if (b.left < box.right && box.left < b.right && b.top < box.bottom && box.top < b.bottom) {
@@ -224,7 +240,7 @@ final class PrimeGrid {
                 }
             }
         }
-        // Only mask a synopsis if both a focused, paid card and its separate price marker agree.
+        // Only remove a synopsis if both a focused, paid card and its separate price marker agree.
         if (paidSelection && range(p,104,311,322)) {
             result.add(new Box(80,0,1200,365,false,true));
         }
@@ -235,7 +251,7 @@ final class PrimeGrid {
             boolean expanded = menu.selected < 0;
             boolean promotion = menu.selected == 6 || menu.selected != 5 && (expanded
                     ? range(p,102,518,545) || (carousel(p, 534) && !included(p, true))
-                    : sale(p) || (carousel(p, 405) && !included(p, false)));
+                    : sale(p) || ((carousel(p, 405) || carousel(p, 393)) && !included(p, false)));
             if (promotion) {
                 int bottom = expanded ? 570 : 414;
                 result.removeIf(b -> b.top < bottom);
@@ -276,8 +292,16 @@ final class PrimeGrid {
         return false;
     }
 
-    private static boolean caption(int[] p, int left, int bottom) {
+    static boolean caption(int[] p, int left, int bottom) {
         if (bottom < 0 || bottom + 52 >= H || W - left < 60) return false;
+        // A shelf heading followed immediately by the next row of images can
+        // resemble a two-line caption. The inter-card gap must extend to its foot.
+        if (left + 256 < W && !dark(p[(bottom + 51) * W + left - 6])) return false;
+        int next = 0;
+        for (int x = left + 6; x < Math.min(W,left + 238); x += 6) {
+            if (!dark(p[(bottom + 50)*W+x]) && !dark(p[(bottom + 52)*W+x])) next++;
+        }
+        if (next >= 20) return false;
         // The last thumbnail can be clipped and its caption fades to the right.
         // Inspect only the visible columns, still requiring both lines and a gap.
         int width = Math.min(100, W - left);

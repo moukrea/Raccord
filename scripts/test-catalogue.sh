@@ -9,15 +9,18 @@ LIB="$SDK/platforms/android-35/android.jar"
 out="$PWD/.work/catalogue"
 src=tests/catalogue
 pkg=dev.cadence.alt.prime
-mkdir -p "$out"/{main,dex}
+mkdir -p "$out"/{main,dex,src}
 "$BT/aapt2" compile --dir "$src/res" -o "$out/resources.zip"
 "$BT/aapt2" link -I "$LIB" --manifest "$src/AndroidManifest.xml" "$out/resources.zip" -o "$out/menu.apk"
-javac --release 11 -cp "$LIB" -sourcepath extensions/extension/src/main/java:shared/src/main/java \
-    -implicit:none -d "$out/main" "$src/MainActivity.java"
+# The private fixture provider exercises the real manager path without contacting Raccord.
+cp extensions/extension/src/main/java/dev/cadence/tv/*.java "$out/src/"
+sed -i 's|content://dev.cadence.companion.control|content://dev.cadence.test.catalogue|' "$out/src/LocalOptions.java"
+javac --release 11 -cp "$LIB" -d "$out/main" "$src/MainActivity.java" tests/startup/prime/Settings.java \
+    shared/src/main/java/dev/cadence/{android,core}/*.java "$out"/src/*.java
 javac --release 11 -d "$out" "$src/VerifyMenu.java"
-"$BT/d8" --min-api 26 --release --lib "$LIB" --output "$out/dex" "$out/main/com/amazon/ignitionshared/MainActivity.class"
-scripts/extension-dex.sh "$out/dex/classes2.dex"
-(cd "$out/dex" && zip -q -0 "$out/menu.apk" classes.dex classes2.dex)
+jar cf "$out/code.jar" -C "$out/main" .
+"$BT/d8" --min-api 26 --release --lib "$LIB" --output "$out/dex" "$out/code.jar"
+(cd "$out/dex" && zip -q -0 "$out/menu.apk" classes.dex)
 scripts/sign.sh "$out/menu.apk" "$out/test.apk" windowlab
 if [[ ${1:-} == --build ]]; then exit 0; fi
 port=${TEST_ADB_PORT:-5049}
@@ -101,8 +104,59 @@ for step in {1..9}; do
     logs
     grep -Fq "Retained surface step $step" "$out/test.log"
 done
-! grep -Eq 'FATAL|Catalogue unavailable' "$out/test.log" || exit 1
+# Wait for the requested native focus before verifying its rendering. A loaded
+# emulator can take longer than the initial three seconds to deliver three moves.
+# A reversal through hidden tabs is a failure even if the final frame looks right.
+settled() {
+    local expected=$1
+    for _ in {1..10}; do
+        logs
+        if grep -Fq 'Unexpected selection' "$out/test.log"; then return 1; fi
+        if [[ $(awk '/Focus [0-9]+$/ {last=$NF} END{ print last }' "$out/test.log") == "$expected" ]]; then
+            sleep 1
+            return 0
+        fi
+        sleep 1
+    done
+    cat "$out/test.log"
+    return 1
+}
+
+# A burst is delivered in one main-thread turn, even if the CI runner is slow.
+press KEYCODE_0
+press KEYCODE_1
+settled 5
+[[ $(awk '/Focus [0-9]+$/ {s=s $NF} END{print s}' "$out/test.log") == 345 ]]
+device exec-out screencap -p > "$out/tabs.png"
+press 23
+logs
+grep -Fq 'Tab accepted 5' "$out/test.log"
+press KEYCODE_2
+settled 2
+press 23
+logs
+grep -Fq 'Tab accepted 2' "$out/test.log"
+press KEYCODE_3
+press KEYCODE_4
+settled 4
+device exec-out screencap -p > "$out/rail.png"
+press 23
+logs
+grep -Fq 'Side accepted 4' "$out/test.log"
+press KEYCODE_5
+settled 2
+press 23
+logs
+grep -Fq 'Side accepted 2' "$out/test.log"
+press KEYCODE_6
+device exec-out screencap -p > "$out/preview.png"
+press KEYCODE_7
+logs
+grep -Fq 'Menu restored' "$out/test.log"
+if grep -Eq 'FATAL|Catalogue unavailable|Unexpected selection' "$out/test.log"; then cat "$out/test.log"; exit 1; fi
+[[ $(grep -c 'accepted ' "$out/test.log") == 4 ]]
 java -Djava.awt.headless=true -cp "$out" VerifyMenu "$out/covered.png" "$out/included.png" \
-    "$out/with-player.png" "$out"/retained-{1..9}.png
+    "$out/with-player.png" "$out"/retained-{1..9}.png \
+    "$out"/{tabs,rail,preview}.png
 cat "$out/test.log"
 echo "PASS — menu, navigation, confirmation, suspension during playback and secure windows, then resume"

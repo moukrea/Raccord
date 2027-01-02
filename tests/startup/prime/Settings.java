@@ -9,6 +9,7 @@ import android.os.Bundle;
 /** Only the test APK can call this provider. The real manager is never touched. */
 public final class Settings extends ContentProvider {
     static boolean resume, filter;
+    static int hidden;
 
     @Override public Bundle call(String method, String argument, Bundle extras) {
         if (!"switches".equals(method)) throw new AssertionError(method);
@@ -16,6 +17,7 @@ public final class Settings extends ContentProvider {
         flags.putBoolean("automatic", true);
         flags.putBoolean("resume", resume);
         flags.putBoolean("catalogue", filter);
+        flags.putInt("hidden", hidden);
         return flags;
     }
 

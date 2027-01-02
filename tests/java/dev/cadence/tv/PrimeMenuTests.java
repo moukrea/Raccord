@@ -2,6 +2,7 @@ package dev.cadence.tv;
 
 import dev.cadence.core.PrimeTabs;
 import java.util.Arrays;
+import java.util.List;
 
 public final class PrimeMenuTests {
     private static final int PAPER = 0xfff0f3f6, INK = 0xff0a131f;
@@ -132,6 +133,155 @@ public final class PrimeMenuTests {
         check(PrimeGrid.scan(PIXELS,expanded).isEmpty(), "focused included badge");
     }
 
+    private static void bursts() {
+        PrimeTabs t = new PrimeTabs(true, (1 << PrimeTabs.SPORT) | (1 << PrimeTabs.LIVE),0);
+        PrimeFocus f = new PrimeFocus(t);
+        PrimeMenu series = top(2), sport = top(3), live = top(4), prime = channel(5);
+        check(f.frame(series,List.of(),100,102) == 0, "normal page");
+        check(f.arrow(series,1,false,110), "accept one move from TV shows");
+        for (int i = 0; i < 40; i++) {
+            check(!f.arrow(series,1,true,112+i), "coalesce held key");
+            check(f.blocksSelection(113+i), "ignore activation for every repeat");
+        }
+        check(f.frame(series,List.of(),145,195) == PrimeFocus.WAIT, "reject stale pre-move frame");
+        check(f.frame(sport,List.of(),220,230) == 1, "skip sports");
+        check(f.frame(sport,List.of(),338,345) == PrimeFocus.WAIT, "never paint outgoing sports");
+        check(f.frame(live,List.of(),450,462) == 1 && f.blocksSelection(498), "skip live");
+        check(f.frame(prime,List.of(),578,585) == PrimeFocus.WAIT, "do not trust first animation frame");
+        check(f.frame(prime,List.of(),652,666) == 0 && f.takeQueued(prime,666) == 0, "no channel leak");
+        check(!f.blocksSelection(681), "activation returns after accepted destination");
+        check(!f.arrow(prime,1,false,712), "hide right edge");
+        check(f.arrow(prime,-1,false,802), "left to TV shows");
+        check(!f.arrow(prime,2,false,865), "defer down until TV shows");
+        check(f.frame(live,List.of(),905,913) == -1, "skip live in reverse");
+        check(f.frame(sport,List.of(),1009,1013) == -1, "skip sports in reverse");
+        check(f.frame(series,List.of(),1110,1117) == PrimeFocus.WAIT, "settling on TV shows");
+        check(f.frame(series,List.of(),1190,1192) == 0 && f.takeQueued(series,1192) == 2, "one pending arrow");
+        check(f.blocksSelection(1195), "OK blocked during queued arrow");
+        check(f.frame(top(-1),List.of(new PrimeGrid.Box(76,80,1204,490,true,true)),1315,1320) == 2,
+                "move beyond paid hero without activating it");
+        f.dismiss(1326);
+        check(f.frame(PrimeMenu.NONE,List.of(),1460,1468) == PrimeFocus.WAIT, "wait on Back");
+        check(f.frame(PrimeMenu.NONE,List.of(),1530,1540) == 0 && !f.busy(), "no queued motion after Back");
+        f.reset();
+        PrimeMenu rail = rail(false), store = rail(true);
+        check(f.frame(rail,List.of(),1600,1610) == 0, "normal rail");
+        check(f.arrow(rail,2,false,1620) && !f.arrow(rail,1,false,1625), "fast right held during rail move");
+        check(f.frame(store,List.of(),1740,1748) == 2 && f.blocksSelection(1749), "pass Store first");
+        check(f.frame(rail,List.of(),1860,1870) == PrimeFocus.WAIT, "rail settles");
+        check(f.frame(rail,List.of(),1940,1950) == 0 && f.takeQueued(rail,1950) == 1, "enter visible page");
+        f.reset();
+        check(f.frame(store,List.of(),2110,2116) == 0 && f.blocksSelection(2120), "initial Store blocked");
+        check(f.arrow(store,-2,false,2230), "arrow remains available on Store");
+        f.reset();
+        check(f.frame(series,List.of(),2300,2302) == 0 && f.blocksSelection(4000), "expired frame blocks OK");
+        check(f.frame(series,List.of(),4100,4865) == 0 && !f.blocksSelection(5189),
+                "stable tab on a busy TV remains reachable");
+        check(f.blocksSelection(5470), "delayed tab still expires");
+        f.reset();
+        check(f.frame(top(-1),List.of(),6100,6865) == 0 && f.blocksSelection(6865),
+                "a changing carousel must use a fresh sample");
+    }
+
+    private static void transitions() {
+        PrimeFocus f = new PrimeFocus(new PrimeTabs(true,24,0));
+        PrimeMenu series = top(2), sport = top(3), live = top(4), prime = channel(5);
+        // Each hop completes on time although the full trip is well over
+        // one step's deadline. A loaded TV may process a sample even later.
+        check(f.frame(series,List.of(),100,102) == 0, "initial slow trip");
+        check(f.arrow(series,1,false,110), "begin slow trip");
+        check(f.frame(sport,List.of(),1050,1580) == 1, "late analysis still moves forward");
+        check(f.frame(live,List.of(),2610,2670) == 1, "deadline renewed for second hop");
+        check(f.frame(prime,List.of(),3490,3570) == PrimeFocus.WAIT, "Prime reached directly");
+        check(f.frame(prime,List.of(),3670,3890) == 0 && !f.blocksSelection(3900), "stable destination");
+        f.reset();
+        check(f.frame(series,List.of(),100,102) == 0, "source before a stalled sample");
+        check(f.arrow(series,1,false,110), "arrow before a stalled sample");
+        check(!f.arrow(series,2,false,1560) && f.blocksSelection(1561), "stale tab cannot leak Down after timeout");
+        check(f.frame(sport,List.of(),1200,1610) == 1, "continue after late sample");
+        check(f.frame(live,List.of(),1880,1950) == 1, "skip live after timeout");
+        check(f.frame(prime,List.of(),2180,2250) == PrimeFocus.WAIT, "settle after timeout");
+        check(f.frame(prime,List.of(),2380,2450) == 0 && f.takeQueued(prime,2450) == 0,
+                "expired Down is not replayed");
+        f.reset();
+        check(f.frame(series,List.of(),100,102) == 0, "source tab");
+        check(f.arrow(series,1,false,110), "start horizontal move");
+        check(!f.arrow(series,2,false,130), "queue Down");
+        for (int i = 250; i < 870; i += 110) {
+            check(f.frame(series,List.of(),i,i+7) == PrimeFocus.WAIT && f.blocksSelection(i+8),
+                    "late outgoing tab does not accept a queued arrow");
+        }
+        check(f.frame(sport,List.of(),970,980) == 1, "late Sports");
+        check(f.frame(PrimeMenu.NONE,List.of(),1090,1100) == PrimeFocus.WAIT,
+                "partial frame while skipping");
+        check(!f.arrow(series,1,true,1120), "held key during interruption");
+        check(f.frame(live,List.of(),1240,1260) == 1, "late Live TV");
+        check(f.frame(prime,List.of(),1370,1380) == PrimeFocus.WAIT, "recheck destination");
+        check(f.frame(live,List.of(),1470,1490) == PrimeFocus.WAIT, "ignore outgoing Live TV");
+        check(f.frame(prime,List.of(),1570,1580) == 0 && f.takeQueued(prime,1580) == 2,
+                "release Down on Prime only");
+        f.reset();
+        rail(false);
+        rect(24,389,183,428,PAPER);
+        for (int x = 40; x < 53; x += 5) rect(x,402,x+2,415,INK);
+        PrimeMenu library = PrimeMenu.scan(PIXELS);
+        check(library.expanded && library.railIndex == 2, "detect current side item");
+        f.frame(library,List.of(),1650,1660);
+        check(f.arrow(library,2,false,1700) && !f.arrow(library,1,false,1740), "queue Right");
+        for (int i = 1800; i <= 2010; i += 75) {
+            check(f.frame(library,List.of(),i,i+8) == PrimeFocus.WAIT, "do not re-enter old rail item");
+        }
+        check(f.frame(rail(true),List.of(),2120,2130) == 2 && f.blocksSelection(2140),
+                "skip Store even when delayed");
+        check(f.frame(PrimeMenu.NONE,List.of(),2290,2300) == PrimeFocus.WAIT,
+                "keep guard during rail animation");
+        f.dismiss(2310);
+        check(f.frame(PrimeMenu.NONE,List.of(),2500,2510) == PrimeFocus.WAIT &&
+                f.frame(PrimeMenu.NONE,List.of(),2600,2610) == 0 && !f.blocksSelection(2630),
+                "Back always releases the guard");
+    }
+
+    private static void presentation() {
+        PrimeReflow renderer = new PrimeReflow();
+        PrimeTabs t = new PrimeTabs(true,24,0);
+        PrimeMenu prime = channel(5);
+        int[] source = PIXELS.clone();
+        renderer.compose(PIXELS,prime,List.of(),t);
+        boolean logo = false;
+        for (int y = 0; y < 82; y++) for (int x = 0; x < PrimeGrid.W; x++) {
+            int c = PIXELS[y * PrimeGrid.W + x];
+            if (x >= 448 || y < 34 || y >= 70) check(c == INK,"no backdrop or old tabs");
+            if (x >= 300 && x < 446 && c == 0xff0578ff) logo = true;
+        }
+        check(logo,"preserve the original Prime mark");
+        check(PIXELS[436 * PrimeGrid.W + 45] == INK && PIXELS[397 * PrimeGrid.W + 45] == PAPER,
+                "remove Store and keep bookmark");
+        check(source[436 * PrimeGrid.W + 45] == PAPER, "test covers the actual Store slot");
+        // The menu surface sits above an independent moving trailer.
+        top(-1);
+        for (int i = 0; i < PIXELS.length; i++) if (PIXELS[i] == INK) PIXELS[i] = 0;
+        PrimeMenu preview = PrimeMenu.scan(PIXELS);
+        check(preview.top() && preview.selected == -1, "transparent menu");
+        renderer.compose(PIXELS,preview,List.of(),t);
+        check(PIXELS[48*PrimeGrid.W+430] == 0 && PIXELS[436*PrimeGrid.W+45] == 0,
+                "no full-width opaque background over a trailer");
+        PrimeMenu movies = top(1);
+        rect(86,85,1279,413,0xff990044);
+        rect(98,314,174,324,0xffffd63e);
+        rect(96,448,352,592,0xff117766);
+        List<PrimeGrid.Box> before = PrimeGrid.scan(PIXELS,movies);
+        check(PrimeReflow.hero(before), "hero identified");
+        renderer.compose(PIXELS,movies,before,t);
+        for (int c : PIXELS) check(c != 0xff990044 && c != 0xffffd63e, "no offer hero or sale label");
+        check(PIXELS[152 * PrimeGrid.W+116] == 0xff117766, "shelf rises to the area below tabs");
+        PrimeMenu side = rail(false);
+        rect(85,442,168,470,0xffcc4477);
+        rect(85,494,164,519,0xff226633);
+        renderer.compose(PIXELS,side,List.of(),t);
+        check(PIXELS[454*PrimeGrid.W+95] == 0xff226633 && PIXELS[506*PrimeGrid.W+95] == INK,
+                "remove expanded Store and close the gap");
+    }
+
     public static void main(String[] args) {
         check(PrimeMenu.scan(null) == PrimeMenu.NONE && PrimeMenu.scan(new int[32]) == PrimeMenu.NONE,
                 "bad frame");
@@ -141,6 +291,9 @@ public final class PrimeMenuTests {
         check(!PrimeMenu.scan(PIXELS).top(), "no bar without divider");
         navigation();
         shortcuts();
+        bursts();
+        transitions();
+        presentation();
         featured();
         System.out.println("PASS — Prime tabs, startup, rail, focus transitions and timeout");
     }
